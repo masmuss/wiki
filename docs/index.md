@@ -47,7 +47,8 @@ Wiki notes in `src/content/wiki/` follow the register in [`writing-guide.md`](./
 - `git/` — branching and workflow.
 - `architecture/` — auth/SSO, RBAC, clean architecture, DI, database, caching, file storage.
 - `stacks/` — per-stack standards plus stack-specific lint, testing, CI/CD, structure, security, and troubleshooting notes.
-- `project-management/` — Jira SCRUM: scoping, ticket rules, templates, roles, workflow, JQL.
+- `project-management/` — Jira playbook: scoping, ticket rules, templates, roles, workflow, JQL.
+- `projects/` — dated case studies and source evidence behind the playbooks.
 - `agents/` — AI agents, skills inventory, MCP servers, and `AGENTS.md`/docs conventions.
 - `guides/` — onboarding, testing, CI/CD, deployment, Docker, design system, Excel, offline-first backup, filterable tables.
 - `notes/` — security, performance, troubleshooting, analytics/monitoring.

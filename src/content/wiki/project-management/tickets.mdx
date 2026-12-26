@@ -1,8 +1,8 @@
 ---
 title: "Aturan Membuat Ticket Jira"
-description: "Aturan tiket dari pola nyata SCRUM: tipe issue dan parent, prefix layer, judul, label, prioritas, Acceptance Criteria, pemecahan BE/FE/QA, dan contoh tiket."
+description: "Aturan tiket Jira: tipe issue dan parent, prefix layer, judul, label, prioritas, Acceptance Criteria, pemecahan BE/FE/QA, dan contoh pola tiket yang baik."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["project-management", "jira", "tickets", "conventions"]
 isPinned: false
 growthStage: "budding"
@@ -17,68 +17,60 @@ growthStage: "budding"
 
 ## Tipe Issue dan Hierarki
 
-Project **SCRUM** (`YHMDC Development`) memakai empat tipe:
-
-| Tipe        | Kapan dipakai                                                                                  | Parent               | Contoh data                                                                                                                           |
-| ----------- | ---------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Epic**    | Satu domain/URD besar (peta requirement, aktor, dependency, baseline)                          | tidak ada            | `SCRUM-75 URD HR Essential & Recruitment`, `SCRUM-44 URD SMS`, `SCRUM-21 URD People Development`                                      |
-| **Story**   | Satu requirement (`[REQ-...]`), satu NFR, atau satu perubahan feedback yang punya nilai produk | Epic                 | `SCRUM-83 [REQ-HR-008] ...`, `SCRUM-519 Rekrutmen internal dan eksternal dipisah`, `SCRUM-581 [BE+FE] Penerima notifikasi HR dinamis` |
-| **Subtask** | Satu deliverable satu layer yang bisa diselesaikan & diverifikasi                              | Story (default)      | `SCRUM-733 [BE] Endpoint data rapor...`, `SCRUM-642 [FE] Reorder panel...`, `SCRUM-644 [QA] Verifikasi...`                            |
-| **Task**    | Pekerjaan khusus yang tidak masuk alur fitur (schema/migrasi data, audit, spike, spec)         | Epic atau standalone | `SCRUM-731 [PDS] Buat Schema Database...`, `[AUDIT]`, `[SPEC]`                                                                        |
+| Tipe        | Kapan dipakai                                                                               | Parent               |
+| ----------- | ------------------------------------------------------------------------------------------- | -------------------- |
+| **Epic**    | Satu domain/URD besar: peta requirement, aktor, dependency, baseline                        | tidak ada            |
+| **Story**   | Satu requirement (`[REQ-...]`), satu NFR, atau satu perubahan feedback yang bernilai produk | Epic                 |
+| **Subtask** | Satu deliverable satu layer yang bisa diselesaikan & diverifikasi                           | Story (default)      |
+| **Task**    | Pekerjaan khusus di luar alur fitur (schema/migrasi data, audit, spike, spesifikasi)        | Epic atau standalone |
 
 Aturan hierarchy:
 
-- **Jangan membuat Subtask tanpa Story/Epic parent.** 531 dari 536 tiket punya parent; 5 sisanya adalah kasus lama yang perlu dirapikan.
+- **Jangan membuat Subtask tanpa Story/Epic parent.** Bila belum ada Story yang cocok, buat Story/BUG atau tautkan ke Epic yang tepat.
 - **Story requirement** selalu di bawah Epic URD domainnya.
-- **Subtask implementasi** di bawah Story; jika pekerjaan memperbaiki bug lintas layer tanpa Story yang cocok, buat Story/BUG atau tautkan ke Epic yang tepat — jangan menggantung.
-- **Task** hanya untuk pekerjaan yang memang bukan fitur (schema/migrasi data, audit, riset), tetap beri parent bila ada Epic terkait.
+- **Subtask implementasi** di bawah Story; pekerjaan perbaikan bug mengikuti Story/Epic terkait.
+- **Task** hanya untuk pekerjaan yang memang bukan fitur; tetap beri parent bila ada Epic terkait.
 
 ## Prefix Layer
 
-Prefix di awal judul menandakan layer/pemilik deliverable. Dari 536 tiket:
+Prefix di awal judul menandakan layer/pemilik deliverable:
 
-| Prefix    | Jumlah | Arti                                                             |
-| --------- | -----: | ---------------------------------------------------------------- |
-| `[BE]`    |    218 | Backend: endpoint, service, repository, migrasi, kontrak API     |
-| `[FE]`    |    128 | Frontend: UI, state, form, aksesibilitas                         |
-| `[QA]`    |     54 | Verifikasi/uji terhadap Acceptance Criteria                      |
-| `[BE+FE]` |     15 | Perubahan atomik yang harus dikerjakan/di-review bersama BE & FE |
-| `[HR]`    |      9 | Story perubahan dari domain HR                                   |
-| `[BUG]`   |      4 | Perbaikan bug dengan gejala dan AC                               |
-| `[SPEC]`  |      3 | Perumusan spesifikasi sebelum implementasi                       |
-| `[PDS]`   |      1 | Pekerjaan domain People Development (mis. schema/migrasi data)   |
-| `[OPS]`   |      2 | Operasional/deploy/konfigurasi                                   |
-| `[AUDIT]` |      1 | Audit kualitas/data                                              |
+| Prefix          | Arti                                                             |
+| --------------- | ---------------------------------------------------------------- |
+| `[BE]`          | Backend: endpoint, service, repository, migrasi, kontrak API     |
+| `[FE]`          | Frontend: UI, state, form, aksesibilitas                         |
+| `[QA]`          | Verifikasi/uji terhadap Acceptance Criteria                      |
+| `[BE+FE]`       | Perubahan atomik yang harus dikerjakan/di-review bersama BE & FE |
+| `[BUG]`         | Perbaikan bug dengan gejala dan AC                               |
+| `[SPEC]`        | Perumusan spesifikasi sebelum implementasi                       |
+| `[OPS]`         | Operasional/deploy/konfigurasi                                   |
+| `[AUDIT]`       | Audit kualitas/data                                              |
+| `[HR]`, `[PDS]` | Story perubahan / pekerjaan domain non-layer                     |
 
 Aturan prefix:
 
-- **Pilih satu prefix layer yang jelas.** Untuk pekerjaan normal, pecah menjadi Subtask `[BE]` dan `[FE]` terpisah dengan `[QA]` terpisah; `[BE+FE]` hanya bila satu perubahan tidak masuk akal dipecah (mis. kontrak + tampilan field yang sama) dan tetap jelaskan pembagian di deskripsi.
-- **Seragamkan varian.** Data lama memakai campuran `[BE+FE]`, `[FE+BE]`, `[FE/BE]`, `[HR]`, `[REQ-SMS-002/ext]`, `[PAUD/ext]`, `[RBAC/ext]`; untuk tiket baru pakai set kanonik di atas. Khusus external/out-of-URD, cukup tambahkan label `out-of-urd` + prefix layer; jangan mencampur kode requirement di prefix layer.
-- **Story requirement** memakai `[REQ-<domain>-NNN]` (mis. `[REQ-HR-008]`, `[REQ-SMS-002]`) atau `[NFR-<domain>-NNN]`.
+- **Pilih satu prefix layer yang jelas.** Untuk pekerjaan normal, pecah menjadi Subtask `[BE]` dan `[FE]` terpisah dengan `[QA]` terpisah; `[BE+FE]` hanya bila satu perubahan tidak masuk akal dipecah (mis. kontrak + tampilan field yang sama) dan tetap jelaskan pembagiannya di deskripsi.
+- **Gunakan satu set prefix kanonik**; jangan mencampur varian seperti `[FE+BE]`, `[FE/BE]`, atau kode requirement di prefix layer.
+- **Story requirement** memakai `[REQ-<domain>-NNN]` atau `[NFR-<domain>-NNN]`.
+- **External/out-of-URD** cukup memakai prefix layer + label `out-of-urd`; jelaskan sumbernya di deskripsi.
 
 ## Aturan Judul
 
 - **Format**: `[PREFIX] <aksi/objek> <kondisi/scope>`.
 - **Bahasa Indonesia** untuk prosa, istilah teknis Inggris bila lebih tepat (`endpoint`, `payload`, `snapshot`, `filter`, `dashboard`).
-- **Spesifik dan bisa dicari**: sebut objek, aksi, dan scope. Contoh nyata yang baik:
-  - `[BE] Endpoint data rapor Jaminan Mutu & Kokurikuler TK format terbaru + snapshot detail`
-  - `[FE] Reorder panel seleksi sesuai tahapan`
-  - `[QA] Verifikasi seluruh jenis surat dengan KOP baru`
-  - `[BUG] Perbaikan zona waktu jadwal wawancara`
-  - `[REQ-HR-008] Database karyawan pusat dan dashboard profil`
-- **Panjang**: median 8 kata, p90 11 kata, maksimal 22 kata di data lama; usahakan ≤ 12 kata. Hindari judul generik ("fix bug", "update UI", "perbaikan data") tanpa objek dan gejala.
-- **Jangan masukkan detail implementasi panjang atau acceptance criteria di judul**; taruh di deskripsi.
-- **Satu deliverable per judul** — jika ada kata "dan" yang menghubungkan dua fitur independen, pecah tiketnya.
+- **Spesifik dan bisa dicari**: sebut objek, aksi, dan scope.
+  - Baik: `[BE] Endpoint data rapor <jenis> format terbaru + snapshot detail`
+  - Baik: `[FE] Urutan panel seleksi sesuai tahapan`
+  - Baik: `[QA] Verifikasi seluruh jenis surat dengan KOP baru`
+  - Baik: `[BUG] Zona waktu jadwal wawancara tidak konsisten`
+  - Baik: `[REQ-<DOMAIN>-008] Database karyawan pusat dan dashboard profil`
+- **Pendek**: targetkan ≤ 12 kata. Hindari judul generik ("fix bug", "update UI", "perbaikan data") tanpa objek dan gejala.
+- **Jangan masukkan detail implementasi panjang atau Acceptance Criteria di judul**; taruh di deskripsi.
+- **Satu deliverable per judul** — jika ada "dan" yang menghubungkan dua fitur independen, pecah tiketnya.
 
 ## Deskripsi dan Acceptance Criteria
 
-Data menunjukkan standar yang kuat:
-
-- **536/536 tiket punya deskripsi**, median 736 karakter; Story median 1.616, Task 947, Subtask 668, maks 13.674 (tiket schema wajib besar).
-- **501/536 (93,5%) menyebut Acceptance Criteria**; 231 memakai checklist `- [ ]`; 36 memakai tabel; 21 memakai code block; 37 menyertakan lampiran/gambar.
-- Heading yang umum: `Acceptance Criteria` (389), `Scope` (215), `Tujuan` (157), `Deskripsi` (127), `Dependencies` (117), `Catatan teknis` (105), `Temuan` (91).
-
-Aturan wajib:
+Wajib untuk semua tipe tiket:
 
 1. **Tulis tujuan/kondisi awal** sebelum detail. Untuk perubahan besar, tambahkan `Konteks`/`Temuan` dengan bukti `file:line`, nama tabel/endpoint, atau kondisi layar saat ini.
 2. **Acceptance Criteria harus terukur dan bisa diuji**, memakai checklist:
@@ -92,57 +84,75 @@ Aturan wajib:
 - [ ] [test/verifikasi yang membuktikan]
 ```
 
-3. **Sertakan kasus negatif dan batas**: role tanpa permission (`403`), data beda organisasi (`404`), input invalid (`422`), data kosong, mobile/empty state (FE), batas ukuran/baris, waktu/zona waktu.
+3. **Sertakan kasus negatif dan batas**: role tanpa permission (`403`), data beda organisasi (`404`), input invalid (`422`/`400`), data kosong, mobile/empty state (FE), batas ukuran/baris, waktu/zona waktu.
 4. **Jangan menulis AC yang tidak bisa diperiksa** ("tampilan rapi", "berjalan lancar"). Ganti dengan perilaku/ukuran yang terlihat.
 5. **Untuk Story/Epic**, AC boleh berupa hasil level produk + tautan subtask; rincian teknis ada di Subtask.
 6. **Perbarui deskripsi saat keputusan berubah**; jangan hanya di komentar.
 
+Struktur heading yang lazim: `Deskripsi`/`Konteks`, `Temuan`, `Keputusan/Kontrak API` (BE), `Acceptance Criteria`, `Catatan teknis`, `Dependencies`, `Gap`, `Referensi`.
+
 ## Label
 
-Label adalah indeks lintas tiket. Label yang paling sering dipakai:
+Label adalah indeks lintas tiket. Kategori yang dipakai:
 
-| Kategori           | Label contoh                                                                                                                     | Aturan pemakaian                                                                                               |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Area/domain**    | `hr`, `sms`, `paud`, `asset`, `sarpras`, `bosp`, `finance`, `assessment`, `rapor`, `notifications`, `dashboard`, `rbac`, `email` | Wajib 1–2 label area                                                                                           |
-| **Layer**          | `be`, `fe`, `qa`                                                                                                                 | Pakai yang kanonik; data lama juga punya `backend`/`frontend`, jangan buat sinonim baru                        |
-| **Requirement**    | `req-hr-001` … `req-hr-012`, `req-sms-002` …                                                                                     | Wajib di Story requirement dan subtask turunannya untuk traceability                                           |
-| **Batch/feedback** | `feedback-21-12`, `draft-04-12`, `draft-14-12`, `stakeholder-followup`, `uat`                                                    | Tanggal dalam format `DD-MM`; dipakai untuk menelusuri asal review/feedback                                    |
-| **Status/flag**    | `urd`, `gap`, `bug`, `out-of-urd`, `descoped`, `sprint-2`, `hr-12`, `hr-06`                                                      | Jangan dipakai sebagai pengganti status Jira; `gap`/`descoped` untuk pekerjaan yang ditunda atau di luar scope |
-| **Teknis**         | `schema`, `migration`, `smtp`, `mailer`, `api`, `spike`                                                                          | Tambahkan bila relevan                                                                                         |
+| Kategori           | Contoh label                                                                                                            | Aturan pemakaian                                                                           |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **Area/domain**    | `hr`, `sms`, `paud`, `asset`, `sarpras`, `bosp`, `finance`, `assessment`, `notifications`, `dashboard`, `rbac`, `email` | Wajib 1–2 label area                                                                       |
+| **Layer**          | `be`, `fe`, `qa`                                                                                                        | Pakai bentuk kanonik; jangan menambah sinonim seperti `backend`/`frontend`                 |
+| **Requirement**    | `req-<domain>-001`, `req-<domain>-008`, dst.                                                                            | Wajib di Story requirement dan subtask turunannya untuk traceability                       |
+| **Batch/feedback** | `feedback-<DD-MM>`, `draft-<DD-MM>`, `stakeholder-followup`, `uat`                                                      | Tanggal `DD-MM`; dipakai untuk menelusuri asal review/feedback                             |
+| **Status/flag**    | `urd`, `gap`, `bug`, `out-of-urd`, `descoped`, `sprint-<n>`                                                             | Jangan dipakai sebagai pengganti status Jira; `gap`/`descoped` untuk ditunda/di luar scope |
+| **Teknis**         | `schema`, `migration`, `smtp`, `mailer`, `api`, `spike`                                                                 | Tambahkan bila relevan                                                                     |
 
-Aturan: label lowercase kebab-case, minimal 2 maksimal 5 per tiket, jangan membuat sinonim baru (`frontend` vs `fe` — pilih satu untuk tiket baru). Lihat pola label batch di [[project-management/scoping|Scoping]].
+Aturan: lowercase kebab-case, 2–5 label per tiket, jangan membuat sinonim baru. Pakai satu nama area yang konsisten.
 
 ## Prioritas
 
-| Prioritas  | Jumlah di data | Kapan dipakai                                                                |
-| ---------- | -------------: | ---------------------------------------------------------------------------- |
-| **Medium** |            450 | Default untuk pekerjaan normal/terencana                                     |
-| **High**   |             79 | Blocker, regresi, bug produksi, kebutuhan compliance/keamanan, tenggat dekat |
-| **Low**    |              7 | Nice-to-have, kosmetik non-blokir, backlog kecil                             |
+| Prioritas  | Kapan dipakai                                                                |
+| ---------- | ---------------------------------------------------------------------------- |
+| **Medium** | Default untuk pekerjaan normal/terencana                                     |
+| **High**   | Blocker, regresi, bug produksi, kebutuhan compliance/keamanan, tenggat dekat |
+| **Low**    | Nice-to-have, kosmetik non-blokir, backlog kecil                             |
 
 Jangan menandai semua tiket High; prioritas hanya bermakna bila berbeda antar tiket. Saat prioritas berubah karena feedback, tulis alasan singkat di komentar.
 
 ## Pemecahan Pekerjaan: BE, FE, QA
 
-Pola nyata: satu Story dipecah menjadi Subtask per layer.
+Pola yang dianjurkan: satu Story dipecah menjadi Subtask per layer.
 
-- **BE**: kontrak API/payload, perubahan schema/migrasi, service/repository, validasi, permission/scope, test, dokumentasi OpenAPI. Contoh: `SCRUM-733` (endpoint data rapor + snapshot detail) berisi kontrak endpoint, field, perilaku lock, permission, AC.
-- **FE**: komponen/panel, state, pemanggilan API, loading/empty/error, mobile, aksesibilitas. Contoh: `SCRUM-642` (urutan panel seleksi) berisi urutan yang diharapkan, ketiga jenis tes, label tahapan, dan syarat mobile.
-- **QA**: verifikasi terhadap AC dengan skenario/data nyata, termasuk regresi scope yang tidak boleh berubah. Contoh: `SCRUM-644` (KOP surat baru) memeriksa semua jenis surat dalam scope, surat di luar scope tetap memakai KOP lama, surat multi-halaman, email, dan teks lama tidak muncul.
-- **BUG**: gejala, kondisi saat ini vs harapan, dampak, AC perbaikan (contoh `SCRUM-599` zona waktu wawancara: 08.00 WIB harus tersimpan dan tampil benar di email/FE, reschedule memakai format sama).
-- **Task khusus**: schema/migrasi data (`SCRUM-731`), audit, spec. Jelaskan output yang dihasilkan dan cara verifikasinya (mis. jumlah template, data contoh, query verifikasi).
+- **BE**: kontrak API/payload, perubahan schema/migrasi, service/repository, validasi, permission/scope, test, dokumentasi OpenAPI. Deskripsi memuat `Keputusan / Kontrak API` (method/path, auth, query/body, response shape, field, perilaku null/kosong, batas, audit/idempotensi) dan AC.
+- **FE**: komponen/panel, state, pemanggilan API, loading/empty/error, mobile, aksesibilitas. Deskripsi memuat urutan/interaksi yang diharapkan, peran, dan syarat mobile.
+- **QA**: verifikasi terhadap AC dengan skenario/data nyata, termasuk regresi di luar scope; checklist per peran/data, kondisi tepi, dan bukti.
+- **BUG**: gejala, kondisi saat ini vs harapan, dampak, AC perbaikan, bukti/log.
+- **Task khusus**: schema/migrasi data, audit, spesifikasi. Jelaskan deliverable (diagram, tabel, data contoh), cara verifikasi, dan batas pekerjaan.
 
-## Contoh Tiket Nyata
+Aturan praktis:
 
-| Tiket       | Tipe    | Prefix              | Pelajaran                                                                                                            |
-| ----------- | ------- | ------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `SCRUM-83`  | Story   | `[REQ-HR-008]`      | Requirement lengkap: Tujuan, Aktor, Cakupan URD, Aturan bisnis & teknis, Endpoint, AC, status implementasi per layer |
-| `SCRUM-87`  | Story   | `[REQ-HR-012]`      | Requirement analitik: menyebut aktor, aturan hitung turnover, endpoint, metrik story point                           |
-| `SCRUM-309` | Story   | `[REQ-SMS-002/ext]` | Out-of-URD: Latar, Masalah (file:line), Cakupan, Di luar cakupan, AC, Catatan                                        |
-| `SCRUM-519` | Story   | `[HR]`              | Feedback: Status, Rujukan diagram, tabel jalur eksternal vs internal, Temuan, AC                                     |
-| `SCRUM-581` | Story   | `[BE+FE]`           | Perubahan atomik: Deskripsi perilaku, AC checklist mencakup tabel, API, RBAC, resolver, FE                           |
-| `SCRUM-599` | Subtask | `[BUG]`             | Bug spesifik: gejala (08.00 WIB tampil 01.00), penyebab zona waktu, AC perbaikan                                     |
-| `SCRUM-733` | Subtask | `[BE]`              | BE kompleks: konteks, keputusan/kontrak API, pertanyaan klarifikasi, AC, catatan teknis                              |
-| `SCRUM-731` | Task    | `[PDS]`             | Pekerjaan schema: ERD, tabel data contoh, aturan relasi, AC                                                          |
+- **Satu layer per subtask**; gabungkan `[BE+FE]` hanya bila perubahan benar-benar atomik.
+- **Subtask QA terpisah** untuk fitur yang punya Acceptance Criteria level produk.
+- **Tautkan subtask di Story** dan cantumkan dependency/PR di komentar.
 
-Lihat [[project-management/templates|Template Tiket & Komentar]] untuk menyalin kerangkanya, [[project-management/scoping|Scoping & Requirements]] untuk isi requirement, dan [[project-management/roles-and-workflow|Role, Status, dan Alur Kerja]] untuk perpindahan status.
+## Pola Tiket yang Baik (Archetype)
+
+| Archetype          | Isi kunci                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Requirement Story  | Tujuan, Aktor, Cakupan, Aturan bisnis & teknis, Endpoint utama, AC, Status implementasi per layer, Subtask, Gap, Referensi     |
+| Perubahan feedback | Status, Rujukan catatan/tanggal, Deskripsi, Temuan (file:line/tabel), tabel perbandingan, AC termasuk yang tidak boleh berubah |
+| Subtask BE         | Deskripsi, Konteks, Keputusan/Kontrak API, AC (status/error/scope), Catatan teknis, Dependencies                               |
+| Subtask FE         | Deskripsi, AC UI/interaksi/loading/empty/error/mobile, Catatan & kontrak API yang dipakai                                      |
+| Subtask QA         | Deskripsi, Cakupan, AC per peran/data, yang tidak berubah, Data uji, Bukti                                                     |
+| BUG                | Gejala, Langkah/kondisi, Expected vs Actual, Dampak, AC perbaikan                                                              |
+| Task/Spike         | Tujuan, Konteks, Output/Cakupan (ERD/tabel/dokumen), AC                                                                        |
+
+## Checklist Sebelum Submit
+
+- [ ] Tipe issue dan parent benar (Epic/Story/Subtask/Task)
+- [ ] Prefix layer sesuai dan judul menyebut aksi + objek + scope
+- [ ] Deskripsi terisi dengan konteks/temuan yang cukup
+- [ ] Acceptance Criteria terukur, termasuk kasus negatif/peran/edge
+- [ ] Label area + requirement/batch + flag relevan
+- [ ] Prioritas tidak semua High; alasan jelas bila High
+- [ ] Dependency/issue link dan tiket terkait ditautkan
+- [ ] Pertanyaan terbuka sudah diklarifikasi atau ditandai menunggu
+
+Template siap salin ada di [[project-management/templates|Template Tiket & Komentar]]. Contoh tiket nyata dan statistiknya ada di [[projects/jira-scrum-retro-2026-12|Studi Kasus: Retrospektif Jira SCRUM (Okt–Des 2026)]]. Lihat juga [[project-management/scoping|Scoping & Requirements]] dan [[project-management/roles-and-workflow|Role, Status, dan Alur Kerja]].

@@ -70,7 +70,8 @@ Recommended folder habits:
   - `git/` for branching and collaboration workflow.
   - `architecture/` for auth/SSO, RBAC, clean architecture, dependency injection, database, caching, and file storage.
   - `stacks/` for per-technology standards. Keep stack-specific guides (linting, testing, CI/CD, structure, security, troubleshooting) inside that stack's folder, for example `stacks/golang/testing-guide.mdx`. Inactive stacks such as `react-next/`, `laravel/`, `bun-hono/`, `nestjs/`, and `flutter/` are kept as references.
-  - `project-management/` for Jira `SCRUM` practice: scoping from URD to requirement stories, ticket conventions, copyable templates, roles and status workflow, and JQL/automation.
+  - `project-management/` for the Jira playbook: scoping from URD to requirement stories, ticket conventions, copyable templates, roles and status workflow, and JQL/automation.
+  - `projects/` for dated case studies and raw evidence (snapshots, retrospective metrics, real examples) that back the playbooks; do not put normative rules here and keep sensitive identifiers out of public notes.
   - `agents/` for AI agents, skills inventory, MCP servers, and `AGENTS.md`/docs conventions.
   - `guides/` for practical how-tos: onboarding, testing overview, CI/CD overview, deployment, Docker, design system, Excel import/export, offline-first backup, and filterable tables.
   - `notes/` for security, performance, troubleshooting, and analytics/monitoring.
