@@ -2,7 +2,7 @@
 title: "Excel Import & Export"
 description: "Pola spreadsheet: import dan export dikerjakan di frontend (parse atau bikin CSV/XLSX), API hanya menerima JSON rows dan mengembalikan data JSON untuk diunduh."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["guides", "excel", "import", "export"]
 isPinned: false
 growthStage: "budding"
@@ -53,7 +53,7 @@ sequenceDiagram
 ```
 
 > [!note]
-> **Transisi:** implementasi lama `hmdc-be` masih mem-parse workbook di server (`internal/pkg/studentimport`, `internal/pkg/hrimport`, `internal/pkg/gradebook`) dan membangun file XLSX di server (`internal/pkg/export` dengan `excelize`, endpoint export HR/dashboard/survei/kehadiran/inventaris). Untuk alur baru, pindahkan parsing **dan** pembuatan file ke frontend; perlakukan endpoint parser/export server lama sebagai legacy dan jangan menambah endpoint yang mengembalikan file Excel baru.
+> **Transisi:** implementasi lama layanan Go masih mem-parse workbook di server (parser workbook server lama) dan membangun file XLSX di server (pembuat XLSX server lama dengan `excelize`, endpoint export HR/dashboard/survei/kehadiran/inventaris). Untuk alur baru, pindahkan parsing **dan** pembuatan file ke frontend; perlakukan endpoint parser/export server lama sebagai legacy dan jangan menambah endpoint yang mengembalikan file Excel baru.
 
 ## Import: Parsing di Frontend
 
@@ -147,7 +147,7 @@ Authorization: Bearer <token>
 Aturan API:
 
 - **Hanya JSON**, bukan multipart file. Batas ukuran body dan jumlah `rows` (mis. 5000) ditegakkan server; `line` hanya dipakai untuk melaporkan error, bukan kunci data.
-- **Validasi ulang**: schema per baris (validator Go di `hmdc-be` atau TypeBox/Zod di Bun), tipe/format/enum/UUID, field wajib; tolak field tak dikenal bila schema strict.
+- **Validasi ulang**: schema per baris (validator Go di layanan Go atau TypeBox/Zod di Bun), tipe/format/enum/UUID, field wajib; tolak field tak dikenal bila schema strict.
 - **Otorisasi dan scope**: cek role/permission (mis. `student.manage`, `hr.employee.manage`) dan organisasi target dari token/scope — jangan menerima `organization_id` dari body tanpa otorisasi (lihat [[architecture/rbac|RBAC]]).
 - **Aturan bisnis**: referensi harus ada (kelas, role, orang tua), duplikat dicek, idempotensi lewat natural key (mis. NIS/NIP/NIK) dengan upsert.
 - **Dry run opsional**: body `{ "dry_run": true, "rows": [...] }` memvalidasi tanpa menulis apa pun, untuk preview yang akurat di server sebelum apply.
@@ -156,7 +156,7 @@ Aturan API:
   - `200` — sebagian/semua berhasil: `{ "message": "...", "data": { "created": 10, "updated": 2, "errors": [] } }`.
   - `422` — **tidak ada baris yang dibuat** tetapi ada error: `{ "message": "tidak ada siswa yang bisa diimpor", "error": "import_failed", "data": { "created": 0, "errors": [ { "line": 4, "column": "Kelas", "message": "kelas tidak ditemukan" } ] } }`. Jangan membalas 200 tanpa data terbuat karena klien akan menganggap impor sukses.
   - `400` — JSON tidak valid, body terlalu besar, `rows` bukan array; `401/403` auth; `409` konflik yang tidak bisa dipetakan per baris; `429` rate limit; `500` error internal disanitasi `common.internal`.
-- Semua error mengikuti envelope standar `hmdc-be`: `{ message, error, meta: { request_id?, fields? } }` ([[standards/api-design|API Design Standards]]). Jangan log isi baris karena bisa memuat PII.
+- Semua error mengikuti envelope standar layanan Go: `{ message, error, meta: { request_id?, fields? } }` ([[standards/api-design|API Design Standards]]). Jangan log isi baris karena bisa memuat PII.
 
 ### Idempotensi
 

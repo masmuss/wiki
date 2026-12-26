@@ -1,8 +1,8 @@
 ---
 title: "Go Development Standards"
-description: "Standar Go yang dipakai hmdc-be dan gokit-starter: modul manual wiring, Chi, GORM, goose, slog, apperr, validator, OpenAPI, dan testing."
+description: "Standar Go: modul dengan wiring manual, Chi, GORM+pgx, goose, slog, validator, apperr, OpenAPI/Scalar, testing, dan security."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["go", "golang", "backend"]
 isPinned: false
 growthStage: "evergreen"
@@ -167,7 +167,7 @@ Aturan: env divalidasi saat boot, gagal cepat dengan pesan jelas; secret tidak p
 ## Database
 
 - **PostgreSQL** produksi lewat GORM (`pgx/v5` driver); SQLite in-memory saat test lokal yang tidak butuh fitur Postgres.
-- **Migrasi dengan goose** (`goose up/down/create` atau `task migrate`), bukan AutoMigrate di produksi. `gokit-starter` sudah memakai goose; `hmdc-be` masih mencampur AutoMigrate untuk kompatibilitas — standar baru memakai goose.
+- **Migrasi dengan goose** (`goose up/down/create` atau `task migrate`), bukan AutoMigrate di produksi. starter Go sudah memakai goose; layanan Go masih mencampur AutoMigrate untuk kompatibilitas — standar baru memakai goose.
 - **Schema**: tabel relasional, foreign key, index untuk kolom filter/sort; soft delete hanya jika kebutuhan produk jelas.
 - **Connection pool**: atur `MaxOpenConns`, `MaxIdleConns`, `ConnMaxLifetime` dari config.
 
@@ -182,11 +182,11 @@ Aturan: env divalidasi saat boot, gagal cepat dengan pesan jelas; secret tidak p
 
 - Spesifikasi OpenAPI dibangun programatik dengan `swaggest/openapi-go`; UI Scalar tersedia di `/docs`.
 - DTO request/response memakai struct tag JSON + `validate`; dokumentasikan status error yang mungkin.
-- Kontrak API lintas repo (mis. `hmdc-fe` → `hmdc-be`) disimpan sebagai snapshot `openapi.json` di package klien.
+- Kontrak API lintas repo (mis. aplikasi React → layanan Go) disimpan sebagai snapshot `openapi.json` di package klien.
 
 ## Testing dan Tools
 
-- Unit test: `go test ./...`; integration: `-tags=integration`; race: `-race`; coverage gate di `task test:ci` (contoh `hmdc-be` 40% tanpa mock).
+- Unit test: `go test ./...`; integration: `-tags=integration`; race: `-race`; coverage gate di `task test:ci` (contoh layanan Go 40% tanpa mock).
 - Detail teknik (table test, subtest, mockery, miniredis) ada di [[stacks/golang/testing-guide|Testing Go]].
 - Perintah harian: `task server`, `task lint`, `task test:push`, `task mocks`, `task build:server`, `task migrate`.
 - Lint: `golangci-lint run` (config `.golangci.yml` v2), `staticcheck`, `govulncheck` terjadwal di CI. Detail di [[stacks/golang/lint-format|Linting Go]].

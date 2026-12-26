@@ -2,7 +2,7 @@
 title: "E2E Testing dengan Playwright"
 description: "Konfigurasi Playwright yang dipakai proyek: tanpa retry, multi-browser, Chrome sistem di CI, sharding berbasis waktu file, axe, dan visual regression."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["testing", "playwright", "e2e", "qa"]
 isPinned: false
 growthStage: "evergreen"
@@ -55,11 +55,11 @@ export default defineConfig({
 
 | Proyek               | Ciri khas                                                                                                                                             |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `patok`              | Chromium + Firefox + WebKit desktop, project `mobile` (Pixel 7) untuk `**/mobile.spec.ts`; budget dan semua flow diuji termasuk backup/reload         |
-| `svelte-boilerplate` | `channel: 'chrome'` memakai Chrome sistem di CI, `workers: 4`, tanpa unduhan browser Playwright; flow E2E memakai route live                          |
-| `pictogrammer`       | Sharding berdasarkan waktu file (`scripts/shard.ts`), visual regression `maxDiffPixelRatio: 0.05`, `threshold: 0.2`; screenshot di `toHaveScreenshot` |
+| aplikasi lokal-first | Chromium + Firefox + WebKit desktop, project `mobile` (Pixel 7) untuk `**/mobile.spec.ts`; budget dan semua flow diuji termasuk backup/reload         |
+| boilerplate SaaS     | `channel: 'chrome'` memakai Chrome sistem di CI, `workers: 4`, tanpa unduhan browser Playwright; flow E2E memakai route live                          |
+| referensi blog       | Sharding berdasarkan waktu file (`scripts/shard.ts`), visual regression `maxDiffPixelRatio: 0.05`, `threshold: 0.2`; screenshot di `toHaveScreenshot` |
 | `wiki`               | Smoke test terhadap `dist/` + axe accessibility inklusif dark mode + Lighthouse CI (`test:quality`)                                                   |
-| `hmdc-fe`            | `playwright test -c apps/hr/playwright.config.ts`; smoke E2E per app untuk alur HR, portal, dan rekrutmen                                             |
+| aplikasi React       | `playwright test -c apps/hr/playwright.config.ts`; smoke E2E per app untuk alur HR, portal, dan rekrutmen                                             |
 
 ## Sharding
 
@@ -73,7 +73,7 @@ steps:
   - run: bunx playwright test --shard=${{ matrix.shard }}/2
 ```
 
-`pictogrammer` tidak membagi berdasarkan jumlah test, melainkan mencatat waktu tiap file (`scripts/shard.ts`) lalu memberi daftar file seimbang ke setiap shard lewat env `SHARD_FILES`. Ini menghindari satu shard berisi file-file berat.
+Referensi blog tidak membagi berdasarkan jumlah test, melainkan mencatat waktu tiap file (`scripts/shard.ts`) lalu memberi daftar file seimbang ke setiap shard lewat env `SHARD_FILES`. Ini menghindari satu shard berisi file-file berat.
 
 ## Aksesibilitas
 
@@ -91,7 +91,7 @@ expect(results.violations).toEqual([]);
 - Pisahkan flow ke file fokus: `smoke`, `auth`, `settings`, `documents`, `backup`, `mobile`.
 - Gunakan locator berbasis peran (`getByRole`, `getByLabel`), hindari selector CSS yang rapuh.
 - Setiap test independen dan melakukan navigasi sendiri; jangan bergantung pada state dari test sebelumnya.
-- Untuk multi-tab/IndexedDB (`patok`), uji persistensi setelah reload dan tulis dari dua tab.
+- Untuk multi-tab/IndexedDB (aplikasi lokal-first), uji persistensi setelah reload dan tulis dari dua tab.
 - Jika test butuh retry untuk lolos, perbaiki penyebab flake (timing, selector, state bersih) — bukan menambah retry.
 
 ## Menjalankan

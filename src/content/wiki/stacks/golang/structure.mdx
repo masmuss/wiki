@@ -1,8 +1,8 @@
 ---
 title: "Layout Modul Go"
-description: "Struktur modul Go hmdc-be dan gokit-starter: domain, app, handler, repository, wire.go, shared infrastructure, mock, dan arah dependensi."
+description: "Struktur modul Go: domain, app, handler, repository, wire.go, shared infrastructure, mock, serta arah dependensi yang diizinkan."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["standards", "structure", "go", "golang"]
 isPinned: false
 growthStage: "evergreen"
@@ -20,7 +20,7 @@ import FileTree from "@/components/wiki/FileTree.astro";
 - [golangci-lint](https://golangci-lint.run/)
 - [Task](https://taskfile.dev/)
 
-`hmdc-be` dan `gokit-starter` memakai arsitektur berlapis berbasis modul dengan **wiring manual tanpa framework DI**.
+Layanan Go dan starter Go memakai arsitektur berlapis berbasis modul dengan **wiring manual tanpa framework DI**.
 
 ```mermaid
 flowchart TD

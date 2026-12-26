@@ -1,8 +1,8 @@
 ---
 title: "Linting & Formatting Astro"
-description: "Dua pola di proyek Astro: Oxlint type-aware + Prettier untuk wiki/Veka, dan Biome 2 untuk pictogrammer, lengkap dengan hook dan validasinya."
+description: "Linting dan formatting Astro: Oxlint type-aware + Prettier atau Biome 2, aturan a11y, hook, dan integrasi validasi yang konsisten."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["lint", "format", "astro", "oxlint"]
 isPinned: false
 growthStage: "budding"
@@ -21,12 +21,12 @@ redirectFrom: ["getting-started/linting-formatting/prettier-astro"]
 
 Dua proyek Astro aktif memakai tool berbeda; pilih salah satu pola dan jangan mencampurnya dalam satu repo.
 
-| Proyek             | Lint                           | Format                 | Hook          |
-| ------------------ | ------------------------------ | ---------------------- | ------------- |
-| `wiki`, `vekawiki` | Oxlint type-aware (`bun lint`) | Prettier via `bun fmt` | hk (`hk.pkl`) |
-| `pictogrammer`     | Biome 2 (`biome lint`)         | Biome (`biome format`) | Lefthook      |
+| Proyek         | Lint                           | Format                 | Hook          |
+| -------------- | ------------------------------ | ---------------------- | ------------- |
+| referensi wiki | Oxlint type-aware (`bun lint`) | Prettier via `bun fmt` | hk (`hk.pkl`) |
+| referensi blog | Biome 2 (`biome lint`)         | Biome (`biome format`) | Lefthook      |
 
-## Pola A: Wiki/Veka (Prettier + Oxlint)
+## Pola A: Referensi Wiki (Prettier + Oxlint)
 
 `.prettierrc`:
 
@@ -84,9 +84,9 @@ Formatter dijalankan lewat `bun fmt`:
 - `bun run check:links` memvalidasi `[[wiki links]]`, alias, slug, dan anchor; jalankan bersama format check sebelum push.
 - Jangan menambahkan aturan Oxlint baru yang belum dipakai di repo tanpa menjalankan seluruh pemeriksaan.
 
-## Pola B: Pictogrammer (Biome)
+## Pola B: Referensi Blog (Biome)
 
-`pictogrammer` memakai **Biome 2** untuk lint + format Astro/TypeScript/CSS/JSON:
+Referensi blog memakai **Biome 2** untuk lint + format Astro/TypeScript/CSS/JSON:
 
 ```json
 {

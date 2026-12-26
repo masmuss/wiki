@@ -1,8 +1,8 @@
 ---
 title: "Filterable & Sortable Tables"
-description: "Pola tabel data yang dipakai patok dan hmdc-fe: filter dan tab di URL, KPI row, sort dengan aria-sort dan null terakhir, empty state, serta filter sisi server."
+description: "Pola tabel data: filter dan tab di URL, KPI row, sort dengan aria-sort dan null terakhir, empty state, serta filter di sisi server."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["guides", "tables", "ux", "frontend"]
 isPinned: false
 growthStage: "budding"
@@ -21,14 +21,14 @@ growthStage: "budding"
 
 Dua proyek memakai pola yang sama untuk tabel data:
 
-- **`patok`** — tabel project dan client lokal-first (data IndexedDB, filter di URL, sort di client).
-- **`hmdc-fe`** — tabel data React dengan shadcn/ui + Base UI (`packages/ui`), filter dikirim sebagai query param ke API.
+- **aplikasi lokal-first** — tabel project dan client lokal-first (data IndexedDB, filter di URL, sort di client).
+- **aplikasi React** — tabel data React dengan shadcn/ui + Base UI (`packages/ui`), filter dikirim sebagai query param ke API.
 
 Aturan bersama: state filter yang layak di-bookmark ada di URL, aksi tabel dapat diakses keyboard, angka rata kanan dengan `tabular-nums`, dan empty state selalu memberi langkah berikutnya.
 
 ## Filter di URL
 
-`patok` menyimpan filter di query string:
+Aplikasi lokal-first menyimpan filter di query string:
 
 ```
 /?status=offered&client=<uuid>&q=kasir
@@ -62,7 +62,7 @@ Aturan perhitungan:
 
 ## Sort Kolom
 
-Model sort di `patok`:
+Model sort di aplikasi lokal-first:
 
 ```ts
 type ProjectSortKey =
@@ -77,7 +77,7 @@ type ProjectSort = { key: ProjectSortKey; direction: SortDirection } | null;
 - **Urutan status eksplisit** (`draft < offered < approved < rejected` via `STATUS_ORDER`), bukan alfabetis.
 - `updatedAt` dibandingkan sebagai string ISO (format yang sama) atau date; konsisten.
 - **Aksesibilitas**: `<Table.Head scope="col" aria-sort="ascending|descending">` hanya pada kolom aktif; kolom lain tidak diberi atribut (atau `none`). Header berisi `<button type="button">` yang bisa difokus; ikon panah `aria-hidden="true"` dan menggambarkan arah aktif.
-- Sorting saat ini state lokal di `patok`; bila perlu di-bookmark, tambahkan parameter `sort` + `dir` ke parser/serializer URL dengan aturan yang sama.
+- Sorting saat ini state lokal di aplikasi lokal-first; bila perlu di-bookmark, tambahkan parameter `sort` + `dir` ke parser/serializer URL dengan aturan yang sama.
 
 ## Empty State dan Loading
 
@@ -87,13 +87,13 @@ type ProjectSort = { key: ProjectSortKey; direction: SortDirection } | null;
 - **Error**: `Alert` dengan pesan dari repository/helper (mis. gagal backup), tidak menelan error.
 - Aksi destruktif (hapus row) memakai konfirmasi `AlertDialog` atau toast dengan Undo; icon-only button punya `aria-label` spesifik row (mis. `Edit project …`), bukan sekadar `Edit`.
 
-## Tabel di `hmdc-fe` (Filter Sisi Server)
+## Tabel di aplikasi React (Filter Sisi Server)
 
 Untuk aplikasi React dengan backend:
 
 - Komponen tabel generik di `packages/ui` (shadcn/ui + Base UI); halaman app (`apps/hr`, `apps/school-management`) menyusun kolom dan aksi per fitur.
 - State filter/ pencarian/ halaman disimpan di URL dan dikirim sebagai query param ke API (`page`, `per_page`, `q`, filter domain seperti `class_id`, `homeroom_only`, `academic_year`).
-- Server memvalidasi query param (UUID/enum), menerapkan scope role (lihat [[architecture/rbac|RBAC]]), dan membatasi `per_page` (di `hmdc-be` maksimal 100, default 10 lewat `pagination.NewParams`).
+- Server memvalidasi query param (UUID/enum), menerapkan scope role (lihat [[architecture/rbac|RBAC]]), dan membatasi `per_page` (di layanan Go maksimal 100, default 10 lewat `pagination.NewParams`).
 - Response list memakai `data: []` + `meta: { page, per_page, total }`; UI menampilkan pagination dari meta, bukan menghitung dari panjang array.
 - Saat filter berubah, reset `page` ke 1; saat request berjalan tampilkan loading state tanpa mengosongkan tabel lama secara mendadak.
 - Data table demo (`apps/hr/app/routes/data-table-demo.tsx`) dan tabel fitur HR memakai komponen yang sama; jangan membuat library tabel kedua.

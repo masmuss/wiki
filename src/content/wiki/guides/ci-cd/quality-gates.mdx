@@ -2,7 +2,7 @@
 title: "Quality Gates Tambahan di CI"
 description: "Workflow pelengkap: fallow audit, CodeQL, axe dan Lighthouse, external link mingguan, semantic-release, serta aturan pin action."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["ci-cd", "codeql", "fallow", "github-actions"]
 isPinned: false
 growthStage: "budding"
@@ -65,12 +65,12 @@ Di lokal, `bun run audit:code` menjalankan `fallow audit --base origin/dev`.
 
 ## Browser Quality: Playwright, axe, Lighthouse
 
-Repo `wiki` dan `vekawiki` menjalankan quality check setelah build pada job terpisah:
+Repo wiki menjalankan quality check setelah build pada job terpisah:
 
 - Playwright smoke test terhadap hasil build (`e2e/smoke.e2e.ts`).
 - Axe accessibility check untuk halaman utama dalam mode terang dan gelap (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`).
 - Lighthouse CI dengan budget performa/aksesibilitas.
-- `pictogrammer` menambahkan sharding E2E berdasarkan waktu file dan budget per job.
+- Referensi blog menambahkan sharding E2E berdasarkan waktu file dan budget per job.
 
 Jalankan lokal dengan `bun run test:quality` (build + Playwright + axe + Lighthouse) atau `bun run test:e2e` untuk smoke saja.
 

@@ -1,8 +1,8 @@
 ---
 title: "Deployment Guide"
-description: "Strategi deployment per proyek: environment dev-staging-prod, PM2 multi-app di satu VPS, task Docker hmdc-be, Cloudflare Pages/Workers, dan adapter Bun."
+description: "Strategi deployment: environment dev-staging-prod, PM2 multi-app di VPS, Docker per environment, Cloudflare Pages/Workers, dan adapter Bun."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["deployment", "devops", "docker"]
 isPinned: false
 growthStage: "evergreen"
@@ -24,51 +24,51 @@ growthStage: "evergreen"
 
 | Proyek               | Bentuk deploy                                                      | Environment                                      |
 | -------------------- | ------------------------------------------------------------------ | ------------------------------------------------ |
-| `wiki`, `vekawiki`   | **Cloudflare Pages** (static Astro + Pagefind + `_headers`)        | branch `dev`/`main`, deploy via Wrangler         |
-| `pictogrammer`       | **Cloudflare Workers** + static assets (`src/worker.ts`)           | `wrangler` config + custom header/CSP            |
-| `patok`              | **Cloudflare** via `@sveltejs/adapter-cloudflare`                  | branch `main` + semantic release                 |
-| `svelte-boilerplate` | **Docker** Bun server + worker email (`@sveltejs/adapter-bun`)     | container production                             |
-| `ecommerce`          | **Docker** Bun/Elysia + MySQL + Redis (`docker/compose.yml`)       | Compose dev/prod                                 |
-| `hmdc-be`            | **Docker Compose per environment** di VPS (Postgres, Redis, MinIO) | prod `:8080`, staging `:8081`, devserver `:8082` |
-| `hmdc-fe`            | **PM2 + nginx + aaPanel** di satu VPS, one build many env          | dev, staging, prod per app                       |
+| referensi wiki       | **Cloudflare Pages** (static Astro + Pagefind + `_headers`)        | branch `dev`/`main`, deploy via Wrangler         |
+| referensi blog       | **Cloudflare Workers** + static assets (`src/worker.ts`)           | `wrangler` config + custom header/CSP            |
+| aplikasi lokal-first | **Cloudflare** via `@sveltejs/adapter-cloudflare`                  | branch `main` + semantic release                 |
+| boilerplate SaaS     | **Docker** Bun server + worker email (`@sveltejs/adapter-bun`)     | container production                             |
+| referensi e-commerce | **Docker** Bun/Elysia + MySQL + Redis (`docker/compose.yml`)       | Compose dev/prod                                 |
+| layanan Go           | **Docker Compose per environment** di VPS (Postgres, Redis, MinIO) | prod `:8080`, staging `:8081`, devserver `:8082` |
+| aplikasi React       | **PM2 + nginx + aaPanel** di satu VPS, one build many env          | dev, staging, prod per app                       |
 
 Prinsip: environment **dev → staging → prod** terpisah (branch dan secret berbeda); produksi tidak pernah memakai secret dev/staging; deploy hanya setelah CI hijau.
 
 ## Environment dan Branch Mapping
 
-| Environment | Ref deploy                 | Domain / catatan                                   |
-| ----------- | -------------------------- | -------------------------------------------------- |
-| `dev`       | branch `dev`               | auto deploy; domain `dev-*.yhmdc.cloud`            |
-| `staging`   | branch `staging`           | auto deploy; domain `staging-*.yhmdc.cloud`        |
-| `prod`      | tag `v*` (manual approval) | domain produksi; wajib `--ref vX.Y.Z` di `hmdc-fe` |
+| Environment | Ref deploy                 | Domain / catatan                                        |
+| ----------- | -------------------------- | ------------------------------------------------------- |
+| `dev`       | branch `dev`               | auto deploy; domain `dev-<project>`                     |
+| `staging`   | branch `staging`           | auto deploy; domain `staging-<project>`                 |
+| `prod`      | tag `v*` (manual approval) | domain produksi; wajib `--ref vX.Y.Z` di aplikasi React |
 
-- **`hmdc-fe`** memakai satu build env-agnostic: browser selalu memanggil path same-origin `/api/backend/*` (Vite dev proxy / SSR proxy), sedangkan server membaca `VITE_API_BASE_URL` saat runtime. Satu build bisa melayani tiga environment PM2 di VPS yang sama.
-- **`hmdc-fe` PM2** (`ecosystem.config.cjs`): base port per app — SMS 3100, HR 3200, Auth/SSO 3300; tiap env menempati slot +1 (prod), +2 (staging), +3 (dev). nginx me-reverse-proxy domain ke `127.0.0.1:<port>`. `scripts/deploy.sh dev|staging|prod --ref <ref>`; prod wajib tag eksplisit.
-- **Env vars OIDC `hmdc-fe`**: `AUTH_BASE_URL` harus menunjuk auth app dari environment yang sama (jangan lintas env), `AUTH_REDIRECT_URI` exact-match (`https://<app>/auth/callback`), `AUTH_ALLOWED_ORIGINS` di auth app berisi origin app yang diizinkan redirect. Saat menjalankan PM2, runtime memakai `node --env-file-if-exists=.env ./node_modules/.bin/react-router-serve ./build/server/index.js` — **bukan `bunx`**, karena wrapper `bunx` menjalankan bin via Node tanpa memuat `.env`, sehingga `AUTH_CLIENT_SECRET` kosong dan token exchange gagal `invalid_client`.
-- **`hmdc-be` Taskfile**: `task docker:prod:up` (port 8080, project `hmdc-prod`), `task docker:staging:up` (8081, `hmdc-staging`), `task docker:devserver:up` (8082, `hmdc-dev`); compose project dipisah agar ketiganya bisa hidup bersamaan di satu VPS. MinIO production berjalan private di loopback (`127.0.0.1:9000/9001`) di belakang nginx TLS.
+- **aplikasi React** memakai satu build env-agnostic: browser selalu memanggil path same-origin `/api/backend/*` (Vite dev proxy / SSR proxy), sedangkan server membaca `VITE_API_BASE_URL` saat runtime. Satu build bisa melayani tiga environment PM2 di VPS yang sama.
+- **aplikasi React PM2** (`ecosystem.config.cjs`): base port per app — SMS 3100, HR 3200, Auth/SSO 3300; tiap env menempati slot +1 (prod), +2 (staging), +3 (dev). nginx me-reverse-proxy domain ke `127.0.0.1:<port>`. `scripts/deploy.sh dev|staging|prod --ref <ref>`; prod wajib tag eksplisit.
+- **Env vars OIDC aplikasi React**: `AUTH_BASE_URL` harus menunjuk auth app dari environment yang sama (jangan lintas env), `AUTH_REDIRECT_URI` exact-match (`https://<app>/auth/callback`), `AUTH_ALLOWED_ORIGINS` di auth app berisi origin app yang diizinkan redirect. Saat menjalankan PM2, runtime memakai `node --env-file-if-exists=.env ./node_modules/.bin/react-router-serve ./build/server/index.js` — **bukan `bunx`**, karena wrapper `bunx` menjalankan bin via Node tanpa memuat `.env`, sehingga `AUTH_CLIENT_SECRET` kosong dan token exchange gagal `invalid_client`.
+- **layanan Go Taskfile**: `task docker:prod:up` (port 8080, project `app-prod`), `task docker:staging:up` (8081, `app-staging`), `task docker:devserver:up` (8082, `app-dev`); compose project dipisah agar ketiganya bisa hidup bersamaan di satu VPS. MinIO production berjalan private di loopback (`127.0.0.1:9000/9001`) di belakang nginx TLS.
 - **Secrets**: tidak ada secret di repo; letakkan di `.env` server (mode 600) atau secret manager. Build-time secret di Dockerfile hanya dummy untuk build.
 
 ## Cloudflare Pages dan Workers
 
 - **Astro static (`wiki`)**: `wrangler.jsonc` dengan `pages_build_output_dir: "./dist"`; deploy dengan `bun run deploy:cloudflare` (`bunx wrangler pages deploy`). Header keamanan dan cache dari `public/_headers` ikut ter-deploy.
-- **Workers + static assets (`pictogrammer`)**: `wrangler.jsonc` memakai `main: "src/worker.ts"`, `assets.directory: "./dist"`, `run_worker_first: true`, `preview_urls`; `bun run deploy` menjalankan `astro build && wrangler deploy`. Worker mengatur header seperti `Content-Signal` dan CSP yang butuh nilai dinamis; `cf:dev` untuk lokal.
-- **SvelteKit Cloudflare (`patok`)**: `@sveltejs/adapter-cloudflare`; header keamanan juga dipasang di `hooks.server.ts`. Pastikan domain dibersihkan dari cache lama saat CSP berubah.
+- **Workers + static assets (referensi blog)**: `wrangler.jsonc` memakai `main: "src/worker.ts"`, `assets.directory: "./dist"`, `run_worker_first: true`, `preview_urls`; `bun run deploy` menjalankan `astro build && wrangler deploy`. Worker mengatur header seperti `Content-Signal` dan CSP yang butuh nilai dinamis; `cf:dev` untuk lokal.
+- **SvelteKit Cloudflare (aplikasi lokal-first)**: `@sveltejs/adapter-cloudflare`; header keamanan juga dipasang di `hooks.server.ts`. Pastikan domain dibersihkan dari cache lama saat CSP berubah.
 - URL preview `*.workers.dev`/Pages preview berguna untuk review PR, tetapi jangan memakai secret produksi di preview.
 
-## Adapter Bun dan Docker (`svelte-boilerplate`, `ecommerce`)
+## Adapter Bun dan Docker (boilerplate SaaS, referensi e-commerce)
 
-- **`svelte-boilerplate`**: `@sveltejs/adapter-bun` menghasilkan server standalone di `build/`. Dockerfile multi-stage:
+- **boilerplate SaaS**: `@sveltejs/adapter-bun` menghasilkan server standalone di `build/`. Dockerfile multi-stage:
   1. `dependencies` — `bun install --frozen-lockfile --ignore-scripts`;
   2. `build` — `bun run --bun build` dengan env dummy build (`DATABASE_URL`, `ORIGIN`, `BETTER_AUTH_SECRET`), lalu `bun build scripts/email-worker.ts --outfile build/email-worker.js`;
   3. `production-dependencies` — install produksi saja;
   4. `runtime` — `oven/bun:1.4.4-alpine`, `USER bun`, `HEALTHCHECK` ke `/health`, `CMD ["bun", "./build"]`.
 - **Email worker** dijalankan sebagai proses terpisah (`bun build/email-worker.js`) atau service container sendiri; jangan memproses email di request HTTP utama.
-- **`ecommerce`**: Dockerfile dev memakai `oven/bun:1.4.0-alpine` dan menjalankan `bun run db:migrate && bun run --watch src/index.ts`; Compose dev menyertakan MySQL + Redis. Untuk produksi, pakai multi-stage build, user non-root, dan migrasi sebagai langkah deploy (bukan setiap restart jika tidak perlu).
+- **referensi e-commerce**: Dockerfile dev memakai `oven/bun:1.4.0-alpine` dan menjalankan `bun run db:migrate && bun run --watch src/index.ts`; Compose dev menyertakan MySQL + Redis. Untuk produksi, pakai multi-stage build, user non-root, dan migrasi sebagai langkah deploy (bukan setiap restart jika tidak perlu).
 - Request production runtime ke `bun` dengan env lengkap; migrasi Drizzle (`bun run db:migrate`) sebelum start, seed hanya untuk staging/dev.
 
 ## Backup dan Data Production
 
-`hmdc-be` menyediakan `deploy/minio/backup.sh` untuk cron host (mis. `0 2 * * *`): mirror bucket MinIO ke bucket S3 eksternal, `pg_dump -Fc` ke dump lokal + eksternal, retensi dump lokal 7 hari, lalu menulis metrik freshness `backup_last_success_unixtime` untuk alerting node-exporter. MinIO production memakai bucket private tanpa anonymous policy; akses hanya lewat presigned URL (lihat [[architecture/file-storage|File Storage]]).
+Layanan Go menyediakan `deploy/minio/backup.sh` untuk cron host (mis. `0 2 * * *`): mirror bucket MinIO ke bucket S3 eksternal, `pg_dump -Fc` ke dump lokal + eksternal, retensi dump lokal 7 hari, lalu menulis metrik freshness `backup_last_success_unixtime` untuk alerting node-exporter. MinIO production memakai bucket private tanpa anonymous policy; akses hanya lewat presigned URL (lihat [[architecture/file-storage|File Storage]]).
 
 ## Checklist Pre-Deploy
 

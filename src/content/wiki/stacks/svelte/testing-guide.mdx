@@ -2,7 +2,7 @@
 title: "Testing Svelte dengan Vitest Browser"
 description: "Setup Vitest browser mode untuk SvelteKit: proyek client dan server, viewmodel dengan repository terinjeksi, coverage threshold, dan playwright."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["testing", "svelte", "vitest", "playwright"]
 isPinned: false
 growthStage: "evergreen"
@@ -17,7 +17,7 @@ redirectFrom: ["guides/testing/svelte-vitest"]
 - [Vitest Documentation](https://vitest.dev/guide/)
 - [Playwright](https://playwright.dev/docs/intro)
 
-`patok` dan `svelte-boilerplate` memakai **Vitest browser mode** untuk test komponen Svelte dan **project server** untuk logika Node.
+Aplikasi lokal-first dan boilerplate SaaS memakai **Vitest browser mode** untuk test komponen Svelte dan **project server** untuk logika Node.
 
 ## Konfigurasi Vitest
 
@@ -93,7 +93,7 @@ describe("backup viewmodel", () => {
 - Test komponen `.svelte.test.ts` berjalan di project `client` dengan Chromium headless.
 - Untuk komponen yang memanggil server action, mock batas server atau uji fungsi murninya langsung.
 
-## Integration Test di `svelte-boilerplate`
+## Integration Test di boilerplate SaaS
 
 - Folder `tests/integration/` berisi test untuk alur Better Auth email, rate limit, database, dan driver DB.
 - Test integrasi memakai PostgreSQL dari `compose.yaml` (port 5433) dan mock `getRequestEvent` untuk konteks SvelteKit.

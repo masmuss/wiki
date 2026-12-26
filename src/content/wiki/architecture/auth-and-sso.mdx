@@ -2,7 +2,7 @@
 title: "Authentication & SSO"
 description: "Pola auth di proyek: OIDC Authorization Code + PKCE, JWT access dan refresh, cookie HttpOnly, Better Auth, SSO lintas host, serta cara mengujinya."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["architecture", "auth", "sso", "security"]
 isPinned: false
 growthStage: "budding"
@@ -24,20 +24,20 @@ growthStage: "budding"
 
 | Proyek               | Mekanisme                                                                                                      |
 | -------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `hmdc-be`            | Auth module + OIDC provider, JWT access/refresh, refresh blacklist, consent, client OAuth2, tenant isolation   |
-| `hmdc-fe`            | `@hmdc/auth` sebagai BFF/OIDC client: login, refresh, OIDC Authorization Code + PKCE, cookie HttpOnly          |
-| `svelte-boilerplate` | Better Auth email + password, verifikasi email, organization plugin + dynamic access control, Redis rate limit |
-| `ecommerce`          | Better Auth email + password + email OTP, Better Auth + Elysia, Redis session storage, IAM permission          |
-| `patok`              | Tidak ada auth (aplikasi lokal-first)                                                                          |
+| layanan Go           | Auth module + OIDC provider, JWT access/refresh, refresh blacklist, consent, client OAuth2, tenant isolation   |
+| aplikasi React       | `@app/auth` sebagai BFF/OIDC client: login, refresh, OIDC Authorization Code + PKCE, cookie HttpOnly           |
+| boilerplate SaaS     | Better Auth email + password, verifikasi email, organization plugin + dynamic access control, Redis rate limit |
+| referensi e-commerce | Better Auth email + password + email OTP, Better Auth + Elysia, Redis session storage, IAM permission          |
+| aplikasi lokal-first | Tidak ada auth (aplikasi lokal-first)                                                                          |
 
-## Alur SSO Terpusat (hmdc-be + hmdc-fe)
+## Alur SSO Terpusat (layanan Go + aplikasi React)
 
 ```mermaid
 sequenceDiagram
   participant B as Browser
-  participant A as Auth App (hmdc-fe/apps/auth)
+  participant A as Auth App
   participant T as Target App (hr/sms)
-  participant API as hmdc-be (OIDC Provider)
+  participant API as API (OIDC Provider)
 
   T->>T: beginOidcLogin: buat state + PKCE verifier (cookie HttpOnly)
   T-->>B: redirect ke Auth App /authorize?client_id&redirect_uri&code_challenge
@@ -54,7 +54,7 @@ sequenceDiagram
 ### Aturan JWT
 
 - **Dua token**: access token singkat (menit) dan refresh token lebih panjang; TTL refresh **harus lebih besar** dari access.
-- `hmdc-be` membaca `AUTH_JWT_TTL` (menit) dan `AUTH_JWT_REFRESH_TTL` (menit); `gokit-starter` memiliki validasi setara.
+- Layanan Go membaca `AUTH_JWT_TTL` (menit) dan `AUTH_JWT_REFRESH_TTL` (menit); starter Go memiliki validasi setara.
 - **RS256 + JWKS**: OIDC memakai key pair RSA di `storage/keys/`, `/.well-known/jwks.json` untuk verifikasi, `/.well-known/openid-configuration` untuk discovery. Jangan menaruh private key di repo.
 - **Claims**: `user_id`, `organization_id`, `role`, `permissions`; permission di-resolve dari role saat login/refresh sehingga middleware tidak query DB per request.
 - **Refresh dan logout**: refresh token diputar lewat `/refresh` atau `/token`; `/logout` mem-blacklist access dan refresh; `/revoke` dan `/introspect` mengikuti RFC 7009/7662.
@@ -62,7 +62,7 @@ sequenceDiagram
 
 ## Session dan Cookie di Frontend
 
-`@hmdc/auth` menyimpan sesi di **cookie HttpOnly** milik server BFF, bukan di `localStorage`:
+`@app/auth` menyimpan sesi di **cookie HttpOnly** milik server BFF, bukan di `localStorage`:
 
 - Nama default `access_token` dan `refresh_token`; app target memakai TTL refresh 7 hari, sesi pusat 14 hari.
 - **Prefiks cookie per app** (`auth_`, `sms_`, `hr_`) mencegah dua app di host yang sama (localhost port berbeda, atau subdomain induk) saling membaca atau menghapus sesi. Cookie dipisahkan oleh host, bukan port.
@@ -95,9 +95,9 @@ sequenceDiagram
 
 ### Lokal
 
-1. Jalankan `docker compose up -d`, `task seed`, `task server` di `hmdc-be` (http://localhost:8080), lalu auth app dan app target di port berbeda.
+1. Jalankan `docker compose up -d`, `task seed`, `task server` di layanan Go (http://localhost:8080), lalu auth app dan app target di port berbeda.
 2. Uji REST langsung: `POST /login` → `GET /profile` → `POST /refresh` → `POST /logout`.
-3. Uji OIDC headless (tanpa browser): login untuk access token → `GET /authorize` dengan Bearer → (opsional) `POST /consent` → `POST /token` dengan `code` + `code_verifier` → pakai token → refresh → revoke. `docs/sso-guide.md` di `hmdc-be` berisi skrip lengkap dan cara menghitung `code_challenge` PKCE.
+3. Uji OIDC headless (tanpa browser): login untuk access token → `GET /authorize` dengan Bearer → (opsional) `POST /consent` → `POST /token` dengan `code` + `code_verifier` → pakai token → refresh → revoke. `docs/sso-guide.md` di layanan Go berisi skrip lengkap dan cara menghitung `code_challenge` PKCE.
 4. Uji isolation cookie: login di auth app dan app target pada `localhost` port berbeda; pastikan prefiks cookie mencegah sesi saling menimpa.
 
 ### Lokal + API Remote (Lintas Host)
@@ -108,9 +108,9 @@ sequenceDiagram
 
 ### Otomatis
 
-- **Unit test helper**: `packages/auth` di `hmdc-fe` menguji `cookieNames`, `buildSessionCookies`, penyaringan refresh token, dan helper OIDC (state/verifier) dengan Vitest.
-- **Integration test**: `svelte-boilerplate` menguji alur Better Auth (email verification, rate limit) dengan database test; jalankan tanpa retry.
-- **E2E**: `ecommerce` menguji `AUTH_E2E=1` (OTP, reset password kedaluwarsa, kegagalan kirim email) dan `AUTH_HTTP_E2E=1` (smoke HTTP).
+- **Unit test helper**: `packages/auth` di aplikasi React menguji `cookieNames`, `buildSessionCookies`, penyaringan refresh token, dan helper OIDC (state/verifier) dengan Vitest.
+- **Integration test**: boilerplate SaaS menguji alur Better Auth (email verification, rate limit) dengan database test; jalankan tanpa retry.
+- **E2E**: referensi e-commerce menguji `AUTH_E2E=1` (OTP, reset password kedaluwarsa, kegagalan kirim email) dan `AUTH_HTTP_E2E=1` (smoke HTTP).
 - Jangan menaruh token nyata atau secret produksi di test; gunakan secret dummy >= 32 karakter.
 
 ## Checklist Implementasi

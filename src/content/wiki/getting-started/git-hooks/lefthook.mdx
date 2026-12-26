@@ -2,7 +2,7 @@
 title: "Git Hooks dengan Lefthook"
 description: "Konfigurasi Lefthook untuk proyek Svelte, React, Go, dan Astro: jobs paralel, file staged, lint perubahan Go, serta urutan langkah pre-push."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["git", "hooks", "lefthook"]
 isPinned: false
 growthStage: "evergreen"
@@ -14,7 +14,7 @@ growthStage: "evergreen"
 - [Lefthook GitHub](https://github.com/evilmartians/lefthook)
 - [Git Hooks](https://git-scm.com/docs/githooks)
 
-**Lefthook** dipakai di `hmdc-be`, `hmdc-fe`, `patok`, `svelte-boilerplate`, `pictogrammer`, `gokit-starter`, dan `ecommerce`. Konfigurasi di `lefthook.yml` (atau `lefthook.yaml`).
+**Lefthook** dipakai di layanan Go, aplikasi React, aplikasi lokal-first, boilerplate SaaS, referensi blog, starter Go, dan referensi e-commerce. Konfigurasi di `lefthook.yml` (atau `lefthook.yaml`).
 
 ## Instalasi
 
@@ -48,13 +48,13 @@ commit-msg:
 ```
 
 - `pre-commit` hanya memeriksa `{staged_files}`; `bun fmt --staged --no-script` memformat file staged.
-- `hmdc-fe` memakai Biome (`bunx --bun @biomejs/biome format/lint --no-errors-on-unmatched {staged_files}`) dan menjalankan `bun run check:errors` di pre-commit; `pre-push` menjalankan build.
-- `pictogrammer` menjalankan `biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}` dan `pre-push` berisi lint, format, typecheck, unit test.
+- Aplikasi React memakai Biome (`bunx --bun @biomejs/biome format/lint --no-errors-on-unmatched {staged_files}`) dan menjalankan `bun run check:errors` di pre-commit; `pre-push` menjalankan build.
+- Referensi blog menjalankan `biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}` dan `pre-push` berisi lint, format, typecheck, unit test.
 - Repo yang memakai hk di mesin yang sama tetap menjalankan Lefthook untuk repo ini karena hook dipasang per `.git/hooks`.
 
 ## Pola Go
 
-`hmdc-be` memakai `commands` (bukan `jobs`) dan membatasi pre-commit ke file staged:
+Layanan Go memakai `commands` (bukan `jobs`) dan membatasi pre-commit ke file staged:
 
 ```yaml
 pre-commit:
@@ -94,7 +94,7 @@ pre-push:
 - `golangci-lint run --new-from-rev=origin/main` hanya memeriksa perubahan; lint penuh ada di CI.
 - `go mod tidy` hanya jalan saat `go.mod`/`go.sum` berubah.
 - `pre-push` **tidak paralel** karena `mocks:check` menulis ulang `test/mocks` sebelum build dan test; langkah yang saling bergantung harus urut.
-- `gokit-starter` memakai setelan lebih ringan: `gofmt`/`goimports`, `golangci-lint run ./...`, `go mod tidy`, lalu di pre-push `go test ./...`, `go build ./...`, `go vet ./...`.
+- Starter Go memakai setelan lebih ringan: `gofmt`/`goimports`, `golangci-lint run ./...`, `go mod tidy`, lalu di pre-push `go test ./...`, `go build ./...`, `go vet ./...`.
 - Di laptop 8 GB, `GOFLAGS=-p=2` dan `GOMEMLIMIT=5GiB` mencegah linker paralel memicu swap.
 
 ## Aturan Praktis

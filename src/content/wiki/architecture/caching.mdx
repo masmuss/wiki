@@ -2,7 +2,7 @@
 title: "Caching Strategy"
 description: "Strategi cache yang dipakai: header CDN/aset statis, Redis cache dengan fallback NullCache, cache-aside dan invalidasi, rate limit store, serta test miniredis."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["caching", "redis", "performance"]
 isPinned: false
 growthStage: "evergreen"
@@ -29,14 +29,14 @@ flowchart LR
   D -. "cache miss / Redis down" .-> E
 ```
 
-| Lapisan              | Contoh di proyek                                                                    | TTL / catatan                           |
-| -------------------- | ----------------------------------------------------------------------------------- | --------------------------------------- |
-| Browser / CDN        | `/_astro/*` immutable di `public/_headers` (wiki, Veka)                             | 1 tahun + immutable untuk aset ber-hash |
-| Application cache    | `hmdc-be` `Cache` interface (`RedisCache` / `NullCache`)                            | tergantung data, selalu set TTL         |
-| Session / auth cache | Better Auth + Redis secondary storage (`ecommerce`, `svelte-boilerplate`)           | mengikuti TTL sesi Better Auth          |
-| Rate limit           | Bun Redis store (`svelte-boilerplate`), Redis (`ecommerce`), `httprate` (`hmdc-be`) | window pendek (detik–menit)             |
-| Pending / state      | Pending presign upload (`hmdc-be`), cache key sementara                             | pendek, dihapus setelah dipakai         |
-| In-memory            | `MemoryRateLimitStore` hanya fallback lokal bila `REDIS_URL` kosong                 | tidak untuk multi-instance              |
+| Lapisan              | Contoh di proyek                                                                          | TTL / catatan                           |
+| -------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------- |
+| Browser / CDN        | `/_astro/*` immutable di `public/_headers` (referensi wiki)                               | 1 tahun + immutable untuk aset ber-hash |
+| Application cache    | layanan Go `Cache` interface (`RedisCache` / `NullCache`)                                 | tergantung data, selalu set TTL         |
+| Session / auth cache | Better Auth + Redis secondary storage (referensi e-commerce, boilerplate SaaS)            | mengikuti TTL sesi Better Auth          |
+| Rate limit           | Bun Redis store (boilerplate SaaS), Redis (referensi e-commerce), `httprate` (layanan Go) | window pendek (detik–menit)             |
+| Pending / state      | Pending presign upload (layanan Go), cache key sementara                                  | pendek, dihapus setelah dipakai         |
+| In-memory            | `MemoryRateLimitStore` hanya fallback lokal bila `REDIS_URL` kosong                       | tidak untuk multi-instance              |
 
 ## Header Cache untuk Aset Statis
 
@@ -51,9 +51,9 @@ Repo wiki memasang aturan di `public/_headers` (Cloudflare Pages):
 - Aset publik yang namanya tidak ber-hash jangan diberi `immutable`.
 - Cache CDN bukan pengganti auth: halaman privat dan API user harus `Cache-Control: private, no-store` atau tidak di-cache.
 
-## Application Cache di Go (`hmdc-be`)
+## Application Cache di Go (layanan Go)
 
-`internal/outbound/cache` mendefinisikan interface:
+Paket cache aplikasi mendefinisikan interface:
 
 ```go
 type Cache interface {
@@ -122,7 +122,7 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, in UpdateInput) 
 
 ## Testing Cache dengan miniredis
 
-Test `hmdc-be` (`internal/outbound/cache/cache_test.go`) memakai **`miniredis`** — server Redis in-process dengan protokol wire nyata, tanpa Redis server dan tanpa cgo:
+Test layanan Go (test cache aplikasi) memakai **`miniredis`** — server Redis in-process dengan protokol wire nyata, tanpa Redis server dan tanpa cgo:
 
 ```go
 func newTestRedis(t *testing.T) (*redis.Client, *miniredis.Miniredis) {
@@ -142,10 +142,10 @@ Yang diuji:
 
 ## Rate Limit dan Session Cache
 
-- **Better Auth** (`svelte-boilerplate`, `ecommerce`) memakai rate limit store Redis agar beberapa instance berbagi hitungan; `customRules` menentukan window/max per endpoint. Tanpa `REDIS_URL`, boilerplate memakai `MemoryRateLimitStore` — cukup untuk lokal, tidak untuk produksi multi-instance.
-- **`hmdc-be`** memakai `go-chi/httprate` untuk endpoint publik dan terautentikasi; batas disimpan dari config. Untuk deployment multi-instance, gunakan store bersama (Redis) atau pastikan limiter dijalankan di lapisan yang tepat.
+- **Better Auth** (boilerplate SaaS, referensi e-commerce) memakai rate limit store Redis agar beberapa instance berbagi hitungan; `customRules` menentukan window/max per endpoint. Tanpa `REDIS_URL`, boilerplate memakai `MemoryRateLimitStore` — cukup untuk lokal, tidak untuk produksi multi-instance.
+- **layanan Go** memakai `go-chi/httprate` untuk endpoint publik dan terautentikasi; batas disimpan dari config. Untuk deployment multi-instance, gunakan store bersama (Redis) atau pastikan limiter dijalankan di lapisan yang tepat.
 - **Better Auth session**: sumber kebenaran tetap database; Redis dipakai sebagai secondary storage agar pembacaan sesi dan rate limit cepat.
-- **Elysia (`ecommerce`)**: sesi/auth memakai Redis secondary storage (`@better-auth/redis-storage` + `ioredis`) dengan persistensi MySQL.
+- **Elysia (referensi e-commerce)**: sesi/auth memakai Redis secondary storage (`@better-auth/redis-storage` + `ioredis`) dengan persistensi MySQL.
 
 ## Key Naming dan TTL
 
@@ -176,6 +176,6 @@ Selalu set TTL pada cache dan session; jangan menyimpan data bisnis permanen han
 
 ## Catatan Frontend
 
-Stack frontend saat ini tidak memakai library query cache seperti TanStack Query; data diambil lewat loader SvelteKit/React Router atau IndexedDB (`patok`). Untuk HTTP cache, andalkan `Cache-Control` di server/CDN. Jika suatu saat menambah query cache client, tetap ikuti aturan key + invalidasi di atas dan jangan menyimpan data privat di cache persisten tanpa scope.
+Stack frontend saat ini tidak memakai library query cache seperti TanStack Query; data diambil lewat loader SvelteKit/React Router atau IndexedDB (aplikasi lokal-first). Untuk HTTP cache, andalkan `Cache-Control` di server/CDN. Jika suatu saat menambah query cache client, tetap ikuti aturan key + invalidasi di atas dan jangan menyimpan data privat di cache persisten tanpa scope.
 
 Lihat [[architecture/database-design|Database Design]] untuk index dan query, dan [[notes/performance|Performance Optimization]] untuk profiling.

@@ -2,7 +2,7 @@
 title: "Testing Standards"
 description: "Peta strategi testing lintas stack: prinsip behaviour-first, runner per stack, penamaan file, coverage gate, dan tautan ke panduan spesifik tiap stack."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["testing", "qa", "standards"]
 isPinned: false
 growthStage: "evergreen"
@@ -21,7 +21,7 @@ aliases: ["testing"]
 
 1. **Test behavior, bukan implementasi.** Uji hasil yang terlihat pemanggil; logika UI diletakkan di viewmodel atau fungsi murni.
 2. **Tanpa retry.** Semua konfigurasi Playwright memakai `retries: 0` dan `forbidOnly: Boolean(process.env.CI)`. Test flaky adalah bug.
-3. **Coverage gate per repo, bukan angka universal.** `hmdc-be` menetapkan gate 40% total (tanpa mock) di `task test:ci`; `patok` memakai threshold Vitest lines 61 / functions 63 / branches 43 / statements 60.
+3. **Coverage gate per repo, bukan angka universal.** layanan Go menetapkan gate 40% total (tanpa mock) di `task test:ci`; aplikasi lokal-first memakai threshold Vitest lines 61 / functions 63 / branches 43 / statements 60.
 4. **Perintah lokal sama dengan CI.** Detail job dan budget ada di [[guides/ci-cd/overview|CI/CD Pipeline]].
 
 ```mermaid
@@ -60,7 +60,7 @@ flowchart TD
 - **Test kosong bisa lolos.** Pakai `expect.requireAssertions: true` di Vitest atau pastikan setiap test punya assertion.
 - **Mock berlebih menguji implementasi.** Untuk Go, mock dibuat dengan Mockery; untuk Svelte, inject repository ke viewmodel; untuk React, uji komponen dengan Testing Library.
 - **Test integrasi butuh infrastruktur.** Postgres/Redis dijalankan lewat Docker Compose atau service CI; jangan mengandalkan state global antar test.
-- **Sharding E2E bukan berdasarkan jumlah test.** `pictogrammer` membagi file berdasarkan catatan waktu file (`scripts/shard.ts`) agar shard seimbang.
+- **Sharding E2E bukan berdasarkan jumlah test.** referensi blog membagi file berdasarkan catatan waktu file (`scripts/shard.ts`) agar shard seimbang.
 - **Budget test.** Repo `wiki` menjalankan `bun run test:scale` untuk memastikan 500–1000 catatan sintetis tetap selesai dalam budget.
 
 Pipeline yang menjalankan test ada di [[guides/ci-cd/overview|CI/CD]]; praktik keamanan test di [[notes/security/overview|Security]].

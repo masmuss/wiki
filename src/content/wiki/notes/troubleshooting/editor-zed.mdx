@@ -2,7 +2,7 @@
 title: "Troubleshooting Editor Zed"
 description: "Solusi masalah Zed: language server berhenti, vtsls tidak menemukan tsdk, format on save tidak jalan, dan perbedaan formatter per proyek."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["troubleshooting", "editor", "zed"]
 isPinned: false
 growthStage: "seedling"
@@ -27,7 +27,7 @@ growthStage: "seedling"
 - Cek `format_on_save` di settings global dan `.zed/settings.json`.
 - Cek formatter eksternal (`bun fmt`, `biome`) ada di PATH dan argumennya benar.
 - Proyek yang memakai formatter berbeda per bahasa harus menaruh konfigurasi di `.zed/settings.json`, bukan hanya global (lihat [[editor-config]]).
-- Untuk repo Biome, arahkan formatter ke Biome; untuk repo wiki/Veka, gunakan `bun fmt --no-script --stdin-filepath {buffer_path}`.
+- Untuk repo Biome, arahkan formatter ke Biome; untuk repo referensi wiki, gunakan `bun fmt --no-script --stdin-filepath {buffer_path}`.
 
 ## MCP atau extension tidak termuat
 

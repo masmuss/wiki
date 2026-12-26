@@ -2,7 +2,7 @@
 title: "Docker Deployment"
 description: "Pola Docker yang dipakai: multi-stage Bun dan Go, Dockerfile adapter Bun dengan email worker, Compose per environment, healthcheck, resource limit, dan backup."
 createdAt: 2026-07-10
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["docker", "devops", "deployment"]
 isPinned: false
 growthStage: "evergreen"
@@ -46,7 +46,7 @@ Mengecilkan build context dan mencegah `.env`/secret ikut ke image.
 
 ## Pola Dockerfile per Stack
 
-### SvelteKit + Adapter Bun (`svelte-boilerplate`)
+### SvelteKit + Adapter Bun (boilerplate SaaS)
 
 Dockerfile production di repo:
 
@@ -89,7 +89,7 @@ CMD ["bun", "./build"]
 - `USER bun` sudah tersedia di image resmi; non-root tidak bisa bind port di bawah 1024, jadi expose 3000 dan proxy di depan.
 - Healthcheck `/health` ringan; kesiapan dependency dicek di endpoint kesiapan aplikasi.
 
-### Bun API (`ecommerce` / Elysia)
+### Bun API (referensi e-commerce / Elysia)
 
 Development (`docker/Dockerfile`):
 
@@ -105,7 +105,7 @@ CMD ["sh", "-c", "bun run db:migrate && bun run --watch src/index.ts"]
 
 Pola production: pisahkan stage dependencies/build/runtime, install produksi saja (`--production`), copy hasil, buat/jalankan user non-root (`addgroup -S app && adduser -S app -G app` atau `USER bun`), `HEALTHCHECK` ke endpoint app, dan jalankan migrasi sekali sebagai langkah deploy (bukan setiap restart jika tidak perlu). Script `db:migrate` memakai Drizzle; `db:push` hanya lokal.
 
-### Go API (`hmdc-be`, `gokit-starter`)
+### Go API (layanan Go, starter Go)
 
 Multi-stage:
 
@@ -131,15 +131,15 @@ ENTRYPOINT ["/app"]
 
 ### Astro Static
 
-Untuk situs statis (`wiki`, `vekawiki`, `pictogrammer`), deploy langsung ke **Cloudflare Pages/Workers** lebih sederhana daripada container. Bila harus self-host di VPS: build `bun run build` → copy `dist/` ke image `nginx:alpine` atau cukup serve dari volume di belakang nginx; `public/_headers` hanya berlaku di Cloudflare (di Nginx set header via config, lihat [[notes/security/headers-csp-cors|Headers, CSP, CORS]]).
+Untuk situs statis (wiki dan situs blog), deploy langsung ke **Cloudflare Pages/Workers** lebih sederhana daripada container. Bila harus self-host di VPS: build `bun run build` → copy `dist/` ke image `nginx:alpine` atau cukup serve dari volume di belakang nginx; `public/_headers` hanya berlaku di Cloudflare (di Nginx set header via config, lihat [[notes/security/headers-csp-cors|Headers, CSP, CORS]]).
 
 ## Compose untuk Development
 
-Contoh `svelte-boilerplate/compose.yaml`: Postgres 16 di port **5433** dan Redis 7.4 di port **6380** (menghindari bentrok dengan layanan lokal), healthcheck `pg_isready` dan `redis-cli ping`, volume `pgdata`. `bun run db:start` menjalankan `docker compose up`.
+Contoh `boilerplate SaaS/compose.yaml`: Postgres 16 di port **5433** dan Redis 7.4 di port **6380** (menghindari bentrok dengan layanan lokal), healthcheck `pg_isready` dan `redis-cli ping`, volume `pgdata`. `bun run db:start` menjalankan `docker compose up`.
 
-Contoh `ecommerce/docker/compose.yml`: MySQL 8.4 di port **3307** + Redis + app; `bun run docker:dev`, `docker:logs`, `docker:migrate`, `docker:seed`.
+Contoh `referensi e-commerce/docker/compose.yml`: MySQL 8.4 di port **3307** + Redis + app; `bun run docker:dev`, `docker:logs`, `docker:migrate`, `docker:seed`.
 
-Contoh `gokit-starter/compose.yml`: Postgres 18, Adminer (8081), Redis 7, RedisInsight (5540), healthcheck untuk DB dan Redis.
+Contoh `compose.yml` dari starter Go: Postgres 18, Adminer (8081), Redis 7, RedisInsight (5540), healthcheck untuk DB dan Redis.
 
 Aturan dev Compose:
 
@@ -149,12 +149,12 @@ Aturan dev Compose:
 
 ## Compose Production (VPS)
 
-`hmdc-be` memakai satu compose file yang sama untuk tiga environment, dibedakan **compose project name + `APP_PORT`**:
+Layanan Go memakai satu compose file yang sama untuk tiga environment, dibedakan **compose project name + `APP_PORT`**:
 
 ```bash
-APP_PORT=8080 docker compose -p hmdc-prod -f docker/compose.yml up -d --build       # prod
-APP_PORT=8081 docker compose -p hmdc-staging -f docker/compose.yml up -d --build    # staging
-APP_PORT=8082 docker compose -p hmdc-dev -f docker/compose.yml up -d --build        # devserver
+APP_PORT=8080 docker compose -p app-prod -f docker/compose.yml up -d --build       # prod
+APP_PORT=8081 docker compose -p app-staging -f docker/compose.yml up -d --build    # staging
+APP_PORT=8082 docker compose -p app-dev -f docker/compose.yml up -d --build        # devserver
 ```
 
 Lewat Taskfile: `task docker:prod:up`, `task docker:staging:up`, `task docker:devserver:up`; stop `task docker:prod:down` dst. Setiap env punya `.env`/secret sendiri.
@@ -227,13 +227,13 @@ volumes:
 
 ## MinIO Production
 
-`deploy/minio/compose.yml` di `hmdc-be`:
+`deploy/minio/compose.yml` di layanan Go:
 
 - Image MinIO dari mirror `pgsty/minio` dengan tag rilis yang dipin (bukan `latest`).
 - Listen hanya di `127.0.0.1:9000/9001`; publik lewat nginx TLS.
 - `MINIO_API_CORS_ALLOW_ORIGIN` berisi origin frontend eksplisit (tanpa wildcard), method `PUT,GET,HEAD`, header `Content-Type`, expose `ETag`.
 - `minio-init` membuat bucket privat (`mc mb -p`), **tanpa** policy anonymous; semua unduhan lewat presigned URL.
-- `env_file` ke file secret mode 600 di luar repo (`/www/wwwroot/hmdc/shared/minio.env`), bukan `.env` yang di-commit.
+- `env_file` ke file secret mode 600 di luar repo (`/srv/app/secrets/minio.env`), bukan `.env` yang di-commit.
 - Backup harian dijalankan host cron via `deploy/minio/backup.sh` (mirror bucket + `pg_dump` + retensi 7 hari + metrik freshness).
 
 ## Health Check dan Observability

@@ -1,8 +1,8 @@
 ---
 title: "CI/CD Bun + Elysia"
-description: "Workflow GitHub Actions untuk ecommerce: Biome, unit test, integration test dengan MySQL dan Redis, E2E OTP auth, smoke HTTP, dan build image Docker."
+description: "CI/CD Bun + Elysia: Biome, unit test, integration test MySQL dan Redis, E2E OTP auth, smoke HTTP, dan build image Docker."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["ci-cd", "bun", "elysia", "github-actions"]
 isPinned: false
 growthStage: "budding"
@@ -20,7 +20,7 @@ growthStage: "budding"
 ## Prinsip
 
 - Aturan umum ada di [[guides/ci-cd/overview|CI/CD Pipeline]].
-- **Test nyata terhadap MySQL + Redis**: `ecommerce` memakai database dan Redis untuk Better Auth, sesi, rate limit, dan OTP; CI menyiapkan service tersebut dengan healthcheck yang cocok dengan env test.
+- **Test nyata terhadap MySQL + Redis**: referensi e-commerce memakai database dan Redis untuk Better Auth, sesi, rate limit, dan OTP; CI menyiapkan service tersebut dengan healthcheck yang cocok dengan env test.
 - **E2E auth dijalankan dengan flag env**: `AUTH_E2E=1` untuk E2E OTP/reset password dan `AUTH_HTTP_E2E=1` untuk HTTP smoke test.
 - **Tanpa retry**; kegagalan OTP lifecycle atau rate limit adalah bug.
 
@@ -51,8 +51,8 @@ jobs:
         image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: ecommerce
-          MYSQL_USER: ecommerce
+          MYSQL_DATABASE: app
+          MYSQL_USER: app
           MYSQL_PASSWORD: ci-secret
         ports: ["3306:3306"]
         options: >-
@@ -88,8 +88,8 @@ jobs:
         env:
           DB_HOST: 127.0.0.1
           DB_PORT: "3306"
-          DB_DATABASE: ecommerce
-          DB_USER: ecommerce
+          DB_DATABASE: app
+          DB_USER: app
           DB_PASSWORD: ci-secret
           REDIS_HOST: 127.0.0.1
           REDIS_PORT: "6379"

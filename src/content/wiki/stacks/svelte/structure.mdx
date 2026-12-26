@@ -1,8 +1,8 @@
 ---
 title: "Struktur Aplikasi SvelteKit"
-description: "Layout SvelteKit untuk patok dan svelte-boilerplate: feature per domain, viewmodel, komponen ui shadcn-svelte, server layer, dan tests."
+description: "Struktur aplikasi SvelteKit: fitur per domain, viewmodel, komponen ui shadcn-svelte, server layer, data adapter, dan tests."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["standards", "structure", "svelte", "sveltekit"]
 isPinned: false
 growthStage: "budding"
@@ -22,7 +22,7 @@ import FileTree from "@/components/wiki/FileTree.astro";
 - [shadcn-svelte](https://shadcn-svelte.com/docs)
 - [idb](https://github.com/jakearchibald/idb)
 
-`patok` dan `svelte-boilerplate` memakai satu aplikasi SvelteKit dengan fitur dikelompokkan per domain.
+Aplikasi lokal-first dan boilerplate SaaS memakai satu aplikasi SvelteKit dengan fitur dikelompokkan per domain.
 
 <FileTree>
 
@@ -43,7 +43,7 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 ## Batas Layer
 
-- **Data adapter** (Drizzle, `idb`, browser storage) hanya disentuh layer data. Di `svelte-boilerplate`, aturan ini ditegakkan lewat ESLint.
+- **Data adapter** (Drizzle, `idb`, browser storage) hanya disentuh layer data. Di boilerplate SaaS, aturan ini ditegakkan lewat ESLint.
 - **Viewmodel/domain** berisi logika yang bisa diuji tanpa DOM; komponen Svelte memanggil viewmodel, bukan mengakses storage/API langsung.
 - **Komponen UI generik** (`components/ui`) tidak memanggil server langsung; props/event mengalir dari route/feature.
 - **Server layer** (`lib/server`) berisi auth, db, email, dan rate limit; jangan pernah diimpor dari kode client.
@@ -62,7 +62,7 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 </FileTree>
 
-- `patok` adalah aplikasi lokal-first: data di IndexedDB (`idb`), backup/restore JSON, dan filter tabel disimpan di URL. Test domain ada di `*.spec.ts` dan test komponen di `*.svelte.spec.ts`.
-- `svelte-boilerplate` adalah SaaS dengan Drizzle, Better Auth (email OTP + organization), Redis rate limit, dan email worker. `docs/` menyimpan architecture, runbook, ci-budget, dan audit UI/UX.
+- Aplikasi lokal-first adalah aplikasi lokal-first: data di IndexedDB (`idb`), backup/restore JSON, dan filter tabel disimpan di URL. Test domain ada di `*.spec.ts` dan test komponen di `*.svelte.spec.ts`.
+- Boilerplate SaaS adalah SaaS dengan Drizzle, Better Auth (email OTP + organization), Redis rate limit, dan email worker. `docs/` menyimpan architecture, runbook, ci-budget, dan audit UI/UX.
 
 Test Svelte ada di [[stacks/svelte/testing-guide|Testing Svelte]]; batas struktur umum di [[standards/project-structure/overview|Project Structure]].

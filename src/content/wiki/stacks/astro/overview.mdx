@@ -1,8 +1,8 @@
 ---
 title: "Astro Development Standards"
-description: "Standar Astro 7 yang dipakai wiki/Veka dan pictogrammer: content collections, routing, MDX, Mermaid statis, Pagefind, dan deployment Cloudflare."
+description: "Standar Astro 7: content collections, routing, MDX, Mermaid statis, Pagefind, RSS/llms.txt, header keamanan, dan deployment Cloudflare."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["astro", "ssg", "frontend"]
 isPinned: false
 growthStage: "evergreen"
@@ -24,20 +24,20 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 ## Dua Proyek Astro Aktif
 
-| Proyek           | Fokus                 | Ciri khas                                                                                                                            |
-| ---------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **wiki/Veka**    | digital garden statis | Content Collections + Zod, wiki link/backlink, draft/alias/redirect, Pagefind, RSS, llms.txt, Mermaid statis, tanpa framework island |
-| **pictogrammer** | personal site + blog  | Biome, `bun test`, Playwright sharding, Satori OG images, command palette, custom remark plugins, Cloudflare Worker + headers        |
+| Proyek             | Fokus                 | Ciri khas                                                                                                                            |
+| ------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **referensi wiki** | digital garden statis | Content Collections + Zod, wiki link/backlink, draft/alias/redirect, Pagefind, RSS, llms.txt, Mermaid statis, tanpa framework island |
+| **referensi blog** | personal site + blog  | Biome, `bun test`, Playwright sharding, Satori OG images, command palette, custom remark plugins, Cloudflare Worker + headers        |
 
 Keduanya memakai **Astro 7**, **Bun**, **Tailwind CSS v4**, client framework-free (vanilla TypeScript di script Astro), dan deploy ke **Cloudflare**.
 
 ## Panduan Stack
 
 - [[stacks/astro/astro-local-env|Local Environment Setup]] — Bun, Biome/Oxlint+Prettier, hk/Lefthook, Content Collections.
-- [[stacks/astro/lint-format|Linting & Formatting Astro]] — Oxlint + Prettier (wiki/Veka) dan Biome (pictogrammer).
+- [[stacks/astro/lint-format|Linting & Formatting Astro]] — Oxlint + Prettier (referensi wiki) dan Biome (referensi blog).
 - [[stacks/astro/testing-guide|Testing Astro & Bun Test]] — `bun test`, Playwright, `test:scale`, axe, Lighthouse.
 - [[stacks/astro/ci-cd-pipeline|CI/CD Astro]] — validate berbudget, fallow, CodeQL, sharding E2E, deploy Cloudflare.
-- [[stacks/astro/structure|Struktur Proyek Astro]] — layout repo wiki/Veka dan proyek Astro.
+- [[stacks/astro/structure|Struktur Proyek Astro]] — layout repo referensi wiki dan proyek Astro.
 
 ## Project Layout
 
@@ -143,7 +143,7 @@ Aturan konten wiki:
 ## Deployment
 
 - **Cloudflare Pages/Workers** untuk situs statis: `bun run deploy:cloudflare` (`bunx wrangler pages deploy`).
-- Header keamanan di `public/_headers` (CSP, HSTS, X-Frame-Options, Referrer-Policy); pictogrammer menambah Worker untuk `Content-Signal` dan header dinamis.
+- Header keamanan di `public/_headers` (CSP, HSTS, X-Frame-Options, Referrer-Policy); referensi blog menambah Worker untuk `Content-Signal` dan header dinamis.
 - `output: "static"` default; SSR hanya jika ada kebutuhan nyata dan adapter dipilih eksplisit.
 
 ## Dev Command

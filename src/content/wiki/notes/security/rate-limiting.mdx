@@ -2,7 +2,7 @@
 title: "Rate Limiting"
 description: "Pembatasan laju permintaan di Go (httprate), Better Auth dengan Redis, endpoint OTP Elysia, serta pemilihan key dan batas yang aman."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["security", "rate-limiting", "redis", "httprate"]
 isPinned: false
 growthStage: "budding"
@@ -24,7 +24,7 @@ growthStage: "budding"
 
 ## Go (`go-chi/httprate`)
 
-`hmdc-be` memakai `httprate`:
+Layanan Go memakai `httprate`:
 
 ```go
 // endpoint publik: batas berbeda untuk baca dan tulis
@@ -59,10 +59,10 @@ rateLimit: {
 }
 ```
 
-- `svelte-boilerplate` memakai store Redis via Bun Redis (`createRedisRateLimitStore`) agar beberapa instance berbagi hitungan.
+- Boilerplate SaaS memakai store Redis via Bun Redis (`createRedisRateLimitStore`) agar beberapa instance berbagi hitungan.
 - Endpoint yang tidak perlu dibatasi bisa dimatikan dengan `false`, tetapi jangan untuk endpoint auth.
-- Untuk OTP, pasang limiter di jalur kirim dan verifikasi; `ecommerce` punya test lifecycle untuk memastikan path limiter tetap cocok setelah rute berubah.
-- `elysia-rate-limit` dipakai di `ecommerce` untuk endpoint OTP; simpan storage di Redis (`@better-auth/redis-storage`/ioredis) di produksi.
+- Untuk OTP, pasang limiter di jalur kirim dan verifikasi; referensi e-commerce punya test lifecycle untuk memastikan path limiter tetap cocok setelah rute berubah.
+- `elysia-rate-limit` dipakai di referensi e-commerce untuk endpoint OTP; simpan storage di Redis (`@better-auth/redis-storage`/ioredis) di produksi.
 
 ## Batas Awal yang Wajar
 

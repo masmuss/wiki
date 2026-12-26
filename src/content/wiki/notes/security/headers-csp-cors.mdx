@@ -2,7 +2,7 @@
 title: "Headers, CSP, dan CORS"
 description: "Header keamanan yang dicek: HTTPS, HSTS, CSP, X-Content-Type-Options, frame protection, Referrer-Policy, CORS, dan konfigurasi Cloudflare."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["security", "csp", "cors", "cloudflare"]
 isPinned: false
 growthStage: "evergreen"
@@ -55,7 +55,7 @@ Repo ini memasang header di `public/_headers`:
   Cache-Control: public, max-age=31536000, immutable
 ```
 
-`pictogrammer` menyesuaikan CSP untuk Cloudflare Insights (`script-src`, `connect-src`) dan Worker (`worker-src 'self' blob:`) serta menambahkan HSTS `preload`. `svelte-boilerplate` menambahkan `frame-ancestors 'none'` dan `X-Frame-Options: DENY`.
+Referensi blog menyesuaikan CSP untuk Cloudflare Insights (`script-src`, `connect-src`) dan Worker (`worker-src 'self' blob:`) serta menambahkan HSTS `preload`. boilerplate SaaS menambahkan `frame-ancestors 'none'` dan `X-Frame-Options: DENY`.
 
 - Untuk Cloudflare Workers yang merespons dinamis, set header di `Response` atau middleware; jangan hanya mengandalkan `_headers` (yang berlaku untuk aset statis).
 - CORS dan header keamanan Cloudflare bisa dipelajari lewat skill resmi `cloudflare/skills@cloudflare` (199K+ instal) dan `cloudflare/skills@wrangler`; instal dengan `bunx skills add cloudflare/skills@cloudflare -g -y`.
@@ -63,7 +63,7 @@ Repo ini memasang header di `public/_headers`:
 ## CORS
 
 - Jangan `Access-Control-Allow-Origin: *` pada endpoint yang memakai cookie/kredensial; whitelist origin secara eksplisit.
-- Di Go `hmdc-be`, origin dibaca dari `CORS_ALLOW` lalu diparsing; method dan header dibatasi, `MaxAge: 300`.
+- Di Go layanan Go, origin dibaca dari `CORS_ALLOW` lalu diparsing; method dan header dibatasi, `MaxAge: 300`.
 - Di situs statis yang tidak punya API lintas origin, tidak mengirim header CORS adalah default yang aman.
 
 ```go

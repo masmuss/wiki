@@ -2,7 +2,7 @@
 title: "Troubleshooting Docker dan Database"
 description: "Debug container Docker, permission volume, migrasi goose dan Drizzle, connection refused, serta import Excel yang gagal dengan status 422."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["troubleshooting", "docker", "database"]
 isPinned: false
 growthStage: "budding"
@@ -46,13 +46,13 @@ Pastikan user di Dockerfile dan volume mount memakai UID yang sama.
 
 ### Migration gagal
 
-- **Go (goose)**: `go run github.com/pressly/goose/v3/cmd/goose@latest -dir internal/outbound/database/migrations postgres "host=localhost port=5432 user=... dbname=... sslmode=disable" up` atau `task migrate`.
-- **Drizzle**: `bun run db:check`, lalu `bun run db:generate` dan `bun run db:migrate`. Unique index parsial bisa gagal bila ada data duplikat; selesaikan duplikat secara eksplisit sebelum migrate (contoh `svelte-boilerplate`: subscription aktif/trialing).
+- **Go (goose)**: `go run github.com/pressly/goose/v3/cmd/goose@latest -dir db/migrations postgres "host=localhost port=5432 user=... dbname=... sslmode=disable" up` atau `task migrate`.
+- **Drizzle**: `bun run db:check`, lalu `bun run db:generate` dan `bun run db:migrate`. Unique index parsial bisa gagal bila ada data duplikat; selesaikan duplikat secara eksplisit sebelum migrate (contoh boilerplate SaaS: subscription aktif/trialing).
 - **Laravel**: `php artisan migrate:status`, lalu perbaiki migrasi atau data yang menghalangi.
 
 ### Connection refused
 
-Cek `docker ps`, port (`lsof -i :5432`), dan connection string di `.env`. Test integrasi `svelte-boilerplate` memakai Postgres di port 5433, sedangkan dev di 5432. Di CI, health check service harus menyebut nama database yang benar.
+Cek `docker ps`, port (`lsof -i :5432`), dan connection string di `.env`. Test integrasi boilerplate SaaS memakai Postgres di port 5433, sedangkan dev di 5432. Di CI, health check service harus menyebut nama database yang benar.
 
 ### Import Excel gagal 422
 

@@ -1,8 +1,8 @@
 ---
 title: "SvelteKit Local Environment Setup"
-description: "Setup environment SvelteKit 3 dengan Bun untuk patok (lokal-first IndexedDB) dan svelte-boilerplate (Better Auth, Drizzle, Bun SQL, Redis, email worker)."
+description: "Setup environment SvelteKit 3 dengan Bun: Tailwind 4, shadcn-svelte, Drizzle/Better Auth atau IndexedDB lokal-first, Vitest browser, Playwright, Lefthook."
 createdAt: 2026-07-18
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["svelte", "sveltekit", "devtools", "setup"]
 isPinned: false
 growthStage: "budding"
@@ -29,33 +29,33 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 Setup ini diambil dari dua proyek SvelteKit aktif:
 
-- **`patok`** — aplikasi penawaran/quote lokal-first: SvelteKit 3.2, Svelte 5.57, adapter Cloudflare, Tailwind v4, shadcn-svelte style `rhea`, formsnap + superforms + Zod, IndexedDB (`idb`), `DESIGN.md`.
-- **`svelte-boilerplate`** — SaaS boilerplate: SvelteKit 3.1, adapter Bun, Better Auth 1.7 + organization plugin, Drizzle ORM + PostgreSQL, Bun SQL, Redis (Bun Redis) untuk rate limit, email outbox + Resend, TanStack Table, Phosphor icons, style `vega`.
+- **aplikasi lokal-first** — aplikasi penawaran/quote lokal-first: SvelteKit 3.2, Svelte 5.57, adapter Cloudflare, Tailwind v4, shadcn-svelte style `rhea`, formsnap + superforms + Zod, IndexedDB (`idb`), `DESIGN.md`.
+- **boilerplate SaaS** — SaaS boilerplate: SvelteKit 3.1, adapter Bun, Better Auth 1.7 + organization plugin, Drizzle ORM + PostgreSQL, Bun SQL, Redis (Bun Redis) untuk rate limit, email outbox + Resend, TanStack Table, Phosphor icons, style `vega`.
 
 Keduanya memakai **Bun** (bukan pnpm), **oxlint + ESLint 10 + `bun fmt`**, **Vitest browser mode**, **Playwright**, dan **Lefthook**. Setup lama berbasis pnpm/Turborepo/Prettier sudah tidak dipakai.
 
 ## Tools yang Dipakai
 
-| Tool                                                                            | Fungsi                                     | Instalasi                                        |
-| ------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------ |
-| **[Bun](https://bun.sh/docs)**                                                  | Runtime + package manager                  | `curl -fsSL https://bun.sh/install \| bash`      |
-| **[SvelteKit 3](https://svelte.dev/docs/kit/introduction)**                     | Framework full-stack                       | plugin `sveltekit()` di `vite.config.ts`         |
-| **[Tailwind CSS v4](https://tailwindcss.com/docs)**                             | Styling                                    | `bun add -D @tailwindcss/vite tailwindcss`       |
-| **[shadcn-svelte](https://shadcn-svelte.com/docs)**                             | Komponen UI                                | `bunx shadcn-svelte init`                        |
-| **[Bits UI](https://bits-ui.com/docs)**                                         | Headless primitives                        | `bun add bits-ui`                                |
-| **[phosphor-svelte](https://phosphoricons.com/)**                               | Ikon                                       | `bun add phosphor-svelte`                        |
-| **[formsnap](https://formsnap.dev/) + [superforms](https://superforms.rocks/)** | Form + validasi                            | `bun add formsnap sveltekit-superforms zod`      |
-| **[mode-watcher](https://github.com/svecosystem/mode-watcher)**                 | Dark/light mode                            | `bun add mode-watcher`                           |
-| **[Drizzle](https://orm.drizzle.team/docs/overview)**                           | ORM + migrasi (`svelte-boilerplate`)       | `bun add drizzle-orm` + `bun add -D drizzle-kit` |
-| **[Better Auth](https://www.better-auth.com/docs)**                             | Auth + organization (`svelte-boilerplate`) | `bun add better-auth`                            |
-| **[idb](https://github.com/jakearchibald/idb)**                                 | IndexedDB (`patok`)                        | `bun add idb`                                    |
-| **[Vitest](https://vitest.dev/guide/)**                                         | Unit/component test                        | `bun add -D vitest @vitest/browser-playwright`   |
-| **[Playwright](https://playwright.dev/docs/intro)**                             | E2E                                        | `bun add -D @playwright/test`                    |
-| **[Lefthook](https://lefthook.dev/)**                                           | Git hooks                                  | `bun add -D lefthook`                            |
+| Tool                                                                            | Fungsi                                 | Instalasi                                        |
+| ------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------ |
+| **[Bun](https://bun.sh/docs)**                                                  | Runtime + package manager              | `curl -fsSL https://bun.sh/install \| bash`      |
+| **[SvelteKit 3](https://svelte.dev/docs/kit/introduction)**                     | Framework full-stack                   | plugin `sveltekit()` di `vite.config.ts`         |
+| **[Tailwind CSS v4](https://tailwindcss.com/docs)**                             | Styling                                | `bun add -D @tailwindcss/vite tailwindcss`       |
+| **[shadcn-svelte](https://shadcn-svelte.com/docs)**                             | Komponen UI                            | `bunx shadcn-svelte init`                        |
+| **[Bits UI](https://bits-ui.com/docs)**                                         | Headless primitives                    | `bun add bits-ui`                                |
+| **[phosphor-svelte](https://phosphoricons.com/)**                               | Ikon                                   | `bun add phosphor-svelte`                        |
+| **[formsnap](https://formsnap.dev/) + [superforms](https://superforms.rocks/)** | Form + validasi                        | `bun add formsnap sveltekit-superforms zod`      |
+| **[mode-watcher](https://github.com/svecosystem/mode-watcher)**                 | Dark/light mode                        | `bun add mode-watcher`                           |
+| **[Drizzle](https://orm.drizzle.team/docs/overview)**                           | ORM + migrasi (boilerplate SaaS)       | `bun add drizzle-orm` + `bun add -D drizzle-kit` |
+| **[Better Auth](https://www.better-auth.com/docs)**                             | Auth + organization (boilerplate SaaS) | `bun add better-auth`                            |
+| **[idb](https://github.com/jakearchibald/idb)**                                 | IndexedDB (aplikasi lokal-first)       | `bun add idb`                                    |
+| **[Vitest](https://vitest.dev/guide/)**                                         | Unit/component test                    | `bun add -D vitest @vitest/browser-playwright`   |
+| **[Playwright](https://playwright.dev/docs/intro)**                             | E2E                                    | `bun add -D @playwright/test`                    |
+| **[Lefthook](https://lefthook.dev/)**                                           | Git hooks                              | `bun add -D lefthook`                            |
 
 ## 1. Package Manager & Scripts
 
-`patok`:
+Aplikasi lokal-first:
 
 ```json
 {
@@ -75,7 +75,7 @@ Keduanya memakai **Bun** (bukan pnpm), **oxlint + ESLint 10 + `bun fmt`**, **Vit
 }
 ```
 
-`svelte-boilerplate`:
+Boilerplate SaaS:
 
 ```json
 {
@@ -105,7 +105,7 @@ Keduanya memakai **Bun** (bukan pnpm), **oxlint + ESLint 10 + `bun fmt`**, **Vit
 Tidak ada `svelte.config.js`; semua konfigurasi lewat `sveltekit()` di `vite.config.ts`:
 
 ```ts
-// svelte-boilerplate/vite.config.ts (ringkas)
+// vite.config.ts boilerplate SaaS (ringkas)
 import tailwindcss from "@tailwindcss/vite";
 import adapter from "@sveltejs/adapter-bun";
 import { sveltekit } from "@sveltejs/kit/vite";
@@ -137,7 +137,7 @@ export default defineConfig({
 });
 ```
 
-`patok` memakai `@sveltejs/adapter-cloudflare` dan `runes` dipaksa untuk semua kode proyek (lihat [[stacks/svelte/overview|Svelte Standards]]).
+Aplikasi lokal-first memakai `@sveltejs/adapter-cloudflare` dan `runes` dipaksa untuk semua kode proyek (lihat [[stacks/svelte/overview|Svelte Standards]]).
 
 `tsconfig.json` extends `$app/tsconfig` (SvelteKit 3), strict, `noUncheckedIndexedAccess`, `isolatedModules`, dan include `src`, `e2e`, `playwright.config.ts`, `vite.config.ts`, `eslint.config.js`, `commitlint.config.js`.
 
@@ -148,7 +148,7 @@ bunx shadcn-svelte init
 bunx shadcn-svelte add button card dialog form input table select sidebar sonner
 ```
 
-`components.json` `patok`:
+`components.json` aplikasi lokal-first:
 
 ```json
 {
@@ -171,7 +171,7 @@ bunx shadcn-svelte add button card dialog form input table select sidebar sonner
 - Komponen UI hasil generate ada di `src/lib/components/ui/`; jangan edit manual di luar komponen wrapper fitur.
 - Library pendukung: `formsnap`, `sveltekit-superforms`, `zod` v4, `bits-ui`, `phosphor-svelte`, `mode-watcher`, `svelte-sonner`, `tailwind-variants`, `tw-animate-css`.
 
-## 4. Database (Hanya `svelte-boilerplate`)
+## 4. Database (Hanya boilerplate SaaS)
 
 - **PostgreSQL** lewat Docker Compose (`compose.yaml`): Postgres 16 di port **5433**, Redis 7.4 di port **6380**, dengan healthcheck.
 - **Drizzle** schema di `src/lib/server/db/schema.ts`, konfigurasi `drizzle.config.ts` (`dialect: "postgresql"`, `strict: true`), migrasi di `drizzle/`.
@@ -184,11 +184,11 @@ bun run db:seed
 bun run db:studio
 ```
 
-- `patok` tidak memakai database server; data di IndexedDB browser (`idb`) dengan backup/restore JSON dan upgrade skema v1→v2.
+- Aplikasi lokal-first tidak memakai database server; data di IndexedDB browser (`idb`) dengan backup/restore JSON dan upgrade skema v1→v2.
 
 ## 5. Authentication (Better Auth)
 
-`svelte-boilerplate`:
+Boilerplate SaaS:
 
 ```ts
 // src/lib/server/auth.ts (ringkas)
@@ -269,8 +269,8 @@ test: {
 ```
 
 - `fileParallelism: false` untuk project server karena integration test boilerplate berbagi database dan melakukan truncate tabel.
-- `patok` memakai coverage threshold (lines 61, functions 63, branches 43, statements 60) dengan exclude komponen `ui`, fixture, dan helper test.
-- Playwright `patok`: Chromium + Firefox + WebKit desktop, plus project `mobile` (Pixel 7). `svelte-boilerplate` memakai Chrome sistem di CI.
+- Aplikasi lokal-first memakai coverage threshold (lines 61, functions 63, branches 43, statements 60) dengan exclude komponen `ui`, fixture, dan helper test.
+- Playwright aplikasi lokal-first: Chromium + Firefox + WebKit desktop, plus project `mobile` (Pixel 7). boilerplate SaaS memakai Chrome sistem di CI.
 
 ## 8. Struktur Proyek
 
@@ -317,7 +317,7 @@ bun run dev
 
 ## Perbandingan Dua Project
 
-| Aspek               | `patok`                                   | `svelte-boilerplate`                           |
+| Aspek               | aplikasi lokal-first                      | boilerplate SaaS                               |
 | ------------------- | ----------------------------------------- | ---------------------------------------------- |
 | Fokus               | aplikasi lokal-first (IndexedDB)          | SaaS multi-tenant dengan database              |
 | Adapter             | `@sveltejs/adapter-cloudflare`            | `@sveltejs/adapter-bun`                        |
@@ -327,6 +327,6 @@ bun run dev
 | Style shadcn-svelte | `rhea`                                    | `vega`                                         |
 | Tabel               | tabel kustom + filter URL                 | `@tanstack/svelte-table`                       |
 | Testing             | Vitest browser + Playwright multi-browser | Vitest browser + integration test + Playwright |
-| CI highlight        | semantic-release + budget CI              | CI budget ~39,5s median, system Chrome         |
+| CI highlight        | semantic-release + budget CI              | Budget total, Chrome sistem, E2E multi-browser |
 
-_Referensi: proyek lokal `patok` dan `svelte-boilerplate`._ Lihat [[stacks/svelte/overview|Svelte Development Standards]] dan [[stacks/svelte/structure|Struktur Aplikasi SvelteKit]].
+_Referensi: proyek lokal aplikasi lokal-first dan boilerplate SaaS._ Lihat [[stacks/svelte/overview|Svelte Development Standards]] dan [[stacks/svelte/structure|Struktur Aplikasi SvelteKit]].

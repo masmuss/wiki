@@ -2,7 +2,7 @@
 title: "Editor Configuration"
 description: "Setup Zed sebagai editor utama: formatter per proyek, LSP vtsls, task dev/check/validate, MCP, plus Ghostty dan Starship."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["editor", "zed", "starship", "ghostty"]
 isPinned: false
 growthStage: "evergreen"
@@ -16,7 +16,7 @@ growthStage: "evergreen"
 
 ## Zed
 
-Editor utama. Konfigurasi global di `~/.config/zed/settings.json`; setelan per proyek di `.zed/settings.json` dan `.zed/tasks.json` di dalam repo (contoh: repo ini, `vekawiki`).
+Editor utama. Konfigurasi global di `~/.config/zed/settings.json`; setelan per proyek di `.zed/settings.json` dan `.zed/tasks.json` di dalam repo (contoh: repo ini, referensi wiki).
 
 ### Key Settings
 
@@ -59,7 +59,7 @@ Repo ini memakai konfigurasi global `format_on_save: on` dan formatter eksternal
 
 - **vtsls** memakai TypeScript SDK dari workspace (`autoUseWorkspaceTsdk: true`, `tsdk: "./node_modules/typescript/lib"`) dengan `maxTsServerMemory: 8192`.
 - `auto_install_extensions.astro` aktif di proyek Astro.
-- Untuk proyek yang memakai Biome (mis. `pictogrammer`, `hmdc-fe`) atau Svelte, biarkan formatter proyek yang menangani; jangan memaksakan `bun fmt` pada file yang diformat Biome. Lihat [[linting-formatting]].
+- Untuk proyek yang memakai Biome (mis. referensi blog, aplikasi React) atau Svelte, biarkan formatter proyek yang menangani; jangan memaksakan `bun fmt` pada file yang diformat Biome. Lihat [[linting-formatting]].
 
 ### Task
 

@@ -32,11 +32,11 @@ Setup environment, tooling, dan konfigurasi dasar.
 
 Standarisasi penamaan, struktur proyek, dan desain API.
 
-| Topic                                                       | Description                                                   |
-| ----------------------------------------------------------- | ------------------------------------------------------------- |
-| [[standards/naming-conventions\|Naming Conventions]]        | File, branch, variabel, dan commit naming                     |
-| [[standards/project-structure/overview\|Project Structure]] | Root files, monorepo Bun/Turborepo, aplikasi per stack        |
-| [[standards/api-design\|API Design]]                        | Envelope `hmdc-be`, `apperr`, pagination, versioning, OpenAPI |
+| Topic                                                       | Description                                                 |
+| ----------------------------------------------------------- | ----------------------------------------------------------- |
+| [[standards/naming-conventions\|Naming Conventions]]        | File, branch, variabel, dan commit naming                   |
+| [[standards/project-structure/overview\|Project Structure]] | Root files, monorepo Bun/Turborepo, aplikasi per stack      |
+| [[standards/api-design\|API Design]]                        | Envelope respons, `apperr`, pagination, versioning, OpenAPI |
 
 ---
 
@@ -88,7 +88,7 @@ Standar per stack; subcatatan stack-specific (lint, testing, CI/CD, struktur, ke
 
 ## 📋 Project Management
 
-Cara kerja Jira `SCRUM` (YHMDC Development): scoping, aturan tiket, role, workflow, dan template.
+Playbook Jira: scoping, aturan tiket, role, workflow, dan template.
 
 | Topic                                                                 | Description                                                                                   |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -134,7 +134,7 @@ Panduan praktis lintas stack berdasarkan pekerjaan nyata.
 | [[guides/onboarding\|New Project Onboarding]]             | Checklist project baru + quick start per stack                               |
 | [[guides/testing/overview\|Testing Standards]]            | Strategi test + tautan ke panduan testing per stack                          |
 | [[guides/ci-cd/overview\|CI/CD Pipeline]]                 | Trigger, budget CI, fallow, CodeQL, rilis + CI per stack                     |
-| [[guides/deployment\|Deployment Guide]]                   | Environment, PM2 `hmdc-fe`, Task Docker, Cloudflare Pages/Workers, rollback  |
+| [[guides/deployment\|Deployment Guide]]                   | Environment, PM2 multi-app, Task Docker, Cloudflare Pages/Workers, rollback  |
 | [[guides/docker\|Docker Deployment]]                      | Dockerfile Bun/Go, Compose dev/prod, healthcheck, resource limit, MinIO      |
 | [[guides/design-system\|Design System]]                   | shadcn-svelte/shadcn + token semantik, density, state, aksesibilitas         |
 | [[guides/excel-import-export\|Excel Import & Export]]     | Import diparse di FE → JSON API; export dibuat di FE (CSV/XLSX); error 422   |

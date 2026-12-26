@@ -2,7 +2,7 @@
 title: "RBAC dan Otorisasi"
 description: "Model RBAC yang dipakai: permission berbasis aksi di JWT Go, role hierarchy dan pemisahan input-approve, dynamic access control Better Auth, serta data scoping."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["architecture", "rbac", "authorization", "security"]
 isPinned: false
 growthStage: "budding"
@@ -18,8 +18,8 @@ growthStage: "budding"
 
 ## Dua Model yang Dipakai
 
-1. **Permission-based RBAC di Go (`hmdc-be`)** — role kode string + katalog permission + JWT claims; cocok untuk domain besar dengan banyak peran sekolah/yayasan.
-2. **Organization access control di Better Auth (`svelte-boilerplate`, `ecommerce`)** — role per tenant (organization) dan dynamic access control; cocok untuk SaaS multi-tenant.
+1. **Permission-based RBAC di Go (layanan Go)** — role kode string + katalog permission + JWT claims; cocok untuk domain besar dengan banyak peran sekolah/yayasan.
+2. **Organization access control di Better Auth (boilerplate SaaS, referensi e-commerce)** — role per tenant (organization) dan dynamic access control; cocok untuk SaaS multi-tenant.
 
 Keduanya memisahkan **izin** (boleh melakukan apa) dari **scope data** (data siapa yang boleh disentuh).
 
@@ -38,14 +38,14 @@ flowchart TD
   I --> J["Response"]
 ```
 
-## Go (`hmdc-be`): Permission, JWT, dan Guard
+## Go (layanan Go): Permission, JWT, dan Guard
 
 ### Model Data dan Kode Permission
 
 - Tabel `roles`, `permissions`, `role_permissions`; `users.role` tetap string berisi **code** role.
 - Format permission: `<module>.<resource>.<action>`, mis. `lms.grade.input`, `lms.grade.approve`, `hr.employee.manage`, `asset.register.manage`, `parent.portal.view`.
 - Action adalah **aksi bisnis**, bukan CRUD per tabel: `view`, `manage`, `approve`, `input`. Jangan memecah create/update/delete kecuali ada role yang benar-benar berbeda aksi.
-- Katalog permission dan `DefaultMatrix` ada di `internal/pkg/rbac`; seeder menulis role-permission awal ke database.
+- Katalog permission dan `DefaultMatrix` ada di paket rbac aplikasi; seeder menulis role-permission awal ke database.
 - Role sistem (`is_system = true`, mis. `superadmin`, `admin`) tidak bisa diubah/dihapus lewat API; role custom bisa dikelola lewat endpoint `/rbac/*`.
 
 ### Claim JWT
@@ -90,7 +90,7 @@ func (s *Service) ApproveRequest(ctx context.Context, id uuid.UUID) (domain.Requ
 
 ## Role Hierarchy dan Pemisahan Tugas
 
-Contoh kanonik dari `hmdc-be` (lihat `DefaultMatrix` untuk daftar lengkap):
+Contoh kanonik dari layanan Go (lihat `DefaultMatrix` untuk daftar lengkap):
 
 | Role                                | Peran utama                                                                             |
 | ----------------------------------- | --------------------------------------------------------------------------------------- |
@@ -123,9 +123,9 @@ Permission menjawab "boleh", scope menjawab "data siapa":
 - **Jenjang/unit**: `kabid` memakai `user_level_scopes` (TK atau SD/SMP); endpoint yang memfilter jenjang/kelas wajib menerapkan scope ini di query, bukan hanya di UI.
 - **Parent**: hanya anak yang tertaut ke akunnya; jangan pakai `school.view` untuk membuka data sekolah.
 
-## Better Auth Organization (`svelte-boilerplate`, `ecommerce`)
+## Better Auth Organization (boilerplate SaaS, referensi e-commerce)
 
-`svelte-boilerplate` mendefinisikan statements dan baseline roles:
+Boilerplate SaaS mendefinisikan statements dan baseline roles:
 
 ```ts
 export const statements = {
@@ -164,7 +164,7 @@ export const roles = { owner, admin, member, support };
 - Plugin organization diaktifkan dengan `dynamicAccessControl: { enabled: true }`: baris `organizationRole` di database menambah permission per tenant tanpa deploy; baseline di atas tetap menjadi default.
 - `hooks.server.ts` me-resolve `role`, `permissions`, dan `entitlements` ke `event.locals`; route/loader memeriksa `locals.permissions` dan `locals.role`.
 - `hasPermission(permissions, "project:read")` di `src/lib/permissions.ts` memvalidasi format dan menolak permission malformed.
-- `ecommerce` memakai IAM module dengan `iam: { permission: "..." }` macro Elysia; seed role/permission ada di `src/modules/iam/seed.ts`.
+- Referensi e-commerce memakai IAM module dengan `iam: { permission: "..." }` macro Elysia; seed role/permission ada di `src/modules/iam/seed.ts`.
 
 ## Menguji Aturan RBAC
 

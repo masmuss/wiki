@@ -1,8 +1,8 @@
 ---
 title: "File Storage (MinIO/S3)"
-description: "Pola penyimpanan file di hmdc-be: abstraksi Storage lokal dan S3/MinIO, presigned upload dan confirm, batas ukuran/ekstensi, serta lampiran multi-item."
+description: "Pola file storage: abstraksi Storage (lokal atau S3/MinIO), presigned upload dan confirm, batas ukuran/ekstensi, serta lampiran multi-item."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["architecture", "storage", "minio", "files"]
 isPinned: false
 growthStage: "budding"
@@ -18,7 +18,7 @@ growthStage: "budding"
 
 ## Arsitektur
 
-`hmdc-be` menyimpan file lewat abstraksi `Storage` di `internal/outbound/storage`; modul tidak tahu apakah file ada di disk lokal atau MinIO/S3-compatible.
+Layanan Go menyimpan file lewat abstraksi `Storage` di paket storage aplikasi; modul tidak tahu apakah file ada di disk lokal atau MinIO/S3-compatible.
 
 | Driver         | Dipakai untuk                                 | Presigned URL                                 |
 | -------------- | --------------------------------------------- | --------------------------------------------- |
@@ -41,13 +41,13 @@ type Storage interface {
 
 ## Konfigurasi
 
-Environment yang dibaca lewat Viper (lihat `internal/config/config.go`):
+Environment yang dibaca lewat Viper (lihat config aplikasi):
 
 | Variabel            | Contoh / arti                                   |
 | ------------------- | ----------------------------------------------- |
 | `STORAGE_DRIVER`    | `s3` (MinIO/S3) atau `local`                    |
 | `S3_ENDPOINT`       | `localhost:9000` atau endpoint S3               |
-| `S3_BUCKET`         | nama bucket, mis. `hmdc-documents`              |
+| `S3_BUCKET`         | nama bucket, mis. `app-documents`               |
 | `S3_ACCESS_KEY`     | access key MinIO                                |
 | `S3_SECRET_KEY`     | secret key MinIO                                |
 | `S3_USE_SSL`        | `true` di produksi                              |
@@ -73,7 +73,7 @@ Untuk menghindari proxy byte lewat API, browser upload langsung ke MinIO:
 ```mermaid
 sequenceDiagram
   participant C as Client
-  participant API as hmdc-be (Attachment module)
+  participant API as API (Attachment module)
   participant P as Pending store (Redis/DB)
   participant S as MinIO
 

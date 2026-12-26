@@ -2,7 +2,7 @@
 title: "Dependensi dan Rantai Pasok"
 description: "Pemeriksaan keamanan dependensi dan supply chain: govulncheck, audit Bun/Composer, CodeQL, pin GitHub Actions, Dependabot, dan SECURITY.md."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["security", "supply-chain", "govulncheck", "codeql"]
 isPinned: false
 growthStage: "budding"
@@ -39,11 +39,11 @@ composer audit
 
 - Aktifkan CodeQL code scanning untuk repository (default setup atau `github/codeql-action`).
 - Perlakukan temuan seperti bug biasa: perbaiki penyebabnya; jangan hanya menambah suppress komentar.
-- Repo `vekawiki` pernah memperbaiki temuan CodeQL; jadikan temuan scanner sebagai bagian alur PR, bukan laporan terpisah yang diabaikan.
+- Repo referensi wiki pernah memperbaiki temuan CodeQL; jadikan temuan scanner sebagai bagian alur PR, bukan laporan terpisah yang diabaikan.
 
 ## Mengunci Rantai Pasok
 
-- **Pin GitHub Actions** ke commit SHA untuk workflow yang menyentuh kode atau rilis (contoh di `svelte-boilerplate`); minimal major version yang dirawat.
+- **Pin GitHub Actions** ke commit SHA untuk workflow yang menyentuh kode atau rilis (contoh di boilerplate SaaS); minimal major version yang dirawat.
 - **Arahkan Dependabot ke `dev`** agar pembaruan dependensi mengikuti alur PR dan CI yang sama.
 - **Jangan commit lockfile ganda**; lockfile harus ikut di-commit dan dipakai `--frozen-lockfile` di CI.
 - **Tinjau script instalasi** dari dependensi baru; `bun install --frozen-lockfile --ignore-scripts` di CI mengurangi risiko supply chain pada job yang tidak membutuhkan lifecycle script.

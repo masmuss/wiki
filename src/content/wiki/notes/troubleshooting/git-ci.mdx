@@ -2,7 +2,7 @@
 title: "Troubleshooting Git, Hooks, CI, dan E2E"
 description: "Solusi masalah git dan hook, CORS setelah deploy, kegagalan Playwright dan helper E2E, serta target make clean TinyTeX di CI."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["troubleshooting", "git", "ci-cd", "playwright"]
 isPinned: false
 growthStage: "budding"
@@ -40,17 +40,17 @@ Periksa aturan di [[getting-started/git-hooks/overview|Git Hooks]]. `git commit 
 
 ### CORS error setelah deploy
 
-`hmdc-be` membaca origin dari `CORS_ALLOW`; setelah frontend pindah domain/host (staging, VPS, dev-karir), tambahkan origin baru di environment terkait. Ingat `Access-Control-Allow-Origin: *` tidak berlaku untuk request ber-kredensial. Detail di [[notes/security/headers-csp-cors|Headers, CSP, dan CORS]].
+Layanan Go membaca origin dari `CORS_ALLOW`; setelah frontend pindah domain/host (staging, VPS, dev-karir), tambahkan origin baru di environment terkait. Ingat `Access-Control-Allow-Origin: *` tidak berlaku untuk request ber-kredensial. Detail di [[notes/security/headers-csp-cors|Headers, CSP, dan CORS]].
 
 ### Playwright gagal karena browser tidak cocok
 
-Di CI `svelte-boilerplate` memakai Chrome sistem (`channel: 'chrome'`) untuk menghindari unduhan browser. Di lokal pasang browser yang sesuai:
+Di CI boilerplate SaaS memakai Chrome sistem (`channel: 'chrome'`) untuk menghindari unduhan browser. Di lokal pasang browser yang sesuai:
 
 ```bash
 bunx playwright install chromium firefox webkit
 ```
 
-`patok` menjalankan Chromium, Firefox, dan WebKit; pastikan ketiganya terpasang bila menjalankan suite penuh.
+Aplikasi lokal-first menjalankan Chromium, Firefox, dan WebKit; pastikan ketiganya terpasang bila menjalankan suite penuh.
 
 ### Helper atau fixture E2E usang setelah refactor
 

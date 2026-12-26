@@ -1,8 +1,8 @@
 ---
 title: "CI/CD React Router Monorepo"
-description: "Workflow GitHub Actions untuk hmdc-fe: Turborepo lint/typecheck/test/build, cache node_modules, Biome check, guard script, Playwright HR, dan snapshot OpenAPI."
+description: "CI/CD React Router: Turborepo lint/typecheck/test/build, cache node_modules, Biome, guard script, Playwright E2E, dan snapshot OpenAPI."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["ci-cd", "react", "react-router", "github-actions"]
 isPinned: false
 growthStage: "budding"
@@ -25,7 +25,7 @@ growthStage: "budding"
 - **Cache `node_modules` bersama**: key OS + arsitektur + versi Bun + `bun.lock`; restore di semua job, simpan hanya saat cache miss.
 - **Tanpa retry** di Playwright; `forbidOnly` aktif saat CI.
 
-## Workflow Dasar (hmdc-fe)
+## Workflow Dasar (aplikasi React)
 
 ```yaml
 name: CI

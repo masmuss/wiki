@@ -1,8 +1,8 @@
 ---
 title: "API Design Standards"
-description: "Standar REST API proyek: envelope sukses dan error hmdc-be dengan apperr/request_id, pagination, versi URL, OpenAPI + Scalar/Swagger, dan filter tervalidasi."
+description: "Standar REST API: envelope sukses/error, apperr dan request_id, pagination, versi URL, OpenAPI/Scalar, error mapping, dan filter tervalidasi."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["standards", "api", "rest"]
 isPinned: false
 growthStage: "evergreen"
@@ -18,7 +18,7 @@ growthStage: "evergreen"
 - [Scalar API Reference](https://scalar.com/)
 - [Elysia OpenAPI](https://elysiajs.com/patterns/openapi.html)
 
-## Envelope Response (`hmdc-be`)
+## Envelope Response (layanan Go)
 
 Semua response JSON memakai `response.Envelope`:
 
@@ -69,15 +69,15 @@ Aturan:
 ## URL, Method, dan Versioning
 
 - Resource memakai **plural nouns** dan method HTTP standar (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`).
-- **`hmdc-be`** mendaftarkan route per modul di root (`/hr/...`, `/assets/...`, `/rbac/...`); `hmdc-fe` memanggilnya lewat proxy same-origin `/api/backend/*` (Vite dev proxy / SSR proxy), sehingga browser tetap satu origin dan cookie aman.
-- **`ecommerce`** (Elysia) memakai prefix modul root (`/auth`, `/users`, `/products`, `/orders`).
-- **`gokit-starter`** menyediakan `/docs`, `/healthz`, `/readyz` di root; route API diletakkan di bawah prefix yang didokumentasikan.
+- **layanan Go** mendaftarkan route per modul di root (`/hr/...`, `/assets/...`, `/rbac/...`); aplikasi React memanggilnya lewat proxy same-origin `/api/backend/*` (Vite dev proxy / SSR proxy), sehingga browser tetap satu origin dan cookie aman.
+- **referensi e-commerce** (Elysia) memakai prefix modul root (`/auth`, `/users`, `/products`, `/orders`).
+- **starter Go** menyediakan `/docs`, `/healthz`, `/readyz` di root; route API diletakkan di bawah prefix yang didokumentasikan.
 - Untuk API baru yang dikonsumsi pihak eksternal, gunakan prefix versi **`/api/v1`** dan naikkan versi hanya untuk breaking change. Jangan memindahkan route existing ke prefix baru tanpa masa transisi dan dokumentasi (dapat merusak klien).
 - Path parameter ditulis `{id}` di OpenAPI dan route Chi; jangan mendokumentasikan path mentah ber-kardinalitas tinggi di metrics/log.
 
 ## Pagination dan Filter
 
-`hmdc-be` (`internal/pkg/pagination`):
+Layanan Go (`internal/pkg/pagination`):
 
 ```go
 p := pagination.NewParams(page, perPage) // page < 1 → 1; perPage < 1 → 10; perPage > 100 → 100
@@ -92,10 +92,10 @@ meta := pagination.NewMeta(p, total)     // { "page": p.Page, "per_page": p.PerP
 
 ## OpenAPI dan Dokumentasi
 
-- **`hmdc-be`**: spesifikasi OpenAPI dibangun programatik dengan **swaggest/openapi-go** (`internal/pkg/doc`) dan disajikan bersama UI **Scalar** di `/docs`. Security scheme Bearer didefinisikan di spec. Setiap handler mendaftarkan operasi lewat `OperationRegistrar` (path, method, tag, request/response, status error termasuk `response.ErrorEnvelope`).
-- **`gokit-starter`**: swaggest/openapi-go + Scalar di `/docs`; route didaftarkan via `RouteRegistrar`.
-- **`ecommerce`**: `@elysia/openapi` + skema TypeBox per modul; Swagger tersedia di `/docs`.
-- **Kontrak klien**: `hmdc-fe/packages/api` menyimpan `schema/openapi.json` + tipe `src/schema.d.ts` hasil `openapi-typescript`; refresh dengan `bun run schema:fetch`, commit terpisah dari perubahan UI.
+- **layanan Go**: spesifikasi OpenAPI dibangun programatik dengan **swaggest/openapi-go** (`internal/pkg/doc`) dan disajikan bersama UI **Scalar** di `/docs`. Security scheme Bearer didefinisikan di spec. Setiap handler mendaftarkan operasi lewat `OperationRegistrar` (path, method, tag, request/response, status error termasuk `response.ErrorEnvelope`).
+- **starter Go**: swaggest/openapi-go + Scalar di `/docs`; route didaftarkan via `RouteRegistrar`.
+- **referensi e-commerce**: `@elysia/openapi` + skema TypeBox per modul; Swagger tersedia di `/docs`.
+- **Kontrak klien**: `aplikasi React/packages/api` menyimpan `schema/openapi.json` + tipe `src/schema.d.ts` hasil `openapi-typescript`; refresh dengan `bun run schema:fetch`, commit terpisah dari perubahan UI.
 - OpenAPI harus mendokumentasikan semua status yang mungkin (200/201, 400, 401, 403, 404, 409, 422, 429, 500) dan bentuk envelope error.
 
 ## Autentikasi, Otorisasi, dan Keamanan
@@ -111,7 +111,7 @@ meta := pagination.NewMeta(p, total)     // { "page": p.Page, "per_page": p.PerP
 - **Handler test**: envelope sukses/error, status, `X-Error-Code`, `meta.request_id`, `meta.fields` untuk validasi, sanitasi 5xx.
 - **Pagination test**: default, batas atas `per_page` (500 → 100), halaman 0/negatif → 1, offset benar.
 - **RBAC/scope test**: 401/403/404 sesuai aturan; mismatch organisasi → 404.
-- **OpenAPI snapshot**: perubahan spec yang disengaja di-commit dan direview; `hmdc-fe` typecheck memastikan tipe klien cocok dengan snapshot.
+- **OpenAPI snapshot**: perubahan spec yang disengaja di-commit dan direview; aplikasi React typecheck memastikan tipe klien cocok dengan snapshot.
 - **Filter test**: query param invalid → 400 kode spesifik, bukan 500.
 
 Lihat [[notes/security/input-and-injection|Validasi Input]], [[guides/testing/golang|Testing Go]], dan [[architecture/rbac|RBAC]].

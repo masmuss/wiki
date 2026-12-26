@@ -1,8 +1,8 @@
 ---
 title: "CI/CD SvelteKit"
-description: "Workflow GitHub Actions untuk patok dan svelte-boilerplate: lint/typecheck cepat, integration test dengan Postgres/Redis, system Chrome, budget CI, dan rilis."
+description: "CI/CD SvelteKit: lint/typecheck cepat, integration test Postgres/Redis, Chrome sistem, budget CI, multi-browser E2E, dan rilis."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["ci-cd", "svelte", "sveltekit", "github-actions"]
 isPinned: false
 growthStage: "evergreen"
@@ -21,11 +21,11 @@ growthStage: "evergreen"
 ## Prinsip
 
 - Aturan umum ada di [[guides/ci-cd/overview|CI/CD Pipeline]].
-- **Job paralel dengan timeout ketat**: `svelte-boilerplate` mencatat budget di `docs/ci-budget.md` — median PR turun dari **144,5s menjadi 39,5s** setelah job dipecah, Postgres native (bukan service container), Chrome sistem untuk Playwright, 4 worker E2E, dan timeout per step.
-- **Node/Bun sesuai repo**: `bun-version: 1.4.4` di `svelte-boilerplate`, `bun-version: 1.5.0` di repo wiki. Pin versi di workflow.
+- **Job paralel dengan timeout ketat**: pecah job, pakai service native bila tersedia, Chrome sistem untuk Playwright, worker E2E yang cukup, dan timeout per step. Contoh angka ada di [[projects/engineering-evidence-2026-12|studi kasus]].`
+- **Node/Bun sesuai repo**: `bun-version: 1.4.4` di boilerplate SaaS, `bun-version: 1.5.0` di repo wiki. Pin versi di workflow.
 - **Tanpa retry**: `retries: 0` di Playwright; test flaky diperbaiki, bukan diulang.
 
-## Workflow Dasar (svelte-boilerplate)
+## Workflow Dasar (boilerplate SaaS)
 
 ```yaml
 name: CI
@@ -90,11 +90,11 @@ jobs:
   - `bun run test:e2e` (`playwright test`) memakai Chrome sistem (`channel: 'chrome'`, `workers: 4`)
   - `bun --bun build`
 - Pastikan `DATABASE_URL`, `REDIS_URL`, `ORIGIN`, `BETTER_AUTH_SECRET` (>=32 karakter, dummy CI), dan `EMAIL_PROVIDER=console` tersedia untuk test integrasi Better Auth/email/rate limit.
-- `patok` (lokal-first, tanpa backend) cukup menjalankan lint + fmt check + `svelte-check` + `vitest` + Playwright multi-browser; rilis memakai semantic-release.
+- Aplikasi lokal-first (lokal-first, tanpa backend) cukup menjalankan lint + fmt check + `svelte-check` + `vitest` + Playwright multi-browser; rilis memakai semantic-release.
 - Detail test ada di [[stacks/svelte/testing-guide|Testing Svelte]]; lint di [[stacks/svelte/lint-format|Linting Svelte]].
 
 ## Deploy
 
-- `svelte-boilerplate` membangun server Bun (`@sveltejs/adapter-bun`); deploy image/artifact setelah CI hijau.
-- `patok` dideploy ke Cloudflare via `@sveltejs/adapter-cloudflare`; header keamanan diatur di `hooks.server.ts` dan `_headers`.
+- Boilerplate SaaS membangun server Bun (`@sveltejs/adapter-bun`); deploy image/artifact setelah CI hijau.
+- Aplikasi lokal-first dideploy ke Cloudflare via `@sveltejs/adapter-cloudflare`; header keamanan diatur di `hooks.server.ts` dan `_headers`.
 - Pastikan secret produksi (`BETTER_AUTH_SECRET`, kredensial DB/Redis, API key email) berasal dari secret manager, bukan env dummy.

@@ -1,8 +1,8 @@
 ---
 title: "Offline-First & Backup Data (IndexedDB)"
-description: "Pola lokal-first patok: IndexedDB dengan idb dan migrasi versi, Web Locks untuk multi-tab, backup JSON tervalidasi, restore atomik, dan invariant referensi."
+description: "Pola lokal-first: IndexedDB dengan idb dan migrasi versi, Web Locks untuk multi-tab, backup JSON tervalidasi, restore atomik, dan invariant referensi."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["guides", "indexeddb", "offline", "backup"]
 isPinned: false
 growthStage: "budding"
@@ -19,7 +19,7 @@ growthStage: "budding"
 
 ## Prinsip
 
-`patok` tidak memiliki backend: seluruh data tinggal di browser pengguna dan tetap bisa dipakai tanpa jaringan.
+Aplikasi lokal-first tidak memiliki backend: seluruh data tinggal di browser pengguna dan tetap bisa dipakai tanpa jaringan.
 
 - **IndexedDB adalah database utama**, diakses lewat `idb` (`openDB`), bukan `localStorage`.
 - **Adapter menyembunyikan detail database**: repository memanggil `StorageAdapter.readAll()` / `replaceAll(data)`; viewmodel memanggil repository.
@@ -77,7 +77,7 @@ async function migrateStores(
 Dua tab bisa membaca data yang sama lalu menulis bergantian; tanpa penguncian, tulisan terakhir menimpa perubahan tab lain (lost update). `src/lib/data/write-lock.ts`:
 
 ```ts
-const WRITE_LOCK = "patok-write";
+const WRITE_LOCK = "app-write";
 
 export async function withWriteLock<T>(work: () => Promise<T>): Promise<T> {
   if (typeof navigator === "undefined" || !navigator.locks) return work();
@@ -95,7 +95,7 @@ export async function withWriteLock<T>(work: () => Promise<T>): Promise<T> {
 Backup adalah file JSON mandiri dengan identitas aplikasi dan versi skema sendiri (terpisah dari versi IndexedDB):
 
 ```ts
-export const BACKUP_APP = "patok";
+export const BACKUP_APP = "local-first-app";
 export const CURRENT_SCHEMA_VERSION = 1;
 
 // { app, schemaVersion, exportedAt, data }
@@ -103,7 +103,7 @@ export const CURRENT_SCHEMA_VERSION = 1;
 
 ```json
 {
-  "app": "patok",
+  "app": "local-first-app",
   "schemaVersion": 1,
   "exportedAt": "2026-12-19T00:00:00.000Z",
   "data": {
@@ -125,7 +125,7 @@ export const CURRENT_SCHEMA_VERSION = 1;
 ```
 
 - `createBackup(data, now)` menyalin data dengan `structuredClone` agar objek live tidak ikut bermutasi.
-- `serializeBackup` menghasilkan string JSON yang diunduh sebagai `patok-YYYY-MM-DD.json`; setelah unduhan berhasil, `settings.lastExportAt` diperbarui.
+- `serializeBackup` menghasilkan string JSON yang diunduh sebagai `app-YYYY-MM-DD.json`; setelah unduhan berhasil, `settings.lastExportAt` diperbarui.
 - **Versi backup berbeda dari versi IndexedDB**: `CURRENT_SCHEMA_VERSION` saat ini `1`. Kenaikan versi backup hanya jika bentuk file backup berubah; kenaikan versi IndexedDB untuk migrasi penyimpanan lokal.
 
 ## Validasi dan Restore
@@ -135,7 +135,7 @@ export const CURRENT_SCHEMA_VERSION = 1;
 | Kode                 | Penyebab                                               | Contoh pesan                                         |
 | -------------------- | ------------------------------------------------------ | ---------------------------------------------------- |
 | `invalid-json`       | Teks bukan JSON                                        | `File is not valid JSON`                             |
-| `not-patok`          | `app` bukan `"patok"`                                  | `File is not a Patok backup`                         |
+| `app-mismatch`       | `app` bukan nama aplikasi yang diharapkan              | `File is not an app backup`                          |
 | `newer-version`      | `schemaVersion` lebih baru dari yang didukung          | `Backup version 2 is newer than supported version 1` |
 | `invalid-schema`     | versi tidak valid/usang, atau gagal `backupFileSchema` | pesan Zod + path field (mis. `data.projects.0`)      |
 | `invalid-references` | referensi antar record rusak                           | path referensi (mis. `projects.0.clientId`)          |

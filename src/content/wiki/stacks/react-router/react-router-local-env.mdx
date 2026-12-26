@@ -1,8 +1,8 @@
 ---
 title: "React Router Local Environment Setup"
-description: "Setup environment hmdc-fe: Bun workspaces dan Turborepo, React Router 8, Biome, Lefthook, snapshot OpenAPI, Vitest, Testing Library, dan Playwright."
+description: "Setup environment React Router: Bun workspaces, Turborepo, React Router 8, Biome, Lefthook, snapshot OpenAPI, Vitest, Testing Library, Playwright."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["react", "react-router", "devtools", "setup"]
 isPinned: false
 growthStage: "budding"
@@ -27,7 +27,7 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 ## Ringkasan
 
-`hmdc-fe` adalah monorepo Bun + Turborepo berisi tiga app React Router 8 framework mode dan lima package bersama. Backend API (`hmdc-be`) berjalan terpisah; frontend memakai snapshot OpenAPI untuk tipe.
+Aplikasi React adalah monorepo Bun + Turborepo berisi tiga app React Router 8 framework mode dan lima package bersama. Backend API (layanan Go) berjalan terpisah; frontend memakai snapshot OpenAPI untuk tipe.
 
 ## Tools yang Dipakai
 
@@ -52,7 +52,7 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 ```json
 {
-  "name": "hmdc",
+  "name": "app",
   "private": true,
   "type": "module",
   "workspaces": ["apps/*", "packages/*"],
@@ -69,7 +69,7 @@ import FileTree from "@/components/wiki/FileTree.astro";
     "check:fix": "biome check --write .",
     "check:errors": "node scripts/check-error-usage.mjs",
     "check:hr-rules": "node scripts/check-hr-rules.mjs",
-    "schema:fetch": "bun --filter @hmdc/api gen:fetch",
+    "schema:fetch": "bun --filter @app/api gen:fetch",
     "test:e2e:hr": "playwright test -c apps/hr/playwright.config.ts",
     "sync:brand-logo": "node scripts/sync-brand-logo.mjs",
     "prepare": "lefthook install"
@@ -123,8 +123,8 @@ bun run test:e2e:hr       # Playwright untuk app hr
 
 - Workspace didefinisikan di `package.json` root (`apps/*`, `packages/*`). Tidak ada `pnpm-workspace.yaml`.
 - `turbo.json` mengatur pipeline task (`build`, `dev`, `test`, `typecheck`) dengan cache Turborepo.
-- Dependensi internal ditulis `workspace:*` di package app (contoh `"@hmdc/ui": "workspace:*"`).
-- Jangan import langsung dari `apps/*` lain; gunakan package `@hmdc/*`.
+- Dependensi internal ditulis `workspace:*` di package app (contoh `"@app/ui": "workspace:*"`).
+- Jangan import langsung dari `apps/*` lain; gunakan package `@app/*`.
 
 ## 3. React Router Config
 
@@ -177,7 +177,7 @@ Detail lint di [[getting-started/linting-formatting/biome|Biome]]; hook di [[get
 
 <FileTree>
 
-- hmdc-fe/
+- Aplikasi React/
   - apps/
     - auth/ <span class="text-muted-foreground ml-2 text-xs font-sans"># login, callback SSO</span>
       - app/
@@ -223,6 +223,6 @@ bun run check && bun run typecheck && bun run test
 
 ## Perbandingan dengan Next.js
 
-Next.js tidak aktif dipakai di proyek dua bulan terakhir; catatannya dipertahankan sebagai referensi di [[stacks/react-next/overview|React & Next.js (Referensi)]]. Untuk proyek React baru, ikuti pola React Router di halaman ini.
+Next.js dipertahankan sebagai referensi di [[stacks/react-next/overview|React & Next.js (Referensi)]]. Untuk proyek React baru, ikuti pola React Router di halaman ini.
 
-_Referensi: proyek `hmdc-fe`._ Lihat [[stacks/react-router/structure|Struktur Monorepo Bun]] dan [[stacks/react-router/overview|React Router Development Standards]].
+_Referensi: proyek aplikasi React._ Lihat [[stacks/react-router/structure|Struktur Monorepo Bun]] dan [[stacks/react-router/overview|React Router Development Standards]].

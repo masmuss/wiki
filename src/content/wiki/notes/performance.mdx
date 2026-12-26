@@ -2,7 +2,7 @@
 title: "Performance Optimization"
 description: "Optimasi performa nyata di proyek: bundle splitting dan import ikon, Bun SQL, index hot read path, render tanpa re-render, Pagefind saat build, dan budget CI."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["performance", "optimization", "frontend", "backend"]
 isPinned: false
 growthStage: "evergreen"
@@ -25,7 +25,7 @@ Prinsip: **ukur dulu, ubah satu hal, ukur lagi.** Jangan menambah cache/index/op
 
 ### Bundle Size dan Code Splitting
 
-Pola dari `svelte-boilerplate` (`perf: reduce initial client bundle`):
+Pola dari boilerplate SaaS (`perf: reduce initial client bundle`):
 
 - **Import ikon dari subpath**, bukan root barrel: `import BellIcon from "phosphor-svelte/lib/Bell"` alih-alih `import { BellIcon } from "phosphor-svelte"`. Import barrel menarik banyak modul ikon ke awal bundle.
 - **Hindari feature barrel di komponen shared/hot.** Impor langsung modul yang dibutuhkan agar tree-shaking bekerja.
@@ -42,19 +42,19 @@ const loadChart = () => import("./chart");
 ### Images dan Fonts
 
 - Lazy-load gambar di bawah fold (plugin `rehypeLazyImages` di wiki; `loading="lazy"`), selalu sertakan `width`/`height` untuk mencegah layout shift.
-- Format modern (WebP/AVIF) dengan fallback; `pictogrammer` memakai `sharp`/`satori` untuk gambar OG saat build, bukan saat request.
+- Format modern (WebP/AVIF) dengan fallback; referensi blog memakai `sharp`/`satori` untuk gambar OG saat build, bukan saat request.
 - Font: `font-display: swap`, subset Latin, preload hanya font kritis; Astro 7 memakai `fontProviders` + `fallbacks` untuk mengurangi FOIT/FOUT.
 
 ### Rendering dan Interaksi
 
-- Perubahan kecil pada list besar tidak perlu me-render ulang seluruh list. Di pencarian command palette (`pictogrammer`) dan `patok`, item aktif dilacak lewat **index** dan hanya highlight item lama/baru yang diperbarui — bukan state array baru yang memicu re-render semua result.
+- Perubahan kecil pada list besar tidak perlu me-render ulang seluruh list. Di pencarian command palette (referensi blog) dan aplikasi lokal-first, item aktif dilacak lewat **index** dan hanya highlight item lama/baru yang diperbarui — bukan state array baru yang memicu re-render semua result.
 - Pilih struktur data yang tepat untuk pencarian/filter (map, index, Set) dan hindari `Array.find`/`.filter` berulang di dalam loop render.
-- Data lokal-first (`patok`): baca/tulis IndexedDB dalam batch transaksi; jangan membuka koneksi per item.
+- Data lokal-first (aplikasi lokal-first): baca/tulis IndexedDB dalam batch transaksi; jangan membuka koneksi per item.
 
 ### Pencarian Statis (Pagefind)
 
 - **Pagefind mengindeks hasil build** (HTML statis) saat `bun run build`, bukan saat user mencari dan bukan API pihak ketiga. Pencarian berjalan lokal di browser terhadap index statis.
-- `pictogrammer` menyusun resource pencarian di server saat build, lalu UI hanya memuat potongan index yang diperlukan; command palette memakai ranking + recent matches.
+- Referensi blog menyusun resource pencarian di server saat build, lalu UI hanya memuat potongan index yang diperlukan; command palette memakai ranking + recent matches.
 - Repo ini menjalankan `bun run test:scale` untuk memastikan 500–1000 catatan sintetis (build + Pagefind + validasi) tetap dalam budget. Ukur waktu build/Pagefind sebelum menambah plugin Markdown berat.
 - Jangan menambah script pencarian eksternal; Pagefind menjaga situs tetap statis dan tanpa layanan pihak ketiga.
 
@@ -62,14 +62,14 @@ const loadChart = () => import("./chart");
 
 ### Pilih Driver dan Query yang Tepat
 
-- **`svelte-boilerplate`** memigrasikan runtime Drizzle dari driver `postgres` ke **Bun SQL** (`drizzle-orm/bun-sql`). Hasilnya runtime, seed, worker, dan test memakai driver Bun; package `postgres` hanya dev dependency untuk Drizzle Kit. Ada test khusus `tests/integration/db-driver.bun.spec.ts` untuk menjaga keputusan ini.
+- **boilerplate SaaS** memigrasikan runtime Drizzle dari driver `postgres` ke **Bun SQL** (`drizzle-orm/bun-sql`). Hasilnya runtime, seed, worker, dan test memakai driver Bun; package `postgres` hanya dev dependency untuk Drizzle Kit. Ada test khusus `tests/integration/db-driver.bun.spec.ts` untuk menjaga keputusan ini.
 - Jangan membuka koneksi/klien database baru per request; pakai pool/klien singleton dari layer infrastructure.
 
 ### Index Hot Read Path
 
-- Ukur query lambat dengan `EXPLAIN (ANALYZE, BUFFERS)` pada volume data yang mewakili (lihat `docs/query-profiling.md` di boilerplate).
+- Ukur query lambat dengan `EXPLAIN (ANALYZE, BUFFERS)` pada volume data yang mewakili.
 - Tambahkan index sesuai pola akses: partial index untuk filter status/user, composite index dengan urutan kolom sesuai `WHERE` + `ORDER BY`, index untuk FK dan scope organisasi.
-- Contoh hasil nyata: riwayat usage organisasi turun dari 5,3 ms menjadi 0,16 ms setelah composite `(organization_id, period)`; daftar notifikasi user memakai partial `(user_id, created_at DESC)`; hitungan unread memakai partial index.
+- Contoh pola: partial index untuk filter user/status, composite index untuk `(organization_id, period)`, dan index hitungan unread; hasil pengukuran ada di [[projects/engineering-evidence-2026-12|studi kasus]].
 - Jangan menambah index untuk daftar yang mengembalikan semua baris organisasi tanpa pagination; perbaiki pagination dulu (keyset) agar index relevan.
 - Detail di [[architecture/database-design|Database Design]].
 
@@ -93,8 +93,8 @@ const loadChart = () => import("./chart");
 
 ## CI juga Bagian dari Performa
 
-- **Job paralel + budget**: `svelte-boilerplate` memangkas median CI PR dari 144,5s menjadi 39,5s dengan memecah job, timeout per step, Postgres native, Chrome sistem, dan 4 worker E2E.
-- **Test affected di PR**: repo wiki menjalankan `test:affected` untuk PR dan suite penuh di `dev`/`main`; `pictogrammer` memakai bun test + sharding E2E berdasarkan catatan waktu file.
+- **Job paralel + budget**: pecah job, tambahkan timeout per step, gunakan service native dan browser sistem, serta worker E2E yang cukup; bukti sebelum/sesudah ada di [[projects/engineering-evidence-2026-12|studi kasus]].
+- **Test affected di PR**: repo wiki menjalankan `test:affected` untuk PR dan suite penuh di `dev`/`main`; referensi blog memakai bun test + sharding E2E berdasarkan catatan waktu file.
 - **Tanpa retry**: retry menyembunyikan flake dan memperlambat pipeline; perbaiki penyebabnya.
 - Detail di [[guides/ci-cd/overview|CI/CD Pipeline]].
 

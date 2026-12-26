@@ -2,7 +2,7 @@
 title: "Git Hooks"
 description: "Perbandingan hk, Lefthook, dan Husky: cara kerja hook git, pemetaan per repo, serta alur pre-commit, commit-msg, dan pre-push."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["git", "hooks", "hk", "lefthook"]
 isPinned: false
 growthStage: "evergreen"
@@ -32,11 +32,11 @@ flowchart LR
 
 ## Pemilihan per Repo
 
-| Tool         | Bahasa/config         | Dipakai di                                                                                        | Catatan                                   |
-| ------------ | --------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| **hk**       | Pkl (`hk.pkl`)        | `wiki`, `vekawiki`, `curriculum-vitae`                                                            | steps fleksibel, timeout per hook 9 detik |
-| **Lefthook** | YAML (`lefthook.yml`) | `hmdc-be`, `hmdc-fe`, `patok`, `svelte-boilerplate`, `pictogrammer`, `gokit-starter`, `ecommerce` | binary Go, `jobs` paralel per hook        |
-| **Husky**    | Shell + Node          | belum dipakai di proyek aktif                                                                     | ekosistem npm, biasanya + `lint-staged`   |
+| Tool         | Bahasa/config         | Dipakai di                                                                                                           | Catatan                                   |
+| ------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| **hk**       | Pkl (`hk.pkl`)        | `wiki`, `curriculum-vitae`                                                                                           | steps fleksibel, timeout per hook 9 detik |
+| **Lefthook** | YAML (`lefthook.yml`) | layanan Go, aplikasi React, aplikasi lokal-first, boilerplate SaaS, referensi blog, starter Go, referensi e-commerce | binary Go, `jobs` paralel per hook        |
+| **Husky**    | Shell + Node          | belum dipakai di proyek aktif                                                                                        | ekosistem npm, biasanya + `lint-staged`   |
 
 Aturan pemilihan: satu repo memakai satu tool, jangan mencampur hook manager. Tool mengikuti stack dan kebiasaan tim: repo Bun/Astro memilih hk, repo dengan banyak job lint/test memilih Lefthook, proyek npm murni lama bisa memakai Husky.
 

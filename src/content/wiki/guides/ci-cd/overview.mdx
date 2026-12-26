@@ -2,7 +2,7 @@
 title: "CI/CD Pipeline"
 description: "Prinsip CI/CD lintas stack: trigger PR dan merge queue, permission minimal, budget CI, rilis, dan panduan per base stack."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["ci-cd", "github-actions", "automation"]
 isPinned: false
 growthStage: "evergreen"
@@ -51,18 +51,16 @@ concurrency:
 
 ## Budget CI
 
-Durasi diukur per tahap (`waiting`, `setup`, `running`), bukan hanya total. Repo ini menyimpan budget di `scripts/budgets.mjs` (waiting 5s, setup 15s, job 35s, PR p50 60s / p95 120s) dan menyediakan `bun run audit:ci` untuk membaca persentil workflow.
-
-`svelte-boilerplate` mencatat hasil audit di `docs/ci-budget.md`: median total PR turun dari **144,5s** menjadi **39,5s** setelah job dipecah paralel, PostgreSQL native menggantikan service container, Chrome sistem dipakai untuk Playwright, E2E memakai 4 worker, dan timeout per step ditambahkan.
+Durasi diukur per tahap (`waiting`, `setup`, `running`), bukan hanya total. Tetapkan budget per job/step dan ukur p50/p95 workflow secara rutin. Pola yang menurunkan durasi: job paralel, timeout per step, service native bila tersedia, browser sistem untuk E2E, dan worker E2E yang cukup. Bukti sebelum/sesudah ada di [[projects/engineering-evidence-2026-12|Studi Kasus: Bukti Kinerja & CI (Des 2026)]].`
 
 ## Panduan per Stack
 
 Detail workflow ada di catatan stack masing-masing:
 
-- [[stacks/astro/ci-cd-pipeline|CI/CD Astro]] — wiki/Veka (validate berbudget, fallow, axe, Lighthouse) dan pictogrammer (sharding E2E).
-- [[stacks/svelte/ci-cd-pipeline|CI/CD SvelteKit]] — patok dan svelte-boilerplate (integration Postgres/Redis, system Chrome, budget CI).
-- [[stacks/react-router/ci-cd-pipeline|CI/CD React Router]] — hmdc-fe (Turborepo, typegen `tsc`, guard script, Playwright HR).
-- [[stacks/bun-elysia/ci-cd-pipeline|CI/CD Bun + Elysia]] — ecommerce (MySQL/Redis service, `bun test`, E2E OTP).
+- [[stacks/astro/ci-cd-pipeline|CI/CD Astro]] — referensi wiki (validate berbudget, fallow, axe, Lighthouse) dan referensi blog (sharding E2E).
+- [[stacks/svelte/ci-cd-pipeline|CI/CD SvelteKit]] — aplikasi lokal-first dan boilerplate SaaS (integration Postgres/Redis, system Chrome, budget CI).
+- [[stacks/react-router/ci-cd-pipeline|CI/CD React Router]] — aplikasi React (Turborepo, typegen `tsc`, guard script, Playwright HR).
+- [[stacks/bun-elysia/ci-cd-pipeline|CI/CD Bun + Elysia]] — referensi e-commerce (MySQL/Redis service, `bun test`, E2E OTP).
 - [[stacks/golang/ci-cd-pipeline|CI/CD Go]] — golangci-lint, race + integration, coverage gate, govulncheck.
 - [[stacks/laravel/ci-cd-pipeline|CI/CD Laravel]] — PHP, MySQL, Pint, PHPStan, artisan test.
 - [[guides/ci-cd/quality-gates|Quality gates tambahan]] — fallow, CodeQL, axe/Lighthouse, external link check, semantic-release.

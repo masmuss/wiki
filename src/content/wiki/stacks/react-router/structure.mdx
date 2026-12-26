@@ -1,8 +1,8 @@
 ---
 title: "Struktur Monorepo Bun + Turborepo"
-description: "Contoh nyata hmdc-fe: workspace Bun untuk apps React Router dan packages bersama, delegasi Turbo, serta script khusus di folder scripts."
+description: "Struktur monorepo React Router: workspace Bun untuk apps dan packages bersama, delegasi Turbo, serta script khusus di folder scripts."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["standards", "structure", "monorepo", "bun"]
 isPinned: false
 growthStage: "budding"
@@ -20,7 +20,7 @@ import FileTree from "@/components/wiki/FileTree.astro";
 - [Biome](https://biomejs.dev/)
 - [openapi-typescript](https://openapi-ts.dev/)
 
-`hmdc-fe` adalah monorepo Bun + Turborepo dengan tiga app React Router v7 dan lima package bersama.
+Aplikasi React adalah monorepo Bun + Turborepo dengan tiga app React Router v7 dan lima package bersama.
 
 ## Workspace
 
@@ -28,7 +28,7 @@ Workspace didefinisikan di `package.json` root, bukan `pnpm-workspace.yaml`:
 
 ```json
 {
-  "name": "hmdc",
+  "name": "app",
   "private": true,
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {

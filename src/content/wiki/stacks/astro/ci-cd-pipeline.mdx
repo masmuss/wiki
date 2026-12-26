@@ -1,8 +1,8 @@
 ---
 title: "CI/CD Astro"
-description: "Workflow GitHub Actions untuk wiki/Veka dan pictogrammer: validate berbudget, test affected, job quality, sharding E2E, fallow, CodeQL, dan deploy Cloudflare."
+description: "CI/CD Astro: validate berbudget, test affected, job quality browser, sharding E2E, fallow, CodeQL, dan deploy Cloudflare."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["ci-cd", "astro", "github-actions", "cloudflare"]
 isPinned: false
 growthStage: "evergreen"
@@ -26,7 +26,7 @@ growthStage: "evergreen"
 - **Test affected di PR, suite penuh di `dev`/`main`** (`test:affected` vs `test`).
 - **Cache yang benar**: `actions/cache` untuk `node_modules` dengan key OS + arsitektur + versi Bun + `bun.lock`; env `BUN_RUNTIME_TRANSPILER_CACHE_PATH` diarahkan ke `node_modules/.cache/bun-transpiler`.
 
-## Workflow Dasar (wiki/Veka)
+## Workflow Dasar (referensi wiki)
 
 ```yaml
 name: CI
@@ -84,7 +84,7 @@ jobs:
 | Code scanning           | CodeQL untuk temuan statis keamanan                                                       |
 | Release                 | semantic-release setelah CI hijau di `main` atau branch rilis                             |
 
-## Pictogrammer: E2E Sharding dan Budget
+## Referensi blog: E2E Sharding dan Budget
 
 - E2E dijalankan sebagai matrix shard; pembagian file memakai catatan waktu (`scripts/shard.ts`), bukan jumlah test.
 - Gunakan `bun test --preload ./tests/setup/astro-preload.ts --randomize` untuk unit; E2E Playwright tanpa retry (`retries: 0`) dengan visual regression `maxDiffPixelRatio: 0.05`.

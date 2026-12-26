@@ -2,7 +2,7 @@
 title: "Linting & Formatting"
 description: "Peta linter dan formatter lintas stack: tool reference Biome, lalu panduan per stack untuk Svelte, Astro, React Router, Elysia, Go, dan Laravel."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["lint", "format", "biome", "oxlint"]
 isPinned: false
 growthStage: "evergreen"
@@ -24,9 +24,9 @@ Pilihan tool mengikuti stack dan sudah punya pola tetap. Prinsip umumnya: satu f
 ```mermaid
 flowchart TD
   A["Proyek TypeScript/JS"] --> B{"Stack?"}
-  B -- "React Router / Astro pictogrammer / Elysia" --> BI["Biome 2"]
+  B -- "React Router / Astro / Elysia" --> BI["Biome 2"]
   B -- "SvelteKit" --> OE["oxlint + ESLint + bun fmt"]
-  B -- "Astro wiki/Veka" --> PO["Prettier + Oxlint type-aware"]
+  B -- "Astro wiki" --> PO["Prettier + Oxlint type-aware"]
   C["Proyek Go"] --> GL["gofmt + goimports + golangci-lint v2"]
   D["Proyek Laravel"] --> PL["Pint + PHPStan"]
 ```
@@ -39,10 +39,10 @@ Biome adalah tool lint + format untuk proyek TypeScript/React/Astro/Elysia yang 
 
 Detail konfigurasi, script, dan hook tiap stack tinggal di folder stack-nya:
 
-- [[stacks/svelte/lint-format|SvelteKit]] — oxlint + ESLint 10 + `bun fmt` untuk `patok` dan `svelte-boilerplate`.
-- [[stacks/astro/lint-format|Astro]] — Oxlint + Prettier untuk wiki/Veka dan Biome untuk `pictogrammer`.
-- [[stacks/react-router/lint-format|React Router]] — Biome 2 untuk monorepo `hmdc-fe` plus guard script domain.
-- [[stacks/bun-elysia/lint-format|Bun + Elysia]] — Biome 2 untuk `ecommerce` plus catatan typecheck `tsc`.
+- [[stacks/svelte/lint-format|SvelteKit]] — oxlint + ESLint 10 + `bun fmt` untuk aplikasi lokal-first dan boilerplate SaaS.
+- [[stacks/astro/lint-format|Astro]] — Oxlint + Prettier untuk referensi wiki dan Biome untuk referensi blog.
+- [[stacks/react-router/lint-format|React Router]] — Biome 2 untuk monorepo aplikasi React plus guard script domain.
+- [[stacks/bun-elysia/lint-format|Bun + Elysia]] — Biome 2 untuk referensi e-commerce plus catatan typecheck `tsc`.
 - [[stacks/golang/lint-format|Go]] — gofmt/goimports, golangci-lint v2, staticcheck, govulncheck.
 - [[stacks/laravel/lint-format|Laravel]] — Laravel Pint dan PHPStan.
 

@@ -1,8 +1,8 @@
 ---
 title: "React Router Development Standards"
-description: "Standar stack React aktif di hmdc-fe: React Router 8 framework mode, React 19, monorepo Bun + Turborepo, shadcn/Base UI, Biome, Vitest, Playwright."
+description: "Standar React Router 8 framework mode: React 19, monorepo Bun + Turborepo, shadcn/ui + Base UI, Biome, Vitest, Playwright, OpenAPI."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["react", "react-router", "frontend", "typescript"]
 isPinned: false
 growthStage: "evergreen"
@@ -35,9 +35,9 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 ## Stack Aktif
 
-Stack React yang dipakai sehari-hari adalah **React Router 8 framework mode** di `hmdc-fe`, bukan Next.js. Next.js dipertahankan sebagai catatan referensi di [[stacks/react-next/overview|React & Next.js (Referensi)]].
+Stack React yang dipakai sehari-hari adalah **React Router 8 framework mode** di aplikasi React, bukan Next.js. Next.js dipertahankan sebagai catatan referensi di [[stacks/react-next/overview|React & Next.js (Referensi)]].
 
-| Komponen    | Pilihan di `hmdc-fe`                                                                                 |
+| Komponen    | Pilihan di aplikasi React                                                                            |
 | ----------- | ---------------------------------------------------------------------------------------------------- |
 | Framework   | `react-router` 8.4 framework mode (`@react-router/dev`, `@react-router/node`, `@react-router/serve`) |
 | UI runtime  | React 19.2 + React DOM 19.2                                                                          |
@@ -47,7 +47,7 @@ Stack React yang dipakai sehari-hari adalah **React Router 8 framework mode** di
 | Lint/Format | Biome 2.5 (`biome check .`)                                                                          |
 | Komponen    | shadcn/ui + Base UI (`@base-ui/react`), `lucide-react`                                               |
 | Form        | `react-hook-form` + `@hookform/resolvers` + Zod 4                                                    |
-| Data/API    | Package `@hmdc/api` berisi snapshot OpenAPI + tipe hasil `openapi-typescript`                        |
+| Data/API    | Package `@app/api` berisi snapshot OpenAPI + tipe hasil `openapi-typescript`                         |
 | Test        | Vitest (node + jsdom) + Testing Library; Playwright E2E per app                                      |
 | Git hooks   | Lefthook                                                                                             |
 
@@ -63,7 +63,7 @@ Stack React yang dipakai sehari-hari adalah **React Router 8 framework mode** di
 
 <FileTree>
 
-- hmdc-fe/
+- Aplikasi React/
   - apps/
     - auth/ <span class="text-muted-foreground ml-2 text-xs font-sans"># React Router app</span>
     - hr/ <span class="text-muted-foreground ml-2 text-xs font-sans"># React Router app: portal, rekrutmen, karyawan</span>
@@ -113,9 +113,9 @@ export function loader() {
 bun run schema:fetch   # ambil ulang OpenAPI dari backend lalu generate tipe
 ```
 
-- Jangan menulis ulang tipe request/response API secara manual; impor dari `@hmdc/api`.
+- Jangan menulis ulang tipe request/response API secara manual; impor dari `@app/api`.
 - Jika backend berubah, refresh snapshot di commit terpisah agar diff kontrak API terlihat jelas saat review.
-- Package app memakai workspace alias `@hmdc/api`, `@hmdc/auth`, `@hmdc/shared`, `@hmdc/ui`.
+- Package app memakai workspace alias `@app/api`, `@app/auth`, `@app/shared`, `@app/ui`.
 
 ## UI, Form, dan Styling
 
@@ -127,10 +127,10 @@ bun run schema:fetch   # ambil ulang OpenAPI dari backend lalu generate tipe
 
 ## Autentikasi dan Otorisasi
 
-- Sesi dan role berasal dari backend SSO/`hmdc-be`; frontend tidak menyimpan token sensitif di `localStorage`.
+- Sesi dan role berasal dari backend SSO/layanan Go; frontend tidak menyimpan token sensitif di `localStorage`.
 - Guard route dilakukan di loader/action server (redirect/401) dan UI hanya menyembunyikan aksi; otorisasi selalu dicek server.
 - Halaman callback SSO ada di `apps/auth`; app lain mengarahkan ke sana bila sesi tidak valid.
-- `@hmdc/auth` menyimpan helper bersama untuk sesi dan redirect.
+- `@app/auth` menyimpan helper bersama untuk sesi dan redirect.
 
 ## Testing
 

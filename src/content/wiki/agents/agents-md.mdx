@@ -205,16 +205,16 @@ Dokumen proyek menyimpan detail yang tidak muat di `AGENTS.md`. Isinya harus men
 - <secret, auth/scope, output MCP/skill sebagai data>
 ```
 
-## Contoh Nyata: `AGENTS.md` Patok (Paling Lengkap)
+## Contoh Nyata: `AGENTS.md` Aplikasi Lokal-First (Paling Lengkap)
 
-Repo **`patok`** saat ini punya `AGENTS.md` paling lengkap di antara proyek aktif (sekitar 179 baris): mencakup produk, batas scope, toolchain, peran library, arsitektur, aturan domain, aturan Svelte/UI/TypeScript, testing, referensi skill, definition of done, dan git workflow. Berikut inti yang bisa dijadikan contoh (diringkas tanpa mengubah aturannya):
+Contoh proyek lokal-first (nama dianonimkan) punya `AGENTS.md` paling lengkap di antara proyek aktif (sekitar 179 baris): mencakup produk, batas scope, toolchain, peran library, arsitektur, aturan domain, aturan Svelte/UI/TypeScript, testing, referensi skill, definition of done, dan git workflow. Berikut inti yang bisa dijadikan contoh (diringkas tanpa mengubah aturannya):
 
 ````markdown
-# AGENTS.md — Patok
+# AGENTS.md — Local-First App
 
 Instructions for agents working in this repository. Humans own judgment; agents own consistency.
 
-Patok is a client-only web app that turns a feature list into a quote price.
+This is a client-only web app that turns a feature list into a quote price.
 Phase 1 stores data in the browser's IndexedDB behind a repository layer.
 
 ## Context pointers
@@ -355,19 +355,19 @@ Before calling work done:
 
 ### Kenapa Contoh Ini Lengkap
 
-| Bagian di `AGENTS.md` Patok | Nilai yang membuatnya kuat                                                                  |
-| --------------------------- | ------------------------------------------------------------------------------------------- |
-| Context pointers            | Menyebut file spesifik per area (PRD, arsitektur, UI, design, hooks) + aturan graph-first   |
-| Phase 1 scope guard         | Daftar eksplisit hal yang **tidak boleh** ditambahkan + instruksi berhenti dan bertanya     |
-| Package manager & stack     | Satu package manager (Bun), larangan lockfile lain, peran tiap library + larangan lucide    |
-| Architecture rules          | Arah dependensi, hard boundary per folder, larangan akses storage di luar adapter           |
-| Domain rules                | Aturan bisnis yang bisa diuji (uang integer, UUIDv7, frozen quote immutable)                |
-| Writing Svelte/UI/TS        | Aturan konkret yang bisa diperiksa (semantic tokens, ikon subpath, tanpa `space-y-*`)       |
-| Testing                     | Nama file, PRD reference test, contract test semua adapter, larangan retry/skip             |
-| Completion criteria         | Daftar perintah verifikasi + pengecekan layer + review diff                                 |
-| Git workflow                | Branch, Conventional Commits, PR ke `dev`, larangan commit langsung, rilis semantic-release |
+| Bagian di `AGENTS.md`   | Nilai yang membuatnya kuat                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| Context pointers        | Menyebut file spesifik per area (PRD, arsitektur, UI, design, hooks) + aturan graph-first   |
+| Phase 1 scope guard     | Daftar eksplisit hal yang **tidak boleh** ditambahkan + instruksi berhenti dan bertanya     |
+| Package manager & stack | Satu package manager (Bun), larangan lockfile lain, peran tiap library + larangan lucide    |
+| Architecture rules      | Arah dependensi, hard boundary per folder, larangan akses storage di luar adapter           |
+| Domain rules            | Aturan bisnis yang bisa diuji (uang integer, UUIDv7, frozen quote immutable)                |
+| Writing Svelte/UI/TS    | Aturan konkret yang bisa diperiksa (semantic tokens, ikon subpath, tanpa `space-y-*`)       |
+| Testing                 | Nama file, PRD reference test, contract test semua adapter, larangan retry/skip             |
+| Completion criteria     | Daftar perintah verifikasi + pengecekan layer + review diff                                 |
+| Git workflow            | Branch, Conventional Commits, PR ke `dev`, larangan commit langsung, rilis semantic-release |
 
-Untuk sisi backend, `hmdc-be` memakai baris yang sama lengkapnya dengan penekanan berbeda: arsitektur modul `wire.go`, `apperr`/envelope error, RBAC + data scoping, integration test, `task ci`, dan daftar Task commands.
+Untuk sisi backend, layanan Go memakai baris yang sama lengkapnya dengan penekanan berbeda: arsitektur modul `wire.go`, `apperr`/envelope error, RBAC + data scoping, integration test, `task ci`, dan daftar Task commands.
 
 ## Checklist
 

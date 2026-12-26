@@ -2,7 +2,7 @@
 title: "Dependency Injection"
 description: "Pola DI yang dipakai: wiring manual per modul di Go dengan wire.go, service container Laravel, dan provider NestJS, plus alasan tidak memakai fx."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["architecture", "di", "dependency-injection"]
 isPinned: false
 growthStage: "evergreen"
@@ -19,7 +19,7 @@ Dependency Injection (DI) memudahkan testing, maintenance, dan decoupling antar 
 
 ## Go: Wiring Manual per Modul
 
-Proyek Go aktif (`hmdc-be`, `gokit-starter`) **tidak memakai framework DI** seperti `uber-go/fx` atau `samber/do`. Wiring dilakukan eksplisit di composition root dan file `wire.go` tiap modul.
+Proyek Go aktif (layanan Go, starter Go) **tidak memakai framework DI** seperti `uber-go/fx` atau `samber/do`. Wiring dilakukan eksplisit di composition root dan file `wire.go` tiap modul.
 
 ```go
 // internal/modules/auth/wire.go

@@ -1,8 +1,8 @@
 ---
 title: "Go Local Environment Setup"
-description: "Setup environment Go untuk gokit-starter dan hmdc-be: Taskfile, Air, golangci-lint v2, Lefthook, Mockery, goose, Docker Compose, dan config."
+description: "Setup environment Go: Taskfile, Air, golangci-lint v2, Lefthook, Mockery, goose, Docker Compose, config tervalidasi, dan quick start."
 createdAt: 2026-07-18
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["go", "golang", "devtools", "setup"]
 isPinned: false
 growthStage: "budding"
@@ -27,10 +27,10 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 ## Ringkasan
 
-Setup ini diambil dari dua proyek Go yang aktif dipakai:
+Setup ini merangkum dua pola proyek Go:
 
-- **[masmuss/gokit-starter](https://github.com/masmuss/gokit-starter)** — starter Go 1.27 dengan arsitektur modul berlapis, **wiring manual `wire.go`** (tanpa fx), Chi, GORM + PostgreSQL, goose migration, Viper, slog, swaggest OpenAPI + Scalar, Mockery, Taskfile, Lefthook.
-- **`hmdc-be`** — API produksi dengan pola yang sama diperluas: Redis cache, MinIO, rate limit `httprate`, middleware `secure`, Prometheus metrics, audit log, dan banyak environment Docker (devserver/staging/prod).
+- **Contoh nyata: starter Go publik [masmuss/gokit-starter](https://github.com/masmuss/gokit-starter)** — starter Go 1.27 dengan arsitektur modul berlapis, **wiring manual `wire.go`** (tanpa fx), Chi, GORM + PostgreSQL, goose migration, Viper, slog, swaggest OpenAPI + Scalar, Mockery, Taskfile, Lefthook.
+- **layanan Go** — API produksi dengan pola yang sama diperluas: Redis cache, MinIO, rate limit `httprate`, middleware `secure`, Prometheus metrics, audit log, dan banyak environment Docker (devserver/staging/prod).
 
 > [!note]
 > Setup lama yang memakai `uber-go/fx`, Ent, atau Atlas sudah tidak dipakai. Jika menemukan referensi itu di catatan lain, ikuti pola di halaman ini.
@@ -59,7 +59,7 @@ tool (
 
 ## 1. Taskfile
 
-`taskfile.yml` di root proyek. Contoh tugas dari `gokit-starter`:
+`taskfile.yml` di root proyek. Contoh tugas dari starter Go:
 
 ```yaml
 version: "3"
@@ -137,7 +137,7 @@ tasks:
       - rm -rf bin/ tmp/
 ```
 
-Di `hmdc-be` ada tambahan tugas berat yang dipisah agar pre-push tetap cepat:
+Di layanan Go ada tambahan tugas berat yang dipisah agar pre-push tetap cepat:
 
 ```bash
 task test:push      # pre-push: cepat, tanpa race/integration/coverage
@@ -162,7 +162,7 @@ task build:server  # build binary dengan versi
 
 ## 2. golangci-lint
 
-Konfigurasi `.golangci.yml` versi `"2"` (diadaptasi dari [maratori/golangci-lint-config](https://github.com/maratori/golangci-lint-config)). Ringkasan konfigurasi yang dipakai `gokit-starter`:
+Konfigurasi `.golangci.yml` versi `"2"` (diadaptasi dari [maratori/golangci-lint-config](https://github.com/maratori/golangci-lint-config)). Ringkasan konfigurasi yang dipakai starter Go:
 
 ```yaml
 version: "2"
@@ -177,7 +177,7 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/masmuss/gokit-starter
+        - example.com/app
     golines:
       max-len: 120
 
@@ -232,7 +232,7 @@ Linter utama:
 
 Formatter: `goimports` (grouping import lokal) dan `golines` (baris maks 120).
 
-Di `hmdc-be`, pre-commit hanya menjalankan `golangci-lint run --new-from-rev=origin/main --concurrency=2`; lint penuh ada di CI. Detail lint di [[stacks/golang/lint-format|Linting Go]].
+Di layanan Go, pre-commit hanya menjalankan `golangci-lint run --new-from-rev=origin/main --concurrency=2`; lint penuh ada di CI. Detail lint di [[stacks/golang/lint-format|Linting Go]].
 
 ## 3. Air (Hot Reload)
 
@@ -260,7 +260,7 @@ Jalankan: `task server` atau `air -c air.toml`.
 
 Dua pola yang dipakai:
 
-**`gokit-starter`** — pre-commit format/lint/tidy, pre-push test/build/vet:
+**Starter Go** — pre-commit format/lint/tidy, pre-push test/build/vet:
 
 ```yaml
 pre-commit:
@@ -290,7 +290,7 @@ pre-push:
       run: go vet ./...
 ```
 
-**`hmdc-be`** — pre-commit hanya perubahan, pre-push berurutan karena mock ditulis sebelum build:
+**Layanan Go** — pre-commit hanya perubahan, pre-push berurutan karena mock ditulis sebelum build:
 
 ```yaml
 pre-commit:
@@ -343,10 +343,10 @@ dir: test/mocks
 filename: "{{.InterfaceName}}_mock.go"
 mockname: "{{.InterfaceName}}Mock"
 packages:
-  github.com/masmuss/gokit-starter/internal/modules/auth/app:
+  example.com/app/internal/modules/auth/app:
     interfaces:
       Repository:
-  github.com/masmuss/gokit-starter/internal/outbound/authtoken:
+  example.com/app/internal/outbound/authtoken:
     interfaces:
       PasswordHasher:
       TokenIssuer:
@@ -365,7 +365,7 @@ token, err := svc.Login(ctx, req)
 require.NoError(t, err)
 ```
 
-Setelah mengubah interface, regenerate mock dan commit hasilnya. `hmdc-be` menjalankan `task mocks:check` di pre-push.
+Setelah mengubah interface, regenerate mock dan commit hasilnya. layanan Go menjalankan `task mocks:check` di pre-push.
 
 ## 6. Docker Compose
 
@@ -417,10 +417,10 @@ docker compose down -v   # stop + hapus volume (reset data)
 
 ## 7. Environment Variables
 
-`.env.example` `gokit-starter` (ringkas):
+`.env.example` starter Go (ringkas):
 
 ```text
-APP_NAME=gokit-starter
+APP_NAME=my-service
 APP_ENV=local
 APP_DEBUG=true
 APP_URL=http://localhost
@@ -432,8 +432,8 @@ LOG_LEVEL=debug
 
 DB_HOST=127.0.0.1
 DB_PORT=5432
-DB_DATABASE=gokit_starter
-DB_USERNAME=gokit_starter
+DB_DATABASE=app
+DB_USERNAME=app
 DB_PASSWORD=secret
 
 CACHE_STORE=redis
@@ -441,11 +441,11 @@ REDIS_HOST=127.0.0.1
 REDIS_PORT=6379
 
 AUTH_JWT_SECRET=change-me
-AUTH_JWT_ISSUER=gokit-starter
+AUTH_JWT_ISSUER=my-service
 AUTH_JWT_TTL=60
 ```
 
-`hmdc-be` menambah variabel untuk CORS (`CORS_ALLOW`), MinIO, dan environment Docker (`devserver`, `staging`, `prod`). Copy file lalu sesuaikan:
+Layanan Go menambah variabel untuk CORS (`CORS_ALLOW`), MinIO, dan environment Docker (`devserver`, `staging`, `prod`). Copy file lalu sesuaikan:
 
 ```bash
 cp .env.example .env
@@ -537,13 +537,13 @@ import (
     "log/slog"
     "os"
 
-    "github.com/masmuss/gokit-starter/internal/config"
-    "github.com/masmuss/gokit-starter/internal/inbound"
-    authmodule "github.com/masmuss/gokit-starter/internal/modules/auth"
-    "github.com/masmuss/gokit-starter/internal/outbound/authtoken"
-    "github.com/masmuss/gokit-starter/internal/outbound/database"
-    "github.com/masmuss/gokit-starter/internal/pkg/logger"
-    "github.com/masmuss/gokit-starter/internal/pkg/validate"
+    "example.com/app/internal/config"
+    "example.com/app/internal/inbound"
+    authmodule "example.com/app/internal/modules/auth"
+    "example.com/app/internal/outbound/authtoken"
+    "example.com/app/internal/outbound/database"
+    "example.com/app/internal/pkg/logger"
+    "example.com/app/internal/pkg/validate"
 )
 
 var version = "dev" // injected via -ldflags
@@ -588,8 +588,8 @@ Build versi: `task build:server` menghasilkan `bin/app` dengan `-X main.version=
 ## Quick Start (Proyek Baru)
 
 ```bash
-# 1. Clone starter
-git clone git@github.com:masmuss/gokit-starter.git my-project
+# 1. Clone starter Go pilihan Anda
+git clone <url-starter-go> my-project
 cd my-project
 
 # 2. Setup environment
@@ -648,4 +648,4 @@ task server
 
 </FileTree>
 
-_Referensi: [masmuss/gokit-starter](https://github.com/masmuss/gokit-starter)._ Lihat [[stacks/golang/overview|Go Development Standards]] untuk aturan arsitektur.
+_Contoh nyata: [masmuss/gokit-starter](https://github.com/masmuss/gokit-starter)._ Lihat [[stacks/golang/overview|Go Development Standards]] untuk aturan arsitektur.

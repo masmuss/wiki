@@ -1,8 +1,8 @@
 ---
 title: "oxlint & ESLint untuk Svelte"
-description: "Pola patok dan svelte-boilerplate: oxlint untuk TypeScript, ESLint flat config untuk file Svelte, dan bun fmt sebagai formatter."
+description: "Linting dan formatting Svelte: oxlint untuk TypeScript, ESLint flat config untuk file .svelte, bun fmt sebagai formatter, dan integrasi hook."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["lint", "format", "oxlint", "eslint"]
 isPinned: false
 growthStage: "evergreen"
@@ -18,7 +18,7 @@ redirectFrom: ["getting-started/linting-formatting/oxlint-eslint"]
 - [typescript-eslint](https://typescript-eslint.io/)
 - [eslint-plugin-svelte](https://sveltejs.github.io/eslint-plugin-svelte/)
 
-`patok` dan `svelte-boilerplate` memisahkan tanggung jawab: **oxlint** untuk file `.ts`/`.js`, **ESLint** untuk file `.svelte`, dan **`bun fmt`** sebagai formatter.
+Aplikasi lokal-first dan boilerplate SaaS memisahkan tanggung jawab: **oxlint** untuk file `.ts`/`.js`, **ESLint** untuk file `.svelte`, dan **`bun fmt`** sebagai formatter.
 
 ## Script `package.json`
 
@@ -34,7 +34,7 @@ redirectFrom: ["getting-started/linting-formatting/oxlint-eslint"]
 }
 ```
 
-Di `patok` dan `svelte-boilerplate`, pre-commit menjalankan `bun fmt --staged --no-script`, `oxlint {staged_files}`, dan `eslint {staged_files}` untuk `.svelte` (lihat [[getting-started/git-hooks/lefthook|Lefthook]]).
+Di aplikasi lokal-first dan boilerplate SaaS, pre-commit menjalankan `bun fmt --staged --no-script`, `oxlint {staged_files}`, dan `eslint {staged_files}` untuk `.svelte` (lihat [[getting-started/git-hooks/lefthook|Lefthook]]).
 
 ## ESLint Flat Config
 

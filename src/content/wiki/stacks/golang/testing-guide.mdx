@@ -2,7 +2,7 @@
 title: "Testing Go"
 description: "Panduan testing Go: unit test biasa, table-driven test, subtest paralel, mockery, integration tag, race detector, dan coverage gate."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["testing", "go", "golang", "mockery"]
 isPinned: false
 growthStage: "evergreen"
@@ -39,7 +39,7 @@ func TestCreateUser(t *testing.T) {
 
 ## Table-Driven Test
 
-Pola yang dominan di `gokit-starter` (`internal/config/config_test.go`, `internal/pkg/validate/validation_test.go`): satu `for` menjalankan daftar case, setiap case punya `name` agar subtest mudah difilter.
+Pola yang dominan di starter Go (`internal/config/config_test.go`, `internal/pkg/validate/validation_test.go`): satu `for` menjalankan daftar case, setiap case punya `name` agar subtest mudah difilter.
 
 ```go
 func TestLoadConfig_Validation(t *testing.T) {
@@ -84,7 +84,7 @@ Aturan table test:
 - **Jangan berbagi state mutable antar case.** Buat ulang map/slice atau fixture di dalam `t.Run`.
 - **`t.Parallel()`** boleh dipakai di subtest bila setiap case tidak menulis package-level variable. Jangan mencampur `t.Setenv` dengan `t.Parallel()`.
 - **Helper `t.Helper()`** pada fungsi assert/setup agar line number kegagalan menunjuk test pemanggil.
-- Untuk test HTTP handler, pakai `httptest.NewRequest` dan `httptest.NewRecorder` seperti contoh validasi di `gokit-starter`.
+- Untuk test HTTP handler, pakai `httptest.NewRequest` dan `httptest.NewRecorder` seperti contoh validasi di starter Go.
 
 ## Subtest dan Parallel
 
@@ -140,7 +140,7 @@ task test:ci         # race + integration + coverage gate 40%
 task test:safe       # integration dengan GOMAXPROCS=2 nice -n 10
 ```
 
-- `task test:ci` di `hmdc-be` memfilter `test/mocks` dari `coverage.out` lalu gagal bila total di bawah 40%.
+- `task test:ci` di layanan Go memfilter `test/mocks` dari `coverage.out` lalu gagal bila total di bawah 40%.
 - Di laptop 8 GB, batasi paralelisme (`-p 2`, `GOFLAGS=-p=2`, `GOMEMLIMIT=5GiB`) agar linker dan race detector tidak memicu swap.
 
 ## Race dan Debugging

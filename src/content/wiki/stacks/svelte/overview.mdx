@@ -1,8 +1,8 @@
 ---
 title: "Svelte Development Standards"
-description: "Standar SvelteKit 3 dan Svelte 5 yang dipakai patok dan svelte-boilerplate: runes, komponen, data loading, form, auth, offline-first, dan deployment."
+description: "Standar SvelteKit 3 dan Svelte 5: runes, komponen, data loading, form, auth, offline-first, dan deployment untuk aplikasi lokal-first maupun SaaS."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["svelte", "sveltekit", "frontend"]
 isPinned: false
 growthStage: "evergreen"
@@ -30,8 +30,8 @@ Stack Svelte di proyek aktif berjalan di **SvelteKit 3** dan **Svelte 5** dengan
 
 | Varian                   | Proyek               | Ciri utama                                                                                                      |
 | ------------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------- |
-| **Aplikasi lokal-first** | `patok`              | Adapter Cloudflare, data di IndexedDB (`idb`), backup/restore JSON, filter tabel di URL, tanpa backend database |
-| **SaaS boilerplate**     | `svelte-boilerplate` | Adapter Bun, Better Auth + organization, Drizzle + PostgreSQL (Bun SQL), Redis rate limit, email worker         |
+| **Aplikasi lokal-first** | aplikasi lokal-first | Adapter Cloudflare, data di IndexedDB (`idb`), backup/restore JSON, filter tabel di URL, tanpa backend database |
+| **SaaS boilerplate**     | boilerplate SaaS     | Adapter Bun, Better Auth + organization, Drizzle + PostgreSQL (Bun SQL), Redis rate limit, email worker         |
 
 Keduanya memakai Bun, Tailwind v4, shadcn-svelte + Bits UI, Phosphor icons, formsnap + superforms + Zod, Vitest browser mode, Playwright, oxlint + ESLint, `bun fmt`, dan Lefthook.
 
@@ -86,9 +86,9 @@ export default defineConfig({
 });
 ```
 
-- `patok` memakai `@sveltejs/adapter-cloudflare` (Cloudflare Pages/Workers).
-- `svelte-boilerplate` memakai `@sveltejs/adapter-bun` (standalone Bun server di `build/`).
-- Environment diakses lewat modul `$app/env/private` / `$app/env/public` (`svelte-boilerplate`), bukan `$env/static/*` versi lama.
+- Aplikasi lokal-first memakai `@sveltejs/adapter-cloudflare` (Cloudflare Pages/Workers).
+- Boilerplate SaaS memakai `@sveltejs/adapter-bun` (standalone Bun server di `build/`).
+- Environment diakses lewat modul `$app/env/private` / `$app/env/public` (boilerplate SaaS), bukan `$env/static/*` versi lama.
 
 ## Runes dan Reaktivitas
 
@@ -118,18 +118,18 @@ Gunakan runes Svelte 5 secara konsisten:
 
 ## State dan Data Loading
 
-- **Local-first (`patok`)**: data persisten di IndexedDB (`idb`); repository adalah satu-satunya layer yang menyentuh IndexedDB. Viewmodel menerima repository lewat argumen agar bisa diuji dengan implementasi palsu. Backup/restore berupa JSON dengan validasi skema.
-- **SaaS (`svelte-boilerplate`)**: data di PostgreSQL lewat Drizzle; runtime memakai driver Bun SQL, sedangkan `postgres` hanya untuk Drizzle Kit saat migrasi. Cache/rate limit memakai Redis (Bun Redis).
+- **Local-first (aplikasi lokal-first)**: data persisten di IndexedDB (`idb`); repository adalah satu-satunya layer yang menyentuh IndexedDB. Viewmodel menerima repository lewat argumen agar bisa diuji dengan implementasi palsu. Backup/restore berupa JSON dengan validasi skema.
+- **SaaS (boilerplate SaaS)**: data di PostgreSQL lewat Drizzle; runtime memakai driver Bun SQL, sedangkan `postgres` hanya untuk Drizzle Kit saat migrasi. Cache/rate limit memakai Redis (Bun Redis).
 - **Load data**: gunakan `+page.ts` / `+page.server.ts` / `+layout.server.ts` dengan `load` yang mengembalikan data minimal; jangan menaruh akses database langsung di komponen.
 - **Filter dan tab di URL**: state yang layak di-bookmark (filter status, pencarian, tab) disimpan di query string dan dibaca lewat `url.searchParams`, bukan state global.
 - **Form**: `formsnap` + `sveltekit-superforms` + skema Zod untuk form server/client; pesan error per field.
 
 ## Komponen dan Styling
 
-- **shadcn-svelte** (`style: rhea` di `patok`, `vega` di boilerplate) + **Bits UI** untuk primitif; ikon dari **phosphor-svelte** (impor sufiks seperti `@phosphor-icons/svelte`/`phosphor-svelte/lib/...` sesuai repo).
+- **shadcn-svelte** (`style: rhea` di aplikasi lokal-first, `vega` di boilerplate) + **Bits UI** untuk primitif; ikon dari **phosphor-svelte** (impor sufiks seperti `@phosphor-icons/svelte`/`phosphor-svelte/lib/...` sesuai repo).
 - **Tailwind CSS v4** lewat plugin `@tailwindcss/vite`; token tema di `src/routes/layout.css` (variabel CSS) dan `components.json`.
 - **Dark mode** dengan `mode-watcher`; notifikasi dengan `svelte-sonner`.
-- Tabel data memakai `@tanstack/svelte-table` (boilerplate) atau komponen tabel kustom (patok); sorting/filter tetap dapat diakses (label `aria-sort`).
+- Tabel data memakai `@tanstack/svelte-table` (boilerplate) atau komponen tabel kustom (aplikasi lokal-first); sorting/filter tetap dapat diakses (label `aria-sort`).
 - `DESIGN.md` di root proyek menjadi kontrak tampilan (warna, density, navigasi); jangan menyimpang tanpa memperbarui dokumen.
 
 ## Data Layer dan Auth
@@ -144,12 +144,12 @@ Gunakan runes Svelte 5 secara konsisten:
 
 - **Unit/component**: Vitest browser mode (Chromium headless via `@vitest/browser-playwright`) untuk file `.svelte.test.ts`, dan project server Node untuk file `.ts`. `expect.requireAssertions: true`.
 - **Integration**: `tests/integration/*.spec.ts` di boilerplate (Better Auth, rate limit, database); file paralelisme dimatikan karena berbagi database.
-- **E2E**: Playwright tanpa retry; `patok` menjalankan Chromium, Firefox, WebKit, dan project mobile terpisah. Lihat [[stacks/svelte/testing-guide|Testing Svelte]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
+- **E2E**: Playwright tanpa retry; aplikasi lokal-first menjalankan Chromium, Firefox, WebKit, dan project mobile terpisah. Lihat [[stacks/svelte/testing-guide|Testing Svelte]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
 
 ## Deployment
 
-- **Cloudflare** (`patok`): `@sveltejs/adapter-cloudflare`; header keamanan bisa diatur di `hooks.server.ts` dan `_headers`; deploy via Wrangler/Cloudflare Pages.
-- **Bun server** (`svelte-boilerplate`): `@sveltejs/adapter-bun` menghasilkan `build/`; Dockerfile menjalankan Bun sebagai user non-root, healthcheck `/health`, dan menjalankan email worker sebagai proses terpisah.
+- **Cloudflare** (aplikasi lokal-first): `@sveltejs/adapter-cloudflare`; header keamanan bisa diatur di `hooks.server.ts` dan `_headers`; deploy via Wrangler/Cloudflare Pages.
+- **Bun server** (boilerplate SaaS): `@sveltejs/adapter-bun` menghasilkan `build/`; Dockerfile menjalankan Bun sebagai user non-root, healthcheck `/health`, dan menjalankan email worker sebagai proses terpisah.
 - Build dan typecheck di CI: `bun --bun vite build`, `svelte-check --tsgo`, Vitest, Playwright; detail di [[stacks/svelte/ci-cd-pipeline|CI/CD SvelteKit]].
 
 ## Local Environment Setup

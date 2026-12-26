@@ -2,7 +2,7 @@
 title: "Database Design"
 description: "Panduan database per stack: PostgreSQL dengan GORM+pgx dan goose, Drizzle + Bun SQL, MySQL 8.4, migrasi, index hot read path, dan SQLite untuk test."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["architecture", "database", "postgresql", "migration"]
 isPinned: false
 growthStage: "evergreen"
@@ -23,14 +23,15 @@ growthStage: "evergreen"
 
 ## Database dan Tooling per Stack
 
-| Stack / Proyek                   | Database         | Akses data / ORM                   | Migrasi                                                  |
-| -------------------------------- | ---------------- | ---------------------------------- | -------------------------------------------------------- |
-| `hmdc-be` (Go)                   | PostgreSQL       | GORM + driver `pgx/v5`             | `AutoMigrate` + upgrade idempoten (transisi)             |
-| `gokit-starter` (Go)             | PostgreSQL       | GORM + `pgx/v5`                    | **goose** SQL di `internal/outbound/database/migrations` |
-| `svelte-boilerplate` (SvelteKit) | PostgreSQL 16    | Drizzle + **Bun SQL** saat runtime | Drizzle Kit (`drizzle/` SQL + meta)                      |
-| `ecommerce` (Bun + Elysia)       | MySQL 8.4        | Drizzle + `mysql2`                 | Drizzle Kit (`drizzle/` SQL + meta)                      |
-| `hmdc-fe` / `patok`              | —                | Frontend lokal-first (IndexedDB)   | —                                                        |
-| Laravel (referensi)              | MySQL/PostgreSQL | Eloquent                           | Eloquent migrations                                      |
+| Stack / Proyek                      | Database            | Akses data / ORM                   | Migrasi                                      |
+| ----------------------------------- | ------------------- | ---------------------------------- | -------------------------------------------- |
+| layanan Go                          | PostgreSQL          | GORM + driver `pgx/v5`             | `AutoMigrate` + upgrade idempoten (transisi) |
+| starter Go                          | PostgreSQL          | GORM + `pgx/v5`                    | **goose** SQL di `db/migrations`             |
+| boilerplate SaaS (SvelteKit)        | PostgreSQL 16       | Drizzle + **Bun SQL** saat runtime | Drizzle Kit (`drizzle/` SQL + meta)          |
+| referensi e-commerce (Bun + Elysia) | MySQL 8.4           | Drizzle + `mysql2`                 | Drizzle Kit (`drizzle/` SQL + meta)          |
+| aplikasi React                      | — (data lewat API)  | Snapshot OpenAPI + tipe klien      | —                                            |
+| aplikasi lokal-first                | IndexedDB (browser) | `idb` + repository                 | Migrasi versi IndexedDB                      |
+| Laravel (referensi)                 | MySQL/PostgreSQL    | Eloquent                           | Eloquent migrations                          |
 
 Prinsip: pilih satu jalur akses data per repo, jangan mencampur ORM dan raw query pada entitas yang sama tanpa alasan.
 
@@ -38,11 +39,11 @@ Prinsip: pilih satu jalur akses data per repo, jangan mencampur ORM dan raw quer
 
 ### goose vs AutoMigrate (Go)
 
-**Standar untuk proyek baru: goose.** `gokit-starter` sudah bermigrasi penuh ke goose dan meninggalkan AutoMigrate:
+**Standar untuk proyek baru: goose.** starter Go sudah bermigrasi penuh ke goose dan meninggalkan AutoMigrate:
 
 ```bash
 go run github.com/pressly/goose/v3/cmd/goose@latest \
-  -dir internal/outbound/database/migrations \
+  -dir db/migrations \
   postgres "host=... port=5432 user=... password=... dbname=... sslmode=disable" up
 ```
 
@@ -59,14 +60,14 @@ CREATE TABLE users (
 DROP TABLE users;
 ```
 
-File migrasi berada di `internal/outbound/database/migrations/`, dibuat dengan `task make:migration` (atau `goose create`), dijalankan/di-rollback dengan `task migrate` dan `task migrate:rollback`.
+File migrasi berada di `db/migrations/`, dibuat dengan `task make:migration` (atau `goose create`), dijalankan/di-rollback dengan `task migrate` dan `task migrate:rollback`.
 
-**AutoMigrate masih berjalan di `hmdc-be`** untuk kompatibilitas, tetapi punya batasan yang harus diketahui:
+**AutoMigrate masih berjalan di layanan Go** untuk kompatibilitas, tetapi punya batasan yang harus diketahui:
 
 - AutoMigrate **tidak** menghapus kolom, me-rename data dengan aman, atau mengubah constraint/CHECK yang sudah ada; perubahan seperti itu membutuhkan langkah upgrade manual sebelum/sesudah AutoMigrate (`postgresUpgrades` idempoten dan pre-migration normalization di `internal/outbound/database/database.go`).
 - Index yang tidak bisa dikelola AutoMigrate dibuat eksplisit di `createIndexes` (partial index, partial unique index, composite index).
 - Test `all_models_test.go` memastikan semua model terdaftar; test migrasi (mis. BOSP) menjalankan AutoMigrate pada SQLite.
-- Jangan mengandalkan AutoMigrate untuk produksi; perubahan skema baru di proyek Go sebaiknya memakai goose. Untuk `hmdc-be`, tambahkan langkah upgrade eksplisit dan test migrasi.
+- Jangan mengandalkan AutoMigrate untuk produksi; perubahan skema baru di proyek Go sebaiknya memakai goose. Untuk layanan Go, tambahkan langkah upgrade eksplisit dan test migrasi.
 
 ### Drizzle (SvelteKit dan Elysia)
 
@@ -76,8 +77,8 @@ bun run db:migrate    # apply migration
 bun run db:check      # cek konsistensi schema/migration
 ```
 
-- **SvelteKit (`svelte-boilerplate`)**: runtime, seed, email worker, dan test memakai **Bun SQL** (`drizzle-orm/bun-sql`); package `postgres` hanya dev dependency untuk Drizzle Kit. Test `tests/integration/db-driver.bun.spec.ts` memastikan driver runtime benar.
-- **Elysia (`ecommerce`)**: Drizzle + `mysql2` untuk MySQL 8.4; port dev 3307 di Compose; migrasi lewat `bun run db:migrate` / `docker:migrate`, seed lewat `db:seed`.
+- **SvelteKit (boilerplate SaaS)**: runtime, seed, email worker, dan test memakai **Bun SQL** (`drizzle-orm/bun-sql`); package `postgres` hanya dev dependency untuk Drizzle Kit. Test `tests/integration/db-driver.bun.spec.ts` memastikan driver runtime benar.
+- **Elysia (referensi e-commerce)**: Drizzle + `mysql2` untuk MySQL 8.4; port dev 3307 di Compose; migrasi lewat `bun run db:migrate` / `docker:migrate`, seed lewat `db:seed`.
 - `db:push` hanya untuk eksperimen lokal cepat; perubahan yang akan dirilis memakai file migrasi SQL yang di-commit bersama snapshot meta.
 - Unique index parsial (mis. subscription aktif/trialing) bisa gagal saat migrate bila ada duplikat; selesaikan duplikat secara eksplisit sebelum menjalankan migrasi.
 
@@ -118,17 +119,9 @@ CREATE INDEX idx_projects_org_status ON projects (organization_id, status) WHERE
 
 Index hanya untuk query yang benar-benar sering/berat. Ukur dengan `EXPLAIN (ANALYZE, BUFFERS)` sebelum dan sesudah; jangan menambah index berdasarkan intuisi.
 
-Contoh nyata dari `svelte-boilerplate` (`docs/query-profiling.md`, data sintetis 200k notifikasi / 50k project):
+Pola yang diuji dengan `EXPLAIN (ANALYZE, BUFFERS)`: partial index untuk filter user/status, composite index `(organization_id, period)` untuk riwayat usage, `(user_id, organization_id)` untuk membership, dan `(organization_id, role)` untuk role per tenant. Index untuk daftar yang belum dipaginasi tidak memberi manfaat; perbaiki pagination dulu. Data pengukuran lengkap ada di [[projects/engineering-evidence-2026-12|Studi Kasus: Bukti Kinerja & CI (Des 2026)]].`
 
-| Query                          | Sebelum  | Sesudah  |
-| ------------------------------ | -------- | -------- |
-| Riwayat usage satu organisasi  | 5,342 ms | 0,163 ms |
-| Daftar notifikasi satu user    | 31,62 ms | 12,39 ms |
-| Jumlah notifikasi belum dibaca | 7,580 ms | 1,053 ms |
-
-Index yang ditambahkan: partial `(user_id, created_at DESC)` untuk notifikasi user, partial `(created_at DESC)` untuk notifikasi platform, `(organization_id, period)` untuk usage, `(user_id, organization_id)` untuk membership, `(organization_id, role)` untuk `organizationRole`, dan `(provider_id, account_id)` untuk account. Composite index untuk daftar project **tidak** ditambahkan karena `listProjects()` mengembalikan semua project organisasi; index akan relevan setelah ada pagination keyset.
-
-Contoh di `hmdc-be` (`createIndexes` di database.go):
+Contoh di layanan Go (`createIndexes` di database.go):
 
 - composite `(attachable_type, attachable_id)` untuk lampiran polymorphic;
 - partial index `achievements(custom_name) WHERE custom_name <> ''`;
@@ -156,7 +149,7 @@ Aturan:
 
 ## MySQL 8.4 (Elysia)
 
-Jika proyek memakai MySQL (`ecommerce`):
+Jika proyek memakai MySQL (referensi e-commerce):
 
 1. Storage engine **InnoDB**.
 2. Charset `utf8mb4`, collation `utf8mb4_0900_ai_ci` (MySQL 8+) untuk dukungan emoji.

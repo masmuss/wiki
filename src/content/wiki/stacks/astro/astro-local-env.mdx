@@ -1,8 +1,8 @@
 ---
 title: "Astro Local Environment Setup"
-description: "Setup environment Astro 7 untuk wiki/Veka dan pictogrammer: Bun, Biome vs Oxlint/Prettier, hk vs Lefthook, Content Collections, bun test, Playwright, dan CI."
+description: "Setup environment Astro 7: Bun, Biome vs Oxlint/Prettier, hk vs Lefthook, Content Collections, bun test, Playwright, dan CI/CD."
 createdAt: 2026-07-18
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["astro", "devtools", "setup", "frontend"]
 isPinned: false
 growthStage: "budding"
@@ -29,27 +29,27 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 Setup ini diambil dari dua proyek Astro 7 production:
 
-- **wiki/Veka** (`wiki`, `vekawiki`) — situs konten/wiki dengan Bun, **hk**, **Oxlint + Prettier**, Pagefind, wiki link/backlink, Mermaid statis (Pele), KaTeX, RSS/llms.txt, `validate` berbudget, fallow, CodeQL, Playwright + axe + Lighthouse.
-- **pictogrammer** — personal website/blog dengan Bun, **Biome**, **Lefthook**, `bun test`, Playwright dengan sharding berbasis waktu file dan visual regression, Satori OG images, command palette, Worker Cloudflare + `public/_headers`.
+- **Contoh nyata: situs wiki** — situs konten/wiki dengan Bun, **hk**, **Oxlint + Prettier**, Pagefind, wiki link/backlink, Mermaid statis (Pele), KaTeX, RSS/llms.txt, `validate` berbudget, fallow, CodeQL, Playwright + axe + Lighthouse.
+- **referensi blog** — personal website/blog dengan Bun, **Biome**, **Lefthook**, `bun test`, Playwright dengan sharding berbasis waktu file dan visual regression, Satori OG images, command palette, Worker Cloudflare + `public/_headers`.
 
 Keduanya memakai **Bun** (bukan pnpm), **Astro 7**, **Tailwind v4**, dan **TypeScript 7**.
 
 ## Tools yang Dipakai
 
-| Tool                                                                                              | Fungsi                                | Dipakai di   |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------ |
-| **[Bun](https://bun.sh/docs)**                                                                    | Runtime, package manager, test runner | keduanya     |
-| **[Biome](https://biomejs.dev/)**                                                                 | Lint + format                         | pictogrammer |
-| **[Oxlint](https://oxc.rs/docs/guide/usage/linter.html) + [Prettier](https://prettier.io/docs/)** | Lint type-aware + format              | wiki/Veka    |
-| **[hk](https://hk.jdx.dev/)**                                                                     | Git hooks (`hk.pkl`)                  | wiki/Veka    |
-| **[Lefthook](https://lefthook.dev/)**                                                             | Git hooks (`lefthook.yml`)            | pictogrammer |
-| **[Pagefind](https://pagefind.app/docs/)**                                                        | Search index statis                   | keduanya     |
-| **[Playwright](https://playwright.dev/docs/intro)**                                               | E2E + visual + axe                    | keduanya     |
-| **[semantic-release](https://semantic-release.gitbook.io/semantic-release/)**                     | Rilis + changelog                     | keduanya     |
+| Tool                                                                                              | Fungsi                                | Dipakai di     |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------- |
+| **[Bun](https://bun.sh/docs)**                                                                    | Runtime, package manager, test runner | keduanya       |
+| **[Biome](https://biomejs.dev/)**                                                                 | Lint + format                         | referensi blog |
+| **[Oxlint](https://oxc.rs/docs/guide/usage/linter.html) + [Prettier](https://prettier.io/docs/)** | Lint type-aware + format              | referensi wiki |
+| **[hk](https://hk.jdx.dev/)**                                                                     | Git hooks (`hk.pkl`)                  | referensi wiki |
+| **[Lefthook](https://lefthook.dev/)**                                                             | Git hooks (`lefthook.yml`)            | referensi blog |
+| **[Pagefind](https://pagefind.app/docs/)**                                                        | Search index statis                   | keduanya       |
+| **[Playwright](https://playwright.dev/docs/intro)**                                               | E2E + visual + axe                    | keduanya       |
+| **[semantic-release](https://semantic-release.gitbook.io/semantic-release/)**                     | Rilis + changelog                     | keduanya       |
 
 ## 1. Package Manager & Scripts
 
-**Pola A — wiki/Veka** (`package.json`):
+**Pola A — referensi wiki** (`package.json`):
 
 ```json
 {
@@ -77,7 +77,7 @@ Keduanya memakai **Bun** (bukan pnpm), **Astro 7**, **Tailwind v4**, dan **TypeS
 }
 ```
 
-**Pola B — pictogrammer**:
+**Pola B — referensi blog**:
 
 ```json
 {
@@ -101,17 +101,17 @@ Node tetap dipasang karena Astro CLI dan sebagian tooling membutuhkannya; versi 
 
 ## 2. Lint dan Format
 
-- **wiki/Veka**: `bun fmt` (Prettier + `prettier-plugin-astro`, `.prettierrc`) dan Oxlint type-aware (`.oxlintrc.json`). Detail di [[stacks/astro/lint-format|Prettier & Oxlint untuk Astro]].
-- **pictogrammer**: Biome (`biome.json`) untuk lint + format, pre-commit `biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}`. Detail di [[getting-started/linting-formatting/biome|Biome]].
+- **referensi wiki**: `bun fmt` (Prettier + `prettier-plugin-astro`, `.prettierrc`) dan Oxlint type-aware (`.oxlintrc.json`). Detail di [[stacks/astro/lint-format|Prettier & Oxlint untuk Astro]].
+- **referensi blog**: Biome (`biome.json`) untuk lint + format, pre-commit `biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}`. Detail di [[getting-started/linting-formatting/biome|Biome]].
 
 ## 3. Git Hooks
 
-- **wiki/Veka** memakai **hk** (`hk.pkl`): pre-commit menjalankan `bun fmt` + `bun lint` pada file staged; pre-push `bun scripts/validate.mjs`; commit-msg Commitlint. Instalasi lewat `prepare` → `node scripts/install-hooks.mjs` (`hk install --force`, dilewati di CI). Lihat [[getting-started/git-hooks/hk|hk]].
-- **pictogrammer** memakai **Lefthook** (`lefthook.yml`): pre-commit Biome, pre-push lint + format + check + unit test. Lihat [[getting-started/git-hooks/lefthook|Lefthook]].
+- **referensi wiki** memakai **hk** (`hk.pkl`): pre-commit menjalankan `bun fmt` + `bun lint` pada file staged; pre-push `bun scripts/validate.mjs`; commit-msg Commitlint. Instalasi lewat `prepare` → `node scripts/install-hooks.mjs` (`hk install --force`, dilewati di CI). Lihat [[getting-started/git-hooks/hk|hk]].
+- **referensi blog** memakai **Lefthook** (`lefthook.yml`): pre-commit Biome, pre-push lint + format + check + unit test. Lihat [[getting-started/git-hooks/lefthook|Lefthook]].
 
 ## 4. Astro Config
 
-`astro.config.ts` (pictogrammer) memakai Astro 7 dengan font provider, plugin Markdown kustom, dan Content Layer:
+`astro.config.ts` (referensi blog) memakai Astro 7 dengan font provider, plugin Markdown kustom, dan Content Layer:
 
 ```ts
 import { unified } from "@astrojs/markdown-remark";
@@ -194,26 +194,26 @@ Lokasi konten bisa dioverride lewat env `VEKA_CONTENT_DIR` / `VEKA_OUT_DIR` untu
 }
 ```
 
-Typecheck repo wiki memakai checker Bun + Astro content mapper (`bun check --runExternalCode --no-script -p tsconfig.check.json`), bukan hanya `tsc`. Pictogrammer memakai `astro check`.
+Typecheck repo wiki memakai checker Bun + Astro content mapper (`bun check --runExternalCode --no-script -p tsconfig.check.json`), bukan hanya `tsc`. Referensi blog memakai `astro check`.
 
 ## 7. Testing dan Quality Gates
 
-- **Unit**: `bun test`; pictogrammer memakai `--preload ./tests/setup/astro-preload.ts --randomize`; wiki memakai `--isolate=modules --randomize` dan `test:scale` untuk 500–1000 catatan sintetis.
+- **Unit**: `bun test`; referensi blog memakai `--preload ./tests/setup/astro-preload.ts --randomize`; wiki memakai `--isolate=modules --randomize` dan `test:scale` untuk 500–1000 catatan sintetis.
 - **E2E**: Playwright terhadap `dist/` atau dev/preview server.
   - wiki: smoke + axe accessibility light/dark + Lighthouse CI (`bun run test:quality`).
-  - pictogrammer: sharding berdasarkan waktu file (`scripts/shard.ts`), visual regression `toHaveScreenshot` (`maxDiffPixelRatio: 0.05`, `threshold: 0.2`), tanpa retry.
+  - Referensi blog: sharding berdasarkan waktu file (`scripts/shard.ts`), visual regression `toHaveScreenshot` (`maxDiffPixelRatio: 0.05`, `threshold: 0.2`), tanpa retry.
 - Detail di [[stacks/astro/testing-guide|Testing Astro & Bun Test]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
 
 ## 8. CI/CD
 
-- **wiki/Veka**: `pull_request`, push `dev`/`main`, `merge_group`; job lint/format/links, typecheck, test, build dengan budget (`scripts/budgets.mjs`, `bun run validate`); `test:affected` di PR, suite penuh di merge queue; workflow fallow untuk audit kode berubah, CodeQL, cek external link mingguan, rilis semantic-release.
-- **pictogrammer**: job checks (lint/format/typecheck), unit test, E2E shard matrix; budget per job; rilis semantic-release.
+- **referensi wiki**: `pull_request`, push `dev`/`main`, `merge_group`; job lint/format/links, typecheck, test, build dengan budget (`scripts/budgets.mjs`, `bun run validate`); `test:affected` di PR, suite penuh di merge queue; workflow fallow untuk audit kode berubah, CodeQL, cek external link mingguan, rilis semantic-release.
+- **referensi blog**: job checks (lint/format/typecheck), unit test, E2E shard matrix; budget per job; rilis semantic-release.
 - Cache `node_modules` dengan key OS + arsitektur + versi Bun + hash lockfile; pin `bun-version` di workflow.
 - Detail pola umum di [[stacks/astro/ci-cd-pipeline|CI/CD Astro]] dan [[guides/ci-cd/quality-gates|Quality gates]].
 
 ## 9. Struktur Proyek
 
-**Pola A — feature/content-based (pictogrammer)**:
+**Pola A — feature/content-based (referensi blog)**:
 
 <FileTree>
 
@@ -232,7 +232,7 @@ Typecheck repo wiki memakai checker Bun + Astro content mapper (`bun check --run
 
 </FileTree>
 
-**Pola B — wiki/Veka**:
+**Pola B — referensi wiki**:
 
 <FileTree>
 
@@ -270,7 +270,7 @@ bun run build && bun run preview
 
 ## Perbandingan Dua Setup
 
-| Aspek            | wiki/Veka                                   | pictogrammer                                                 |
+| Aspek            | referensi wiki                              | referensi blog                                               |
 | ---------------- | ------------------------------------------- | ------------------------------------------------------------ |
 | Package manager  | Bun                                         | Bun                                                          |
 | Lint/Format      | Oxlint type-aware + Prettier (`bun fmt`)    | Biome                                                        |
@@ -282,4 +282,4 @@ bun run build && bun run preview
 | Search           | Pagefind                                    | Pagefind + command palette                                   |
 | Deploy           | Cloudflare Pages via Wrangler               | Cloudflare Workers + `_headers`                              |
 
-_Referensi: repo `wiki`, `vekawiki`, dan `pictogrammer`._ Lihat [[stacks/astro/overview|Astro Development Standards]] dan [[stacks/astro/structure|Struktur Proyek Astro]].
+_Contoh nyata: situs wiki dan situs blog._ Lihat [[stacks/astro/overview|Astro Development Standards]] dan [[stacks/astro/structure|Struktur Proyek Astro]].

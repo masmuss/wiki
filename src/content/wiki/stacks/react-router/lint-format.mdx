@@ -1,8 +1,8 @@
 ---
 title: "Linting & Formatting React Router"
-description: "Biome 2 di monorepo hmdc-fe: script root untuk format, lint, dan check, aturan a11y, guard script domain, serta hook Lefthook untuk file staged."
+description: "Linting dan formatting React Router: Biome 2 di root monorepo, aturan a11y, guard script domain, dan hook Lefthook untuk file staged."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["lint", "format", "biome", "react"]
 isPinned: false
 growthStage: "budding"
@@ -18,7 +18,7 @@ growthStage: "budding"
 
 ## Konfigurasi
 
-`hmdc-fe` memakai **Biome 2.5** di root monorepo untuk lint, format, dan organize import. Konfigurasi ada di `biome.json`; aturan aksesibilitas dan style disesuaikan untuk React/JSX. Cara umum konfigurasi Biome ada di [[getting-started/linting-formatting/biome|Biome]] (tool reference).
+Aplikasi React memakai **Biome 2.5** di root monorepo untuk lint, format, dan organize import. Konfigurasi ada di `biome.json`; aturan aksesibilitas dan style disesuaikan untuk React/JSX. Cara umum konfigurasi Biome ada di [[getting-started/linting-formatting/biome|Biome]] (tool reference).
 
 Script root:
 
@@ -37,7 +37,7 @@ Script root:
 
 ## Guard Script Domain
 
-Di luar Biome, `hmdc-fe` punya pemeriksaan yang tidak bisa diwakili aturan generic:
+Di luar Biome, aplikasi React punya pemeriksaan yang tidak bisa diwakili aturan generic:
 
 ```bash
 bun run check:errors     # node scripts/check-error-usage.mjs

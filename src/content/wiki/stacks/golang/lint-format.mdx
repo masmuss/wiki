@@ -2,7 +2,7 @@
 title: "Linting Go dengan golangci-lint"
 description: "Setup golangci-lint v2, gofmt, goimports, staticcheck, dan govulncheck untuk proyek Go: config, perintah pre-commit, dan aturan CI."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["lint", "format", "go", "golangci-lint"]
 isPinned: false
 growthStage: "evergreen"
@@ -17,7 +17,7 @@ redirectFrom: ["getting-started/linting-formatting/golang"]
 - [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck)
 - [gofmt](https://pkg.go.dev/cmd/gofmt)
 
-Proyek Go (`hmdc-be`, `gokit-starter`) memakai `gofmt`/`goimports` untuk format dan **golangci-lint v2** untuk lint.
+Proyek Go (layanan Go, starter Go) memakai `gofmt`/`goimports` untuk format dan **golangci-lint v2** untuk lint.
 
 ## Format
 
@@ -26,7 +26,7 @@ gofmt -w .
 goimports -w .
 ```
 
-Hook `pre-commit` di `hmdc-be` hanya memformat file staged:
+Hook `pre-commit` di layanan Go hanya memformat file staged:
 
 ```yaml
 fmt:
@@ -37,7 +37,7 @@ fmt:
 
 ## Konfigurasi `.golangci.yml`
 
-Pola dari `hmdc-be`:
+Pola dari layanan Go:
 
 ```yaml
 version: "2"
@@ -52,7 +52,7 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/Kuanta-Indonesia/hmdc-be
+        - example.com/app
 ```
 
 `govet` diaktifkan dengan `enable-all`, `staticcheck` ikut aktif, dan lint berjalan penuh di CI ([[stacks/golang/ci-cd-pipeline|CI Go]]).

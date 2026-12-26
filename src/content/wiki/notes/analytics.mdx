@@ -1,8 +1,8 @@
 ---
 title: "Analytics & Monitoring"
-description: "Observability nyata di proyek: slog JSON dan request_id di hmdc-be, Loki/Alloy/Grafana, metrik Prometheus, health checks, Pino di Elysia, dan alert."
+description: "Observability: slog JSON dan request_id, Loki/Alloy/Grafana, metrik Prometheus, health checks, Pino di Elysia, dan alert."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["analytics", "monitoring", "observability"]
 isPinned: false
 growthStage: "budding"
@@ -21,21 +21,21 @@ growthStage: "budding"
 
 ## Prinsip
 
-- **Observability tanpa kode per handler** (`hmdc-be`): logging request, validation, query, metrics, dan audit dipasang di layer middleware/infrastruktur; endpoint baru otomatis dapat logging dan metrics.
+- **Observability tanpa kode per handler** (layanan Go): logging request, validation, query, metrics, dan audit dipasang di layer middleware/infrastruktur; endpoint baru otomatis dapat logging dan metrics.
 - **Satu request, satu baris log**; error dan event bisnis ditambahkan hanya bila relevan.
 - **`request_id`** mengikat seluruh log satu request; klien dan support bisa menyebut ID ini.
 - **Jangan log body request, secret, atau PII** (NIK, password, token, OTP). Identitas dibatasi `user_id`, `org_id`, `email` (untuk korelasi akun) dan pelaporan error memakai kode.
 - Metric **jangan** memakai path mentah ber-kardinalitas tinggi; gunakan pola route chi (`/employees/{id}`).
 
-## Logging di `hmdc-be` (Go + slog)
+## Logging di layanan Go (Go + slog)
 
-| Layer      | Lokasi                                  | Isi                                                                                                              | Level                 |
-| ---------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------- |
-| Transport  | `inbound/middleware.RequestLogger`      | `request_id`, `method`, `route`, `status`, `bytes`, `duration`, `ip`, `user_agent`, `user_id`, `org_id`, `email` | INFO; ERROR untuk 5xx |
-| Validation | `internal/pkg/validate`                 | bind/decode gagal, field yang gagal                                                                              | WARN                  |
-| Data       | `internal/outbound/database.GormLogger` | error SQL, **slow query (>200 ms)**, statement lain                                                              | ERROR / WARN / DEBUG  |
-| Business   | service (`log.InfoContext`, dll.)       | event domain penting                                                                                             | bebas                 |
-| Security   | `internal/pkg/audit`                    | auth failure, aksi sensitif                                                                                      | INFO / WARN           |
+| Layer      | Lokasi                             | Isi                                                                                                              | Level                 |
+| ---------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------- |
+| Transport  | `inbound/middleware.RequestLogger` | `request_id`, `method`, `route`, `status`, `bytes`, `duration`, `ip`, `user_agent`, `user_id`, `org_id`, `email` | INFO; ERROR untuk 5xx |
+| Validation | paket validate aplikasi            | bind/decode gagal, field yang gagal                                                                              | WARN                  |
+| Data       | logger database aplikasi           | error SQL, **slow query (>200 ms)**, statement lain                                                              | ERROR / WARN / DEBUG  |
+| Business   | service (`log.InfoContext`, dll.)  | event domain penting                                                                                             | bebas                 |
+| Security   | paket audit aplikasi               | auth failure, aksi sensitif                                                                                      | INFO / WARN           |
 
 - `logger.ContextHandler` menyalin `request_id` dari context ke setiap log downstream.
 - Format ditentukan `APP_DEBUG`: `true` = text handler level debug (lokal), `false` = JSON handler level info (production). Variabel `LOG_LEVEL` dicadangkan; jangan menambah handler manual di handler.
@@ -62,17 +62,17 @@ Contoh log:
 Query di Loki (Grafana):
 
 ```logql
-{container="hmdc-be"} | json | request_id="abc-123"
-{container="hmdc-be"} | json | stage="validate"
-{container="hmdc-be"} | json | level="ERROR" | msg="http_request"
-{container="hmdc-be"} | json | msg="slow query"
+{container="api"} | json | request_id="abc-123"
+{container="api"} | json | stage="validate"
+{container="api"} | json | level="ERROR" | msg="http_request"
+{container="api"} | json | msg="slow query"
 ```
 
 Stack pengumpul log: **Alloy** mengirim ke **Loki**, **Grafana** sebagai UI; log container ditulis JSON ke stdout (Docker `json-file` dengan rotasi atau driver log).
 
-## Metrics Prometheus (`hmdc-be`)
+## Metrics Prometheus (layanan Go)
 
-`GET /metrics` mengekspos format Prometheus dari `internal/pkg/metrics` (tanpa auth di route; batasi akses di level jaringan/proxy).
+`GET /metrics` mengekspos format Prometheus dari paket metrics aplikasi (tanpa auth di route; batasi akses di level jaringan/proxy).
 
 | Metrik                          | Tipe      | Label                       | Arti                                                                            |
 | ------------------------------- | --------- | --------------------------- | ------------------------------------------------------------------------------- |
@@ -87,21 +87,21 @@ Stack pengumpul log: **Alloy** mengirim ke **Loki**, **Grafana** sebagai UI; log
   - RPS: `sum(rate(http_requests_total[1m]))`
   - Error ratio 5xx: `sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))`
   - p95 latency: `histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket[5m])))`
-- Alert: 5xx ratio > 1% (5m), p95 latency > 500ms, DB error rate, disk > 85%, memory > 90%, `MinioDown`, `MinioDiskOffline`, `MinioUsageHigh`, freshness backup (`backup_last_success_unixtime` dari script backup hmdc-be).
+- Alert: 5xx ratio > 1% (5m), p95 latency > 500ms, DB error rate, disk > 85%, memory > 90%, `MinioDown`, `MinioDiskOffline`, `MinioUsageHigh`, freshness backup (`backup_last_success_unixtime` dari script backup layanan Go).
 
 ## Health Checks
 
-| Endpoint                | Fungsi                                                        |
-| ----------------------- | ------------------------------------------------------------- |
-| `/healthz`              | Liveness ringan (proses hidup)                                |
-| `/healthz/live`         | Alternatif liveness                                           |
-| `/readyz`               | Readiness: dependensi siap (DB/Redis)                         |
-| `/health`               | Dipakai image Bun/SvelteKit (`svelte-boilerplate` Dockerfile) |
-| `/healthz` (HTTP smoke) | Elysia/ecommerce health                                       |
+| Endpoint                | Fungsi                                                    |
+| ----------------------- | --------------------------------------------------------- |
+| `/healthz`              | Liveness ringan (proses hidup)                            |
+| `/healthz/live`         | Alternatif liveness                                       |
+| `/readyz`               | Readiness: dependensi siap (DB/Redis)                     |
+| `/health`               | Dipakai image Bun/SvelteKit (boilerplate SaaS Dockerfile) |
+| `/healthz` (HTTP smoke) | Elysia/referensi e-commerce health                        |
 
 Health/readiness tidak boleh melakukan query berat atau menulis log berlebihan; Docker/CI memakainya untuk `HEALTHCHECK` dan `depends_on: service_healthy`.
 
-## Logging di Bun/Elysia (`ecommerce`)
+## Logging di Bun/Elysia (referensi e-commerce)
 
 - **Pino** JSON di production, `pino-pretty` hanya saat non-production.
 - **Redact** path sensitif: `req.headers.cookie`, `req.headers.authorization`, `headers.cookie`, `headers.authorization`, `password`, `*.password` → `[REDACTED]`.
@@ -119,7 +119,7 @@ Repo frontend saat ini **tidak memasang** Google Analytics, Sentry, atau pixel p
 
 ## Menambah Endpoint Baru
 
-Di `hmdc-be` (lihat `docs/observability.md`):
+Di layanan Go (lihat `docs/observability.md`):
 
 1. Daftarkan route lewat `RouteRegistrar` modul; middleware logging/metrics/request ID sudah terpasang global.
 2. Definisikan operasi OpenAPI (swaggest) agar endpoint muncul di `/docs`.

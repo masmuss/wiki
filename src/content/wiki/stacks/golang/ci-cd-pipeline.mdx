@@ -2,7 +2,7 @@
 title: "CI untuk Go"
 description: "Workflow Go: golangci-lint v2, test race dan integration, coverage gate, govulncheck terjadwal, paths filter, dan cache modul."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["ci-cd", "go", "golang", "github-actions"]
 isPinned: false
 growthStage: "evergreen"
@@ -18,7 +18,7 @@ redirectFrom: ["guides/ci-cd/golang"]
 - [Go Testing](https://pkg.go.dev/testing)
 - [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck)
 
-Pola dari `gokit-starter` dan `hmdc-be` untuk proyek Go.
+Pola dari starter Go dan layanan Go untuk proyek Go.
 
 ## Workflow Dasar
 
@@ -74,9 +74,9 @@ jobs:
 ## Detail Penting
 
 - **Versi Go dari `go.mod`**: `go-version-file: go.mod` menghindari drift antara lokal dan CI.
-- **Paths filter** di `gokit-starter` membatasi trigger ke file Go, `go.mod`, `go.sum`, `Taskfile.yml`, `lefthook.yml`, dan YAML, sehingga perubahan dokumentasi tidak menjalankan job berat.
+- **Paths filter** di starter Go membatasi trigger ke file Go, `go.mod`, `go.sum`, `Taskfile.yml`, `lefthook.yml`, dan YAML, sehingga perubahan dokumentasi tidak menjalankan job berat.
 - **Race + integration**: `go test -race -tags=integration -coverprofile=coverage.out ./...` dijalankan di CI; test cepat tanpa race/integration dipakai di `pre-push` (`task test:push`).
-- **Coverage gate** (`hmdc-be`): `task test:ci` memfilter `test/mocks` dari coverage lalu gagal bila total di bawah 40%. Gate ini mencegah penurunan coverage tanpa memaksa angka tinggi yang tidak realistis.
+- **Coverage gate** (layanan Go): `task test:ci` memfilter `test/mocks` dari coverage lalu gagal bila total di bawah 40%. Gate ini mencegah penurunan coverage tanpa memaksa angka tinggi yang tidak realistis.
 - **Test database**: test integrasi memakai PostgreSQL/Redis container atau test double (`miniredis`, SQLite in-memory). Jika memakai `services:` Postgres, pastikan health check cocok dengan nama database yang dipakai test.
 - **`govulncheck` terjadwal**: jalankan `govulncheck ./...` pada jadwal harian atau `workflow_dispatch`, bukan di setiap PR:
 

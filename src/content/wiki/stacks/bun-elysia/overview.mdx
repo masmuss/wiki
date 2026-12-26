@@ -1,8 +1,8 @@
 ---
 title: "Bun & Elysia Development Standards"
-description: "Standar backend Bun + Elysia dari ecommerce: modular monolith, Drizzle + MySQL, Better Auth OTP, event bus, rate limit, React Email, Pino, dan bun test."
+description: "Standar backend Bun + Elysia: modular monolith, Drizzle + MySQL, Better Auth OTP, event bus, rate limit Redis, React Email, Pino, dan bun test."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["bun", "elysia", "typescript", "backend"]
 isPinned: false
 growthStage: "budding"
@@ -29,9 +29,9 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 ## Ringkasan
 
-Stack ini diambil dari proyek `ecommerce` — backend e-commerce **modular monolith** dengan Bun + Elysia. Ini adalah stack backend Bun yang aktif; Hono tetap dipertahankan sebagai referensi di [[stacks/bun-hono/overview|Bun & Hono]].
+Stack ini diambil dari proyek referensi e-commerce — backend e-commerce **modular monolith** dengan Bun + Elysia. Ini adalah stack backend Bun yang aktif; Hono tetap dipertahankan sebagai referensi di [[stacks/bun-hono/overview|Bun & Hono]].
 
-| Kebutuhan        | Pilihan di `ecommerce`                                                |
+| Kebutuhan        | Pilihan di referensi e-commerce                                       |
 | ---------------- | --------------------------------------------------------------------- |
 | Runtime          | Bun (`bun run --watch src/index.ts`)                                  |
 | Framework HTTP   | Elysia + `@elysia/openapi` untuk dokumentasi Swagger `/docs`          |
@@ -57,7 +57,7 @@ Stack ini diambil dari proyek `ecommerce` — backend e-commerce **modular monol
 
 <FileTree>
 
-- ecommerce/
+- Referensi e-commerce/
   - src/
     - index.ts <span class="text-muted-foreground ml-2 text-xs font-sans"># entry point + agregasi route</span>
     - core/
@@ -165,4 +165,4 @@ bun run dev        # API + Swagger di /docs
 bun run email:dev  # preview React Email di :3001
 ```
 
-_Referensi: proyek `ecommerce`._ Bandingkan dengan [[stacks/bun-hono/overview|Bun & Hono]] dan lihat [[standards/project-structure/overview|Project Structure]].
+_Referensi: proyek referensi e-commerce._ Bandingkan dengan [[stacks/bun-hono/overview|Bun & Hono]] dan lihat [[standards/project-structure/overview|Project Structure]].
