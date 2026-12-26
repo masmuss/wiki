@@ -1,0 +1,54 @@
+---
+title: "Security Standards"
+description: "Prinsip keamanan berlapis untuk proyek web dan Go: peta topik, alur pertahanan, checklist pre-deploy, dan tautan ke panduan per area."
+createdAt: 2026-07-09
+updatedAt: 2026-12-26
+tags: ["security", "standards"]
+isPinned: true
+growthStage: "evergreen"
+aliases: ["security"]
+---
+
+## Official Documentation
+
+- [OWASP Top 10](https://owasp.org/www-project-top-ten/)
+- [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/)
+- [MDN Web Security](https://developer.mozilla.org/en-US/docs/Web/Security)
+- [Go Security Best Practices](https://go.dev/doc/security/best-practices)
+- [Better Auth Documentation](https://www.better-auth.com/docs)
+
+Keamanan diterapkan berlapis: secret dan autentikasi, validasi input, header browser, rate limit, sampai rantai pasok dependensi. Tidak ada satu lapisan yang cukup.
+
+```mermaid
+flowchart TD
+  A["Browser / klien"] --> B["HTTPS + HSTS + CSP"]
+  B --> C["CORS + rate limit"]
+  C --> D["Autentikasi + otorisasi"]
+  D --> E["Validasi input"]
+  E --> F["Query parameterized + escaping"]
+  F --> G["Secret + dependensi + CI"]
+```
+
+## Peta Topik
+
+- [[notes/security/secrets-and-auth|Secret dan Autentikasi]] — manajemen secret, Better Auth, SSO, JWT, cookie.
+- [[notes/security/input-and-injection|Validasi Input dan Injection]] — Zod, validator Go, SQLi, XSS, command dan path injection.
+- [[notes/security/golang-security|Keamanan Go]] — crypto, timing, filesystem, network, gosec, govulncheck.
+- [[notes/security/headers-csp-cors|Headers, CSP, dan CORS]] — HSTS, CSP, X-Frame-Options, Referrer-Policy, CORS.
+- [[notes/security/rate-limiting|Rate Limiting]] — httprate, Better Auth, Redis, endpoint OTP.
+- [[notes/security/supply-chain|Dependensi dan Rantai Pasok]] — audit, CodeQL, pin action, pelaporan kerentanan.
+
+## Checklist Pre-Deploy
+
+- [ ] Tidak ada secret di repo, log, atau test
+- [ ] HTTPS aktif dan HTTP redirect ke HTTPS
+- [ ] HSTS, CSP, X-Content-Type-Options, frame protection, Referrer-Policy terpasang
+- [ ] CORS hanya origin yang dikenal, bukan `*` untuk endpoint ber-kredensial
+- [ ] Rate limit aktif di login, OTP, dan endpoint publik
+- [ ] Input tervalidasi di server (Zod / go-playground/validator)
+- [ ] Query memakai parameter, bukan konkatenasi string
+- [ ] Cookie sesi `HttpOnly`, `Secure`, `SameSite`
+- [ ] Secret produksi berasal dari secret manager, minimal 32 karakter
+- [ ] `govulncheck`, audit dependensi JS/PHP, dan CodeQL bersih atau sudah ditriase
+
+Detail implementasi tiap poin ada di subcatatan di atas; pipeline yang menjalankan pemeriksaan otomatis ada di [[guides/ci-cd/overview|CI/CD]].

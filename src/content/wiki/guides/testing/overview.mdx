@@ -1,0 +1,68 @@
+---
+title: "Testing Standards"
+description: "Peta strategi testing lintas stack: prinsip behaviour-first, pilihan runner, penamaan file, coverage gate, dan tautan ke panduan per stack."
+createdAt: 2026-07-09
+updatedAt: 2026-12-26
+tags: ["testing", "qa", "standards"]
+isPinned: false
+growthStage: "evergreen"
+aliases: ["testing"]
+---
+
+## Official Documentation
+
+- [Go Testing](https://pkg.go.dev/testing)
+- [Vitest](https://vitest.dev/guide/)
+- [Bun Test](https://bun.sh/docs/cli/test)
+- [Playwright](https://playwright.dev/docs/intro)
+- [Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
+
+## Prinsip
+
+1. **Test behavior, bukan implementasi.** Uji hasil yang terlihat pemanggil; logika UI diletakkan di viewmodel atau fungsi murni.
+2. **Tanpa retry.** Semua konfigurasi Playwright memakai `retries: 0` dan `forbidOnly: Boolean(process.env.CI)`. Test flaky adalah bug.
+3. **Coverage gate per repo, bukan angka universal.** `hmdc-be` menetapkan gate 40% total (tanpa mock) di `task test:ci`; `patok` memakai threshold Vitest lines 61 / functions 63 / branches 43 / statements 60.
+4. **Perintah lokal sama dengan CI.** Detail job dan budget ada di [[guides/ci-cd/overview|CI/CD]].
+
+```mermaid
+flowchart TD
+  A["Kode berubah"] --> B{"Jenis test?"}
+  B -- "Logika / use case" --> C["Unit test"]
+  B -- "Handler + DB / modul" --> D["Integration test"]
+  B -- "Alur browser" --> E["E2E Playwright"]
+  C --> F["Pre-push / CI"]
+  D --> F
+  E --> G["CI quality job"]
+```
+
+## Peta Runner per Stack
+
+| Stack                            | Runner                              | Lokasi test                                  | Panduan                         |
+| -------------------------------- | ----------------------------------- | -------------------------------------------- | ------------------------------- | --------------------- |
+| Go (`hmdc-be`, `gokit-starter`)  | `go test` + testify + Mockery       | `*_test.go`, build tag `integration`         | [[guides/testing/golang         | Testing Go]]          |
+| SvelteKit (`patok`, boilerplate) | Vitest browser mode + Playwright    | `*.svelte.{test,spec}.ts`, `*.spec.ts`       | [[guides/testing/svelte-vitest  | Testing Svelte]]      |
+| React Router (`hmdc-fe`)         | Vitest + Testing Library            | `app/**/*.test.ts`, `packages/**/*.test.tsx` | [[guides/testing/react-vitest   | Testing React]]       |
+| Astro (`pictogrammer`, wiki)     | `bun test` (unit), Playwright (E2E) | `tests/unit`, `tests/*.test.mjs`, `e2e/`     | [[guides/testing/astro-bun      | Testing Astro & Bun]] |
+| E2E semua web                    | Playwright                          | `e2e/`, `tests/e2e/`                         | [[guides/testing/e2e-playwright | E2E Playwright]]      |
+
+## Penamaan File
+
+| Jenis           | Pola                                           |
+| --------------- | ---------------------------------------------- |
+| Unit Go         | `*_test.go`                                    |
+| Unit TS         | `*.test.ts` / `*.spec.ts`                      |
+| Komponen Svelte | `*.svelte.test.ts` / `*.svelte.spec.ts`        |
+| Komponen React  | `*.test.tsx`                                   |
+| Integration     | `*_integration_test.go` atau tag `integration` |
+| E2E             | `e2e/*.spec.ts` atau `tests/e2e/*.e2e.ts`      |
+| Unit Bun        | `tests/**/*.test.mjs`                          |
+
+## Hal yang Sering Terlewat
+
+- **Test kosong bisa lolos.** Pakai `expect.requireAssertions: true` di Vitest atau pastikan setiap test punya assertion.
+- **Mock berlebih menguji implementasi.** Untuk Go, mock dibuat dengan Mockery; untuk Svelte, inject repository ke viewmodel; untuk React, uji komponen dengan Testing Library.
+- **Test integrasi butuh infrastruktur.** Postgres/Redis dijalankan lewat Docker Compose atau service CI; jangan mengandalkan state global antar test.
+- **Sharding E2E bukan berdasarkan jumlah test.** `pictogrammer` membagi file berdasarkan catatan waktu file (`scripts/shard.ts`) agar shard seimbang.
+- **Budget test.** Repo `wiki` menjalankan `bun run test:scale` untuk memastikan 500–1000 catatan sintetis tetap selesai dalam budget.
+
+Pipeline yang menjalankan test ada di [[guides/ci-cd/overview|CI/CD]]; praktik keamanan test di [[notes/security/overview|Security]].

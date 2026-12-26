@@ -1,0 +1,87 @@
+---
+title: "Node.js Package Managers (npm, pnpm, Bun)"
+description: "Perbedaan npm, pnpm, dan Bun (latest): lockfile, perintah harian, workspace, serta kapan memakai masing-masing di proyek Node.js."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["setup", "nodejs", "bun", "pnpm"]
+isPinned: false
+growthStage: "evergreen"
+---
+
+## Official Documentation
+
+- [npm Documentation](https://docs.npmjs.com/)
+- [pnpm Documentation](https://pnpm.io/)
+- [Bun Documentation](https://bun.sh/docs)
+- [Bun Package Manager](https://bun.sh/docs/cli/install)
+- [fnm](https://github.com/Schniz/fnm)
+
+Ekosistem Node.js punya tiga package manager yang relevan: **npm**, **pnpm**, dan **Bun**. Pilih satu per repo, catat di README, dan jangan mencampur lockfile.
+
+## Perbandingan
+
+| Aspek             | npm                                                | pnpm                                                        | Bun (latest)                      |
+| ----------------- | -------------------------------------------------- | ----------------------------------------------------------- | --------------------------------- |
+| Lockfile          | `package-lock.json`                                | `pnpm-lock.yaml`                                            | `bun.lock`                        |
+| Install           | `npm install`                                      | `pnpm install`                                              | `bun install`                     |
+| Tambah dependensi | `npm install <pkg>`                                | `pnpm add <pkg>`                                            | `bun add <pkg>`                   |
+| Jalankan script   | `npm run <script>`                                 | `pnpm run <script>`                                         | `bun run <script>`                |
+| Eksekusi binary   | `npx <bin>`                                        | `pnpm dlx <bin>` / `pnpm exec <bin>`                        | `bunx <bin>` / `bunx --bun <bin>` |
+| Workspace         | `workspaces` di `package.json`                     | `pnpm-workspace.yaml`                                       | `workspaces` di `package.json`    |
+| Kapan dipakai     | proyek lama atau kebutuhan kompatibilitas maksimal | proyek lama yang butuh disk-efficient dan strict dependency | proyek JS/TS baru di repo ini     |
+
+## npm
+
+```bash
+npm install
+npm install --save-dev lefthook
+npm run lint
+npm exec playwright test
+```
+
+Gunakan `npm ci` di CI untuk instalasi reproducible dari `package-lock.json`. Jangan mencampur `npm install` dengan `pnpm`/`bun install` di repo yang sama.
+
+## pnpm
+
+pnpm menyimpan paket di store global dan membuat `node_modules` dengan hard link, sehingga hemat disk dan strict terhadap dependency yang tidak dideklarasikan.
+
+```bash
+corepack enable
+corepack prepare pnpm@latest --activate
+pnpm install
+pnpm add -D lefthook
+pnpm exec eslint .
+```
+
+Workspace pnpm memakai `pnpm-workspace.yaml`:
+
+```yaml
+packages:
+  - "apps/*"
+  - "packages/*"
+```
+
+## Bun
+
+Bun dipakai untuk proyek JS/TS baru di repo ini: Astro, SvelteKit, React Router, dan Elysia. Bun menyediakan runtime, package manager, test runner, dan formatter sekaligus.
+
+```bash
+bun install
+bun add -d lefthook
+bun run lint
+bunx --bun @biomejs/biome check .
+```
+
+- Gunakan `bun install --frozen-lockfile` di CI dan `bun install --frozen-lockfile --ignore-scripts` bila script lifecycle tidak perlu jalan di CI.
+- `bun --bun <script>` memaksa script dijalankan dengan runtime Bun, bukan Node.
+- Workspace Bun memakai `"workspaces": ["apps/*", "packages/*"]` di `package.json` dan dipadukan dengan Turborepo (`turbo.json`) untuk repo monorepo; contohnya ada di [[standards/project-structure/bun-monorepo|Struktur Monorepo Bun]].
+- Meski memakai Bun, beberapa tooling (Astro CLI, Playwright, semantic-release) masih memanggil Node; tetap pasang Node sesuai `.nvmrc`.
+
+## Aturan Memilih
+
+1. Proyek baru → **Bun (latest)**.
+2. Repo lama yang sudah stabil dengan pnpm → tetap pnpm sampai ada alasan migrasi; migrasi harus satu commit tersendiri dan menghapus lockfile lama.
+3. Proyek yang harus jalan di lingkungan tanpa Bun → npm atau pnpm sesuai yang sudah dipakai repo.
+4. Jangan menambahkan `bun.lock` dan `pnpm-lock.yaml` sekaligus; CI bingung dan install tidak deterministik.
+
+Kembali ke [[getting-started/local-environment/overview|Local Environment Setup]] atau lihat [[getting-started/local-environment/golang|Go environment]].

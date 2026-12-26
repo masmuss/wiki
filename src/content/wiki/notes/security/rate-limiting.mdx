@@ -1,0 +1,79 @@
+---
+title: "Rate Limiting"
+description: "Pembatasan laju permintaan di Go (httprate), Better Auth dengan Redis, endpoint OTP Elysia, serta pemilihan key dan batas yang aman."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["security", "rate-limiting", "redis", "httprate"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [go-chi/httprate](https://github.com/go-chi/httprate)
+- [Better Auth Rate Limit](https://www.better-auth.com/docs/concepts/rate-limit)
+- [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
+- [Redis Documentation](https://redis.io/docs/latest/)
+
+## Prinsip
+
+- Batasi endpoint yang bisa disalahgunakan: login, OTP, reset password, registrasi, endpoint publik.
+- Gunakan key yang tepat: IP untuk pengguna anonim, token/user ID untuk pengguna terautentikasi.
+- Store harus persisten lintas instance (Redis) di produksi; memory store hanya untuk lokal/test.
+- Kembalikan `429 Too Many Requests` dengan pesan generik; jangan membocorkan detail internal.
+
+## Go (`go-chi/httprate`)
+
+`hmdc-be` memakai `httprate`:
+
+```go
+// endpoint publik: batas berbeda untuk baca dan tulis
+r.With(httprate.LimitByIP(h.publicReadRateLimit, time.Minute)).Get("/jobs", h.PublicList)
+r.With(httprate.LimitByIP(h.publicWriteRateLimit, time.Minute)).Post("/applications", h.PublicApply)
+
+// endpoint terautentikasi: key membedakan token dan IP
+r.Use(httprate.Limit(
+    limit,
+    time.Minute,
+    httprate.WithKeyFuncs(rateLimitKey(verifier)),
+))
+```
+
+- `rateLimitKey` memakai identitas token bila ada, fallback ke IP.
+- Batas dibaca dari konfigurasi aplikasi, bukan magic number di handler.
+- Test unit untuk CORS dan rate limit ada di `cmd/server/*_test.go`.
+
+## Better Auth
+
+Rate limit aktif secara default di produksi. Atur per endpoint:
+
+```ts
+rateLimit: {
+  enabled: true,
+  storage: "secondary-storage", // Redis bila tersedia
+  customRules: {
+    "/api/auth/sign-in/email": { window: 60, max: 5 },
+    "/api/auth/sign-up/email": { window: 60, max: 3 },
+    "/api/auth/email-otp/send-verification-otp": { window: 60, max: 3 },
+  },
+}
+```
+
+- `svelte-boilerplate` memakai store Redis via Bun Redis (`createRedisRateLimitStore`) agar beberapa instance berbagi hitungan.
+- Endpoint yang tidak perlu dibatasi bisa dimatikan dengan `false`, tetapi jangan untuk endpoint auth.
+- Untuk OTP, pasang limiter di jalur kirim dan verifikasi; `ecommerce` punya test lifecycle untuk memastikan path limiter tetap cocok setelah rute berubah.
+- `elysia-rate-limit` dipakai di `ecommerce` untuk endpoint OTP; simpan storage di Redis (`@better-auth/redis-storage`/ioredis) di produksi.
+
+## Batas Awal yang Wajar
+
+| Endpoint                   | Window | Maksimum      |
+| -------------------------- | ------ | ------------- |
+| Login email                | 60s    | 5 per IP/akun |
+| Kirim OTP / reset password | 60s    | 3 per IP/akun |
+| Sign-up                    | 60s    | 3 per IP      |
+| API publik baca            | 60s    | 60–120 per IP |
+| API publik tulis           | 60s    | 10–30 per IP  |
+
+Nilai final mengikuti beban nyata; monitor penolakan 429 agar tidak mengganggu pengguna sah.
+
+Lihat [[notes/security/secrets-and-auth|Secret dan Autentikasi]] untuk konfigurasi Better Auth lengkap dan [[notes/security/overview|Security Standards]].

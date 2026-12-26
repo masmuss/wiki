@@ -1,0 +1,66 @@
+---
+title: "Struktur Aplikasi SvelteKit"
+description: "Layout SvelteKit untuk patok dan svelte-boilerplate: feature per domain, viewmodel, komponen ui shadcn-svelte, server layer, dan tests."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["standards", "structure", "svelte", "sveltekit"]
+isPinned: false
+growthStage: "budding"
+---
+
+import FileTree from "@/components/wiki/FileTree.astro";
+
+## Official Documentation
+
+- [SvelteKit Documentation](https://svelte.dev/docs/kit/introduction)
+- [SvelteKit Project Structure](https://svelte.dev/docs/kit/project-structure)
+- [Svelte Documentation](https://svelte.dev/docs/svelte/overview)
+- [Drizzle](https://orm.drizzle.team/docs/overview)
+- [Better Auth](https://www.better-auth.com/docs)
+- [shadcn-svelte](https://shadcn-svelte.com/docs)
+- [idb](https://github.com/jakearchibald/idb)
+
+`patok` dan `svelte-boilerplate` memakai satu aplikasi SvelteKit dengan fitur dikelompokkan per domain.
+
+<FileTree>
+
+- src/
+  - routes/ <span class="text-muted-foreground ml-2 text-xs font-sans"># +page.svelte, +page.server.ts, layout.css</span>
+  - lib/
+    - features/ <span class="text-muted-foreground ml-2 text-xs font-sans"># fitur per domain + viewmodel</span>
+    - components/
+      - ui/ <span class="text-muted-foreground ml-2 text-xs font-sans"># komponen shadcn-svelte</span>
+    - server/ <span class="text-muted-foreground ml-2 text-xs font-sans"># auth, db, email, security</span>
+    - hooks/ dan utils/
+- drizzle/ <span class="text-muted-foreground ml-2 text-xs font-sans"># migration SQL + metadata</span>
+- e2e/ dan tests/
+- src/lib/server/db/ <span class="text-muted-foreground ml-2 text-xs font-sans"># schema Drizzle</span>
+- docs/ <span class="text-muted-foreground ml-2 text-xs font-sans"># arsitektur, runbook, audit</span>
+
+</FileTree>
+
+## Batas Layer
+
+- **Data adapter** (Drizzle, `idb`, browser storage) hanya disentuh layer data. Di `svelte-boilerplate`, aturan ini ditegakkan lewat ESLint.
+- **Viewmodel/domain** berisi logika yang bisa diuji tanpa DOM; komponen Svelte memanggil viewmodel, bukan mengakses storage/API langsung.
+- **Komponen UI generik** (`components/ui`) tidak memanggil server langsung; props/event mengalir dari route/feature.
+- **Server layer** (`lib/server`) berisi auth, db, email, dan rate limit; jangan pernah diimpor dari kode client.
+
+## Contoh Fitur
+
+<FileTree>
+
+- src/lib/features/
+  - backup/
+    - backup-viewmodel.ts <span class="text-muted-foreground ml-2 text-xs font-sans"># logika viewmodel</span>
+    - backup-repository.ts <span class="text-muted-foreground ml-2 text-xs font-sans"># adapter IndexedDB / API</span>
+    - backup-viewmodel.spec.ts <span class="text-muted-foreground ml-2 text-xs font-sans"># unit test</span>
+  - projects/
+  - settings/
+
+</FileTree>
+
+- `patok` adalah aplikasi lokal-first: data di IndexedDB (`idb`), backup/restore JSON, dan filter tabel disimpan di URL. Test domain ada di `*.spec.ts` dan test komponen di `*.svelte.spec.ts`.
+- `svelte-boilerplate` adalah SaaS dengan Drizzle, Better Auth (email OTP + organization), Redis rate limit, dan email worker. `docs/` menyimpan architecture, runbook, ci-budget, dan audit UI/UX.
+
+Test Svelte ada di [[guides/testing/svelte-vitest|Testing Svelte]]; batas struktur umum di [[standards/project-structure/overview|Project Structure]].

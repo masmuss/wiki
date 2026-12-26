@@ -1,0 +1,91 @@
+---
+title: "Prettier & Oxlint untuk Astro"
+description: "Pola repo wiki dan vekawiki: Prettier dengan prettier-plugin-astro, Oxlint type-aware, dan bun fmt untuk file Markdown/MDX."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["lint", "format", "prettier", "astro"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Prettier](https://prettier.io/docs/)
+- [prettier-plugin-astro](https://github.com/withastro/prettier-plugin-astro)
+- [Oxlint](https://oxc.rs/docs/guide/usage/linter.html)
+- [Astro Documentation](https://docs.astro.build/)
+
+Repo ini (`wiki`) dan `vekawiki` memakai **Prettier** untuk format Astro/Markdown/MDX dan **Oxlint type-aware** untuk lint TypeScript/JavaScript.
+
+## Konfigurasi Prettier
+
+`.prettierrc`:
+
+```json
+{
+  "plugins": ["prettier-plugin-astro"],
+  "overrides": [
+    {
+      "files": "*.astro",
+      "options": { "parser": "astro" }
+    }
+  ]
+}
+```
+
+Formatter dijalankan lewat `bun fmt`:
+
+```json
+{
+  "scripts": {
+    "format": "bun fmt --no-script",
+    "format:check": "bun fmt --check --no-script"
+  }
+}
+```
+
+## Oxlint
+
+`.oxlintrc.json` mengaktifkan kategori `correctness`, `suspicious`, dan `perf` sebagai `error`, dengan plugin `typescript`, `unicorn`, `oxc`, `import`, `node`, `promise`, dan `jsx_a11y`:
+
+```json
+{
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import",
+    "node",
+    "promise",
+    "jsx_a11y"
+  ],
+  "ignorePatterns": ["dist/**", ".astro/**", "node_modules/**"]
+}
+```
+
+Script lint memakai mode type-aware:
+
+```json
+{
+  "scripts": {
+    "lint": "bun lint --no-script --type-aware"
+  }
+}
+```
+
+## Integrasi Validasi
+
+`bun run validate` menjalankan `lint`, `format`, `check:links`, test, typecheck, dan build dengan budget per perintah. Hook `pre-commit` hk memanggil `bun fmt` dan `bun lint` hanya untuk file staged (lihat [[getting-started/git-hooks/hk|hk]]).
+
+## Catatan
+
+- Jalankan `bun run format` setelah edit Markdown/MDX agar tabel dan frontmatter rapi.
+- `bun run check:links` memvalidasi `[[wiki links]]`, alias, slug, dan anchor; jalankan bersama format check sebelum push.
+- Jangan menambahkan aturan Oxlint baru yang belum dipakai di repo tanpa menjalankan seluruh pemeriksaan.
+
+Lihat [[getting-started/linting-formatting/overview|Linting & Formatting]] untuk stack lain.

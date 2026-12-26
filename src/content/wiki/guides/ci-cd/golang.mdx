@@ -1,0 +1,106 @@
+---
+title: "CI untuk Go"
+description: "Workflow Go: golangci-lint v2, test race dan integration, coverage gate, govulncheck terjadwal, paths filter, dan cache modul."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["ci-cd", "go", "golang", "github-actions"]
+isPinned: false
+growthStage: "evergreen"
+---
+
+## Official Documentation
+
+- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+- [actions/setup-go](https://github.com/actions/setup-go)
+- [golangci-lint-action](https://github.com/golangci/golangci-lint-action)
+- [Go Testing](https://pkg.go.dev/testing)
+- [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck)
+
+Pola dari `gokit-starter` dan `hmdc-be` untuk proyek Go.
+
+## Workflow Dasar
+
+```yaml
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+    paths:
+      - "**/*.go"
+      - "go.mod"
+      - "go.sum"
+      - "Taskfile.yml"
+      - "lefthook.yml"
+      - "**/*.yml"
+      - "**/*.yaml"
+  pull_request:
+    branches: [main, dev]
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.15.0
+
+  test:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: go test -race -tags=integration -coverprofile=coverage.out ./...
+```
+
+## Detail Penting
+
+- **Versi Go dari `go.mod`**: `go-version-file: go.mod` menghindari drift antara lokal dan CI.
+- **Paths filter** di `gokit-starter` membatasi trigger ke file Go, `go.mod`, `go.sum`, `Taskfile.yml`, `lefthook.yml`, dan YAML, sehingga perubahan dokumentasi tidak menjalankan job berat.
+- **Race + integration**: `go test -race -tags=integration -coverprofile=coverage.out ./...` dijalankan di CI; test cepat tanpa race/integration dipakai di `pre-push` (`task test:push`).
+- **Coverage gate** (`hmdc-be`): `task test:ci` memfilter `test/mocks` dari coverage lalu gagal bila total di bawah 40%. Gate ini mencegah penurunan coverage tanpa memaksa angka tinggi yang tidak realistis.
+- **Test database**: test integrasi memakai PostgreSQL/Redis container atau test double (`miniredis`, SQLite in-memory). Jika memakai `services:` Postgres, pastikan health check cocok dengan nama database yang dipakai test.
+- **`govulncheck` terjadwal**: jalankan `govulncheck ./...` pada jadwal harian atau `workflow_dispatch`, bukan di setiap PR:
+
+```yaml
+govulncheck:
+  if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+  runs-on: ubuntu-26.04
+  steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-go@v6
+      with:
+        go-version-file: go.mod
+    - run: |
+        go install golang.org/x/vuln/cmd/govulncheck@latest
+        govulncheck ./...
+```
+
+- **Laptop vs runner**: paralelisme (`-p 2`, `GOFLAGS=-p=2`) penting di laptop 8 GB, tetapi runner CI biasanya cukup kuat; tetap batasi race test bila memori runner terbatas.
+
+## Perintah Lokal yang Sama
+
+```bash
+task lint         # golangci-lint run ./...
+task test:push    # test cepat pre-push
+task test:ci      # race + integration + coverage gate
+task vuln         # govulncheck
+```
+
+Test detail ada di [[guides/testing/golang|Testing Go]] dan lint di [[getting-started/linting-formatting/golang|Linting Go]].

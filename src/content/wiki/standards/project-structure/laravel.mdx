@@ -1,0 +1,45 @@
+---
+title: "Struktur Proyek Laravel"
+description: "Struktur standar Laravel dan Filament: app, routes, resources, database, tests, serta aturan penempatan logika domain dan komponen."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["standards", "structure", "laravel", "php"]
+isPinned: false
+growthStage: "seedling"
+---
+
+import FileTree from "@/components/wiki/FileTree.astro";
+
+## Official Documentation
+
+- [Laravel Documentation](https://laravel.com/docs)
+- [Laravel Directory Structure](https://laravel.com/docs/structure)
+- [Filament Documentation](https://filamentphp.com/docs)
+
+Stack Laravel dipertahankan sebagai referensi meski tidak aktif dalam dua bulan terakhir.
+
+<FileTree>
+
+- app/
+  - Models/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Eloquent model</span>
+  - Http/Controllers/
+  - Http/Requests/ <span class="text-muted-foreground ml-2 text-xs font-sans"># validasi form request</span>
+  - Services/ <span class="text-muted-foreground ml-2 text-xs font-sans"># logika bisnis atau Action</span>
+  - Filament/Resources/ <span class="text-muted-foreground ml-2 text-xs font-sans"># admin panel</span>
+- routes/web.php, routes/api.php
+- database/migrations/, seeders/, factories/
+- resources/views/ dan resources/js/
+- tests/Feature/, tests/Unit/
+- composer.json, package.json
+
+</FileTree>
+
+## Aturan Praktis
+
+- Validasi di `FormRequest`, bukan di controller; controller memanggil service/action.
+- Pakai repository pattern hanya jika benar-benar ada beberapa implementasi; action/service sudah cukup untuk logika domain.
+- Filament resource mengikuti policy dan aturan otorisasi model; jangan menaruh query kompleks di komponen tabel tanpa scope.
+- Factory dan seeder dipakai untuk test; jangan mengandalkan database produksi untuk fixture.
+- Pint untuk format dan PHPStan untuk tipe ([[getting-started/linting-formatting/php-laravel|Linting Laravel]]).
+
+Struktur umum di [[standards/project-structure/overview|Project Structure]]; environment di [[getting-started/local-environment/php-laravel|PHP & Laravel Environment]].

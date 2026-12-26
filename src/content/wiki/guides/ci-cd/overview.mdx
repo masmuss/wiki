@@ -1,0 +1,69 @@
+---
+title: "CI/CD Pipeline"
+description: "Prinsip CI/CD lintas stack: trigger PR dan merge queue, permission minimal, budget CI, rilis, dan panduan per base stack."
+createdAt: 2026-07-09
+updatedAt: 2026-12-26
+tags: ["ci-cd", "github-actions", "automation"]
+isPinned: false
+growthStage: "evergreen"
+aliases: ["ci-cd"]
+---
+
+## Official Documentation
+
+- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+- [Workflow Syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- [Workflow Events](https://docs.github.com/en/actions/reference/events-that-trigger-workflows)
+- [Merge Queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)
+- [semantic-release](https://semantic-release.gitbook.io/semantic-release/)
+
+Workflow CI/CD di proyek mengikuti aturan umum yang sama, lalu detail job-nya berbeda per base stack.
+
+```mermaid
+flowchart LR
+  A["Pull request"] --> B["lint + typecheck"]
+  A --> C["test (affected)"]
+  B --> D["merge queue"]
+  C --> D
+  D --> E["push dev"]
+  E --> F["suite penuh + rilis"]
+  F --> G["PR dev ke main"]
+  G --> H["deploy"]
+```
+
+## Aturan Main Workflow
+
+- **Trigger**: `pull_request`, `push` ke `dev` dan `main`, serta `merge_group` untuk merge queue.
+- **Permissions minimal**: `permissions: contents: read`; tambah `pull-requests: write` hanya untuk job yang mengomentari PR (fallow, release).
+- **Concurrency**: batalkan run PR yang sudah usang, jangan batalkan `main` atau merge queue:
+
+```yaml
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+```
+
+- **Timeout**: `timeout-minutes` per job dan `timeout` per step (mis. `timeout 15s bun run lint`).
+- **Cache**: kunci dengan `hashFiles('bun.lock')` atau modul Go; restore lalu simpan hanya saat cache miss.
+- **Pin action**: pin ke commit SHA untuk workflow yang menyentuh kode atau rilis; minimal major version yang dirawat.
+- **Tanpa retry otomatis**: test yang butuh retry berarti ada bug.
+
+## Budget CI
+
+Durasi diukur per tahap (`waiting`, `setup`, `running`), bukan hanya total. Repo ini menyimpan budget di `scripts/budgets.mjs` (waiting 5s, setup 15s, job 35s, PR p50 60s / p95 120s) dan menyediakan `bun run audit:ci` untuk membaca persentil workflow.
+
+`svelte-boilerplate` mencatat hasil audit di `docs/ci-budget.md`: median total PR turun dari **144,5s** menjadi **39,5s** setelah job dipecah paralel, PostgreSQL native menggantikan service container, Chrome sistem dipakai untuk Playwright, E2E memakai 4 worker, dan timeout per step ditambahkan.
+
+## Panduan per Base Stack
+
+- [[guides/ci-cd/bun-web|CI untuk Bun Web]] — Astro, SvelteKit, React Router, dan Elysia.
+- [[guides/ci-cd/golang|CI untuk Go]] — golangci-lint, race + integration, coverage gate, govulncheck.
+- [[guides/ci-cd/laravel|CI untuk Laravel]] — PHP, MySQL, Pint, PHPStan, artisan test.
+- [[guides/ci-cd/quality-gates|Quality gates tambahan]] — fallow, CodeQL, axe/Lighthouse, external link check, semantic-release.
+
+## Alur Branch dan Rilis
+
+- Fitur dan perbaikan masuk ke `dev` lewat PR dan **squash merge**; `dev` memerlukan riwayat linear.
+- Rilis dilakukan dengan PR `dev → main` yang di-merge dengan **merge commit** agar histori `dev` tetap terhubung.
+- `main` mewajibkan PR dan semua check; dependabot diarahkan ke `dev`.
+- Deploy berjalan setelah CI hijau; detail platform di [[deployment]] dan header keamanan di [[notes/security/headers-csp-cors|Headers, CSP, dan CORS]].

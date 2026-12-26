@@ -1,0 +1,105 @@
+---
+title: "E2E Testing dengan Playwright"
+description: "Konfigurasi Playwright yang dipakai proyek: tanpa retry, multi-browser, Chrome sistem di CI, sharding berbasis waktu file, axe, dan visual regression."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["testing", "playwright", "e2e", "qa"]
+isPinned: false
+growthStage: "evergreen"
+---
+
+## Official Documentation
+
+- [Playwright Documentation](https://playwright.dev/docs/intro)
+- [Playwright Test Configuration](https://playwright.dev/docs/test-configuration)
+- [Playwright Sharding](https://playwright.dev/docs/test-sharding)
+- [Playwright Accessibility Testing](https://playwright.dev/docs/accessibility-testing)
+- [axe-core](https://github.com/dequelabs/axe-core)
+
+## Konfigurasi Dasar
+
+Semua proyek web memakai Playwright dengan prinsip yang sama:
+
+- `fullyParallel: true`, `retries: 0`, `forbidOnly: Boolean(process.env.CI)`.
+- `trace: 'retain-on-failure'`, `reducedMotion: 'reduce'`.
+- `webServer` menjalankan dev/preview server; `reuseExistingServer: !process.env.CI`.
+
+```ts
+import { defineConfig, devices } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  retries: 0,
+  reporter: [["list"], ["html", { open: "never" }]],
+  use: {
+    baseURL: "http://localhost:5173",
+    reducedMotion: "reduce",
+    trace: "retain-on-failure",
+  },
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+  ],
+  webServer: {
+    command: "bun run dev -- --port 5173 --strictPort",
+    url: "http://localhost:5173",
+    reuseExistingServer: !process.env.CI,
+  },
+});
+```
+
+## Variasi per Proyek
+
+| Proyek               | Ciri khas                                                                                                                                             |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `patok`              | Chromium + Firefox + WebKit desktop, project `mobile` (Pixel 7) untuk `**/mobile.spec.ts`; budget dan semua flow diuji termasuk backup/reload         |
+| `svelte-boilerplate` | `channel: 'chrome'` memakai Chrome sistem di CI, `workers: 4`, tanpa unduhan browser Playwright; flow E2E memakai route live                          |
+| `pictogrammer`       | Sharding berdasarkan waktu file (`scripts/shard.ts`), visual regression `maxDiffPixelRatio: 0.05`, `threshold: 0.2`; screenshot di `toHaveScreenshot` |
+| `wiki`               | Smoke test terhadap `dist/` + axe accessibility inklusif dark mode + Lighthouse CI (`test:quality`)                                                   |
+| `hmdc-fe`            | `playwright test -c apps/hr/playwright.config.ts`; smoke E2E per app untuk alur HR, portal, dan rekrutmen                                             |
+
+## Sharding
+
+Untuk suite besar, pecah test ke beberapa shard di CI:
+
+```yaml
+strategy:
+  matrix:
+    shard: [1, 2]
+steps:
+  - run: bunx playwright test --shard=${{ matrix.shard }}/2
+```
+
+`pictogrammer` tidak membagi berdasarkan jumlah test, melainkan mencatat waktu tiap file (`scripts/shard.ts`) lalu memberi daftar file seimbang ke setiap shard lewat env `SHARD_FILES`. Ini menghindari satu shard berisi file-file berat.
+
+## Aksesibilitas
+
+Repo `wiki` menjalankan axe terhadap halaman utama (home, note, category, changelog, tags, 404) dengan tag WCAG 2.1 A/AA, plus satu test mode gelap:
+
+```ts
+const results = await new AxeBuilder({ page })
+  .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+  .analyze();
+expect(results.violations).toEqual([]);
+```
+
+## Praktik Menulis Test
+
+- Pisahkan flow ke file fokus: `smoke`, `auth`, `settings`, `documents`, `backup`, `mobile`.
+- Gunakan locator berbasis peran (`getByRole`, `getByLabel`), hindari selector CSS yang rapuh.
+- Setiap test independen dan melakukan navigasi sendiri; jangan bergantung pada state dari test sebelumnya.
+- Untuk multi-tab/IndexedDB (`patok`), uji persistensi setelah reload dan tulis dari dua tab.
+- Jika test butuh retry untuk lolos, perbaiki penyebab flake (timing, selector, state bersih) — bukan menambah retry.
+
+## Menjalankan
+
+```bash
+bunx playwright install chromium firefox webkit   # sekali di lokal
+bun run test:e2e
+bun run test:quality    # repo wiki: build + e2e + lighthouse
+```
+
+Masalah browser tidak cocok dan helper usang dibahas di [[notes/troubleshooting/git-ci|Troubleshooting Git & CI]]; kembali ke [[guides/testing/overview|Testing Standards]].

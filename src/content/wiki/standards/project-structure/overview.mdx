@@ -1,0 +1,77 @@
+---
+title: "Project Structure Standards"
+description: "Prinsip struktur proyek lintas stack, root file per bahasa, aturan README, dan tautan ke panduan struktur Bun, SvelteKit, Astro, Go, dan Laravel."
+createdAt: 2026-07-09
+updatedAt: 2026-12-26
+tags: ["standards", "structure", "monorepo"]
+isPinned: false
+growthStage: "evergreen"
+aliases: ["project-structure"]
+---
+
+import FileTree from "@/components/wiki/FileTree.astro";
+
+## Official Documentation
+
+- [Git Documentation](https://git-scm.com/docs)
+- [Bun Documentation](https://bun.sh/docs)
+- [Go Documentation](https://go.dev/doc/)
+- [Laravel Documentation](https://laravel.com/docs)
+- [Astro Documentation](https://docs.astro.build/)
+- [SvelteKit Documentation](https://svelte.dev/docs/kit/introduction)
+- [Docker Documentation](https://docs.docker.com/)
+
+Struktur mengikuti stack. Root file berbeda antara proyek Bun/Node, Go, dan Laravel, sedangkan prinsipnya sama: batas layer jelas, konfigurasi tool terlihat, dan README menjelaskan cara menjalankan proyek.
+
+```mermaid
+flowchart LR
+  A["Jenis proyek"] --> B["Bun monorepo / SvelteKit / Astro"]
+  A --> C["Go module"]
+  A --> D["Laravel"]
+  B --> E["package.json + bun.lock"]
+  C --> F["go.mod + Taskfile"]
+  D --> G["composer.json + artisan"]
+```
+
+## File Root Umum
+
+<FileTree>
+
+- .gitignore
+- .env.example
+- README.md
+- AGENTS.md <span class="text-muted-foreground ml-2 text-xs font-sans"># konteks untuk AI agent</span>
+- .github/workflows/
+- .zed/ <span class="text-muted-foreground ml-2 text-xs font-sans"># settings.json, tasks.json</span>
+
+</FileTree>
+
+File tambahan per ekosistem:
+
+| Ekosistem         | File wajib / khas                                                                                                                                           |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bun / Node        | `package.json`, `bun.lock` (atau `package-lock.json`/`pnpm-lock.yaml`), `tsconfig.json`, `biome.json` atau `eslint.config.js`, `lefthook.yml` atau `hk.pkl` |
+| Go                | `go.mod`, `go.sum`, `taskfile.yml`, `lefthook.yml`, `.golangci.yml`, `air.toml`                                                                             |
+| Laravel           | `composer.json`, `composer.lock`, `artisan`, `.env.example`, `vite.config.js`                                                                               |
+| Astro / SvelteKit | `astro.config.*` / `svelte.config.js`, `vite.config.ts`, `public/_headers` bila deploy ke Cloudflare                                                        |
+
+## Panduan per Stack
+
+- [[standards/project-structure/bun-monorepo|Monorepo Bun + Turborepo]] — `hmdc-fe`: apps React Router dan packages bersama.
+- [[standards/project-structure/sveltekit|Aplikasi SvelteKit]] — `patok` dan `svelte-boilerplate`, feature barrel dan viewmodel.
+- [[standards/project-structure/astro|Proyek Astro]] — repo wiki/Veka dan proyek konten statis.
+- [[standards/project-structure/golang|Layout Modul Go]] — `hmdc-be` dan `gokit-starter`.
+- [[standards/project-structure/laravel|Laravel]] — struktur standar PHP/Filament.
+
+## README Wajib Berisi
+
+1. **Judul** dan deskripsi singkat produk/stack.
+2. **Prerequisites** (Bun, Node, Go, Task, Docker) beserta versi.
+3. **Cara install** (`bun install`, `composer install`, `go mod download`).
+4. **Cara jalan lokal** (`bun run dev`, `task server`, `php artisan serve`).
+5. **Testing** (`bun run test`, `task test:push`, `php artisan test`).
+6. **Environment variables** (rujuk `.env.example`).
+7. **Database/migration** (`bun run db:migrate`, `task migrate`, `php artisan migrate`).
+8. **Deployment** bila relevan.
+
+Checklist project baru lengkap ada di [[onboarding]]; pilihan package manager di [[getting-started/local-environment/node-package-managers|Node package managers]].

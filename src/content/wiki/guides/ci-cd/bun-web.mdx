@@ -1,0 +1,119 @@
+---
+title: "CI untuk Bun Web (Astro, SvelteKit, React Router, Elysia)"
+description: "Workflow GitHub Actions untuk proyek Bun: cache, lint/format, typecheck, test affected, build, dan quality browser dalam job paralel."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["ci-cd", "bun", "github-actions", "astro"]
+isPinned: false
+growthStage: "evergreen"
+---
+
+## Official Documentation
+
+- [Bun Documentation](https://bun.sh/docs)
+- [oven-sh/setup-bun](https://github.com/oven-sh/setup-bun)
+- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+- [Playwright CI](https://playwright.dev/docs/ci)
+- [Turborepo Documentation](https://turborepo.com/docs)
+
+Proyek web Bun di repo ini mencakup Astro (`wiki`, `vekawiki`, `pictogrammer`), SvelteKit (`patok`, `svelte-boilerplate`), React Router (`hmdc-fe`), dan Elysia (`ecommerce`). Semua memakai pola workflow yang sama.
+
+## Workflow Dasar
+
+```yaml
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run lint
+      - run: bun run fmt:check
+
+  typecheck:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run check
+
+  test:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+
+  build:
+    needs: [lint, typecheck, test]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+```
+
+## Variasi yang Dipakai
+
+- **`validate` tunggal dengan budget** (`wiki`, `vekawiki`): `bun run validate` menjalankan sync, lint, format, link check, test, typecheck, dan build dengan budget per perintah. CI memanggil script yang sama agar lokal setara.
+- **`test:affected` di PR, suite penuh di `dev`/`main`**: `wiki` menjalankan `bun run test:affected` di PR dan `bun run test` di merge queue/`dev`/`main`.
+- **Typecheck cepat dengan Bun** (`vekawiki`): typecheck memakai Bun checker dan Astro content mapper, bukan `tsc` penuh, agar di bawah budget.
+- **Astro sync**: jalankan `bun --bun node_modules/astro/bin/astro.mjs sync` sebelum typecheck/build bila repo membutuhkannya.
+- **Svelte typecheck**: `svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --tsgo` (`svelte-boilerplate`).
+- **React Router monorepo** (`hmdc-fe`): job memanggil `turbo run <task>` dari root; cache node_modules dipakai bersama antar job.
+- **E2E Playwright**: sistem Chrome di CI (`channel: 'chrome'`) menghindari unduhan browser; `patok` memakai Chromium/Firefox/WebKit; `pictogrammer` memakai sharding berbasis waktu file ([[guides/testing/e2e-playwright|E2E Playwright]]).
+- **Elysia** (`ecommerce`): test service **mem-parallelkan database service** dan `bun test`; endpoint diaudit dengan smoke test HTTP (`AUTH_HTTP_E2E=1`).
+- **Playwright browser tidak terpasang di runner**? Jika memakai browser bawaan Playwright, cache unduhan atau instal Chromium saja; Chrome sistem lebih cepat.
+
+## Budget dan Cache
+
+- Cache `~/.bun/install/cache` dengan key `bun.lock`; untuk job yang butuh `node_modules` siap pakai (seperti repo ini), cache `node_modules` dengan key OS/arsitektur + versi Bun + hash lockfile, lalu hapus binary besar yang tidak perlu sebelum simpan.
+- Pin `bun-version` ke versi repo (mis. `1.5.0` di wiki/vekawiki, `1.4.4` di boilerplate). Jangan memakai `latest` di CI.
+- Jalankan `bun run db:check` / `db:generate` di job terpisah hanya bila repo mengubah skema; jangan menambah langkah yang memperlambat PR tanpa alasan.
+
+## Script yang Dipanggil CI
+
+| Script              | Isi                                                 |
+| ------------------- | --------------------------------------------------- |
+| `bun run lint`      | oxlint / Biome lint                                 |
+| `bun run fmt:check` | `bun fmt --check --no-script` atau `biome format .` |
+| `bun run check`     | `svelte-check`, `astro check`, atau TypeScript      |
+| `bun run test`      | Bun test atau Vitest                                |
+| `bun run validate`  | seluruh pemeriksaan berbudget (repo wiki/vekawiki)  |
+
+Lihat [[guides/ci-cd/overview|CI/CD Pipeline]] untuk aturan umum dan [[guides/ci-cd/quality-gates|Quality gates tambahan]].
