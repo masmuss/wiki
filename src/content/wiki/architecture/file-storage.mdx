@@ -1,0 +1,120 @@
+---
+title: "File Storage (MinIO/S3)"
+description: "Pola penyimpanan file di hmdc-be: abstraksi Storage lokal dan S3/MinIO, presigned upload dan confirm, batas ukuran/ekstensi, serta lampiran multi-item."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["architecture", "storage", "minio", "files"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [MinIO Go Client Documentation](https://min.io/docs/minio/linux/developers/go/minio-go.html)
+- [MinIO Documentation](https://min.io/docs/minio/linux/index.html)
+- [AWS S3 Presigned URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html)
+- [Go `io` Package](https://pkg.go.dev/io)
+- [Go `os.Root`](https://pkg.go.dev/os#Root)
+
+## Arsitektur
+
+`hmdc-be` menyimpan file lewat abstraksi `Storage` di `internal/outbound/storage`; modul tidak tahu apakah file ada di disk lokal atau MinIO/S3-compatible.
+
+| Driver         | Dipakai untuk                                 | Presigned URL                                 |
+| -------------- | --------------------------------------------- | --------------------------------------------- |
+| `LocalStorage` | development / test tanpa MinIO                | Put: tidak didukung (`ErrPresignUnsupported`) |
+| `S3Storage`    | MinIO/S3/R2 untuk produksi dan browser upload | Put dan Get didukung                          |
+
+Interface:
+
+```go
+type Storage interface {
+    Save(ctx context.Context, key string, r io.Reader) (string, error)
+    SaveTrusted(ctx context.Context, key string, r io.Reader) (string, error)
+    Open(ctx context.Context, key string) (io.ReadCloser, error)
+    Delete(ctx context.Context, key string) error
+    PresignedGet(ctx context.Context, key string, expiry time.Duration) (string, error)
+    PresignedPut(ctx context.Context, key string, expiry time.Duration) (string, error)
+    Stat(ctx context.Context, key string) (ObjectInfo, error)
+}
+```
+
+## Konfigurasi
+
+Environment yang dibaca lewat Viper (lihat `internal/config/config.go`):
+
+| Variabel            | Contoh / arti                                   |
+| ------------------- | ----------------------------------------------- |
+| `STORAGE_DRIVER`    | `s3` (MinIO/S3) atau `local`                    |
+| `S3_ENDPOINT`       | `localhost:9000` atau endpoint S3               |
+| `S3_BUCKET`         | nama bucket, mis. `hmdc-documents`              |
+| `S3_ACCESS_KEY`     | access key MinIO                                |
+| `S3_SECRET_KEY`     | secret key MinIO                                |
+| `S3_USE_SSL`        | `true` di produksi                              |
+| `S3_REGION`         | region bucket (default `us-east-1` untuk MinIO) |
+| `S3_PRESIGN_TTL`    | TTL presigned URL (default 1 jam)               |
+| `STORAGE_LOCAL_DIR` | direktori untuk driver `local`                  |
+
+Validasi startup: driver `s3` mewajibkan endpoint, bucket, access key, dan secret key; driver `local` mewajibkan direktori lokal. Bucket dibuat otomatis bila belum ada saat inisialisasi S3 client. Di Docker Compose, MinIO dijalankan bersama PostgreSQL dan Redis; secret MinIO tidak boleh di-commit.
+
+## Aturan File
+
+- **Batas ukuran** `DefaultMaxSize` = 10 MiB; file lebih besar ditolak (`io.LimitReader` membaca `maxSize+1` untuk mendeteksi).
+- **Ekstensi upload yang diizinkan** (case-insensitive): `.pdf`, `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.doc`, `.docx`, `.xls`, `.xlsx`.
+- **`Save`** menolak ekstensi di luar allowlist; dipakai untuk upload dari user.
+- **`SaveTrusted`** melewati allowlist tetapi tetap terkena batas ukuran dan sanitasi key; hanya untuk konten yang dibuat server (surat resmi HTML/PDF, export). Jangan pernah memakai key yang dikendalikan user dengan `SaveTrusted`.
+- **Key tidak boleh path traversal**; `sanitizeKey` membersihkan `..` dan leading slash. `objectKey` menormalkan data lama yang tersimpan sebagai URL absolut (`https://host/bucket/key`) menjadi key relatif agar record lama tetap bisa dibuka.
+- **Content-Type** ditentukan dari ekstensi saat upload; `Stat` mengembalikan ukuran + content type asli.
+
+## Presigned Upload dan Konfirmasi
+
+Untuk menghindari proxy byte lewat API, browser upload langsung ke MinIO:
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant API as hmdc-be (Attachment module)
+  participant P as Pending store (Redis/DB)
+  participant S as MinIO
+
+  C->>API: POST /attachments/presign (filename, attachable_type, attachable_id, category)
+  API->>API: generate key + cek batas kategori/lampiran
+  API->>P: simpan pending key (TTL)
+  API->>S: PresignedPut(key, TTL)
+  API-->>C: { key, upload_url, expires_at }
+  C->>S: PUT file langsung ke upload_url
+  C->>API: POST /attachments/confirm { key, ... }
+  API->>P: cek pending key (valid & belum dipakai)
+  API->>S: Stat(key) → ukuran, content type
+  API->>API: buat row attachment
+  API-->>C: attachment + metadata
+```
+
+- **Pending store** mencegah user mengklaim objek yang tidak pernah di-presign untuknya; key yang tidak dikonfirmasi dihapus oleh sweeper.
+- **Batas per kategori**: satuan/record punya kapasitas lampiran; dicek saat presign dan authoritative saat confirm (beberapa presigned URL bisa terbit berurutan). Jika confirm gagal karena cap, objek S3 yang sudah terunggah dihapus.
+- **Konfirmasi memeriksa objek nyata** (`Stat`): ukuran dan tipe dapat berbeda dari rencana; jika melebihi batas atau tipe tidak sesuai, objek dihapus dan konfirmasi gagal.
+- **Download** memakai `PresignedGet` dengan TTL pendek (default storage 1 jam; service attachment fallback 10 menit). Jangan membuat bucket public.
+- **Gagal presign karena driver lokal**: layanan mengembalikan error yang jelas; pakai driver `s3` untuk upload langsung dari browser.
+- **Multi-item**: lampiran generik menyimpan `attachable_type` + `attachable_id` + `category`, sehingga satu record (mis. serah terima aset) bisa punya beberapa foto; unique partial index di database menjaga batas satu foto + satu dokumen untuk record aset.
+
+## Contoh Pemakaian di Modul
+
+- **Foto profil karyawan**: presign dengan `attachable_type=employee`, `attachable_id=<uuid>`, `category=photo`; simpan path/key di kolom terkait; saat ganti, hapus objek lama best-effort lalu simpan yang baru.
+- **Serah terima multi-item**: setiap item punya key sendiri dengan prefiks record; transaksi database menyimpan daftar attachment; rollback menghapus file yang sudah terunggah.
+- **Surat resmi / PDF generate**: dibuat server lalu disimpan lewat `SaveTrusted` dengan key aman, bukan `Save` (HTML/PDF internal tidak perlu lolos allowlist upload user).
+
+## Keamanan
+
+- Bucket privat; akses hanya lewat presigned URL berumur pendek.
+- Validasi ekstensi dan ukuran di server; jangan percaya `Content-Type` dari klien.
+- Jangan mencatat presigned URL lengkap atau secret key di log; log key saja.
+- Bersihkan file yang gagal di-confirm dan file saat record dihapus; jalankan sweeper untuk pending yang kedaluwarsa.
+- Untuk path traversal, gunakan `os.Root` (Go 1.24+) pada driver lokal; jangan hanya mengandalkan `filepath.Clean`.
+
+## Testing
+
+- **LocalStorage**: simpan/baca, tolak ekstensi tidak diizinkan, tolak ukuran > batas, `SaveTrusted` menerima HTML internal, delete menghapus objek.
+- **S3Storage**: integration test terhadap MinIO (skip bila MinIO tidak tersedia), plus unit test untuk `objectKey` (URL legacy → key) dan error `NoSuchKey` → `ErrObjectNotFound`.
+- **Service attachment**: test handler dengan fake storage (`Presign` mengembalikan URL palsu) untuk memverifikasi pending, ambang batas, konfirmasi, dan cleanup; test sweeper pending kedaluwarsa.
+
+Lihat [[notes/security/golang-security|Keamanan Go]] untuk praktik path traversal/SSRF dan [[architecture/database-design|Database Design]] untuk relational constraint lampiran.

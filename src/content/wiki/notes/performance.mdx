@@ -1,6 +1,6 @@
 ---
 title: "Performance Optimization"
-description: "Optimasi performa untuk frontend dan backend."
+description: "Optimasi performa nyata di proyek: bundle splitting dan import ikon, Bun SQL, index hot read path, render tanpa re-render, Pagefind saat build, dan budget CI."
 createdAt: 2026-07-09
 updatedAt: 2026-12-26
 tags: ["performance", "optimization", "frontend", "backend"]
@@ -15,97 +15,98 @@ growthStage: "evergreen"
 - [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview)
 - [Vite Performance](https://vite.dev/guide/performance)
 - [Go pprof](https://pkg.go.dev/net/http/pprof)
+- [PostgreSQL EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html)
+- [Redis Documentation](https://redis.io/docs/latest/)
+- [Bun Documentation](https://bun.sh/docs)
+
+Prinsip: **ukur dulu, ubah satu hal, ukur lagi.** Jangan menambah cache/index/optimasi tanpa bukti bottleneck.
 
 ## Frontend
 
-### Bundle Size
+### Bundle Size dan Code Splitting
 
-- Gunakan **dynamic imports** untuk code splitting:
+Pola dari `svelte-boilerplate` (`perf: reduce initial client bundle`):
 
-```tsx
-const Chart = dynamic(() => import("./Chart"), {
-  loading: () => <Skeleton />,
-});
+- **Import ikon dari subpath**, bukan root barrel: `import BellIcon from "phosphor-svelte/lib/Bell"` alih-alih `import { BellIcon } from "phosphor-svelte"`. Import barrel menarik banyak modul ikon ke awal bundle.
+- **Hindari feature barrel di komponen shared/hot.** Impor langsung modul yang dibutuhkan agar tree-shaking bekerja.
+- **Lazy-load library client berat** (mis. Better Auth client untuk organization switching) dengan dynamic import saat aksi benar-benar dipakai.
+- **Code splitting per route/fitur** dengan dynamic import:
+
+```ts
+const loadChart = () => import("./chart");
 ```
 
-- Analisis bundle dengan `pnpm exec vite-bundle-visualizer`.
-- Tree-shake dependencies yang tidak perlu.
+- Ukur hasil build (`bun run build`), bandingkan ukuran chunk sebelum/sesudah; jangan commit klaim pengurangan bundle tanpa angka.
+- Tailwind v4 hanya menyertakan class yang dipakai; jangan menambah CSS global untuk satu komponen.
 
-### Images
+### Images dan Fonts
 
-- Gunakan `<Image>` component (Next.js / Astro):
+- Lazy-load gambar di bawah fold (plugin `rehypeLazyImages` di wiki; `loading="lazy"`), selalu sertakan `width`/`height` untuk mencegah layout shift.
+- Format modern (WebP/AVIF) dengan fallback; `pictogrammer` memakai `sharp`/`satori` untuk gambar OG saat build, bukan saat request.
+- Font: `font-display: swap`, subset Latin, preload hanya font kritis; Astro 7 memakai `fontProviders` + `fallbacks` untuk mengurangi FOIT/FOUT.
 
-```astro
-<Image src={photo} width={800} height={600} format="webp" quality={80} />
-```
+### Rendering dan Interaksi
 
-- Serve WebP/AVIF dengan fallback.
-- Lazy load images di bawah fold.
+- Perubahan kecil pada list besar tidak perlu me-render ulang seluruh list. Di pencarian command palette (`pictogrammer`) dan `patok`, item aktif dilacak lewat **index** dan hanya highlight item lama/baru yang diperbarui — bukan state array baru yang memicu re-render semua result.
+- Pilih struktur data yang tepat untuk pencarian/filter (map, index, Set) dan hindari `Array.find`/`.filter` berulang di dalam loop render.
+- Data lokal-first (`patok`): baca/tulis IndexedDB dalam batch transaksi; jangan membuka koneksi per item.
 
-### Fonts
+### Pencarian Statis (Pagefind)
 
-- Gunakan `font-display: swap` untuk prevent FOIT.
-- Subset font hanya karakter yang digunakan.
-- Preload critical fonts:
+- **Pagefind mengindeks hasil build** (HTML statis) saat `bun run build`, bukan saat user mencari dan bukan API pihak ketiga. Pencarian berjalan lokal di browser terhadap index statis.
+- `pictogrammer` menyusun resource pencarian di server saat build, lalu UI hanya memuat potongan index yang diperlukan; command palette memakai ranking + recent matches.
+- Repo ini menjalankan `bun run test:scale` untuk memastikan 500–1000 catatan sintetis (build + Pagefind + validasi) tetap dalam budget. Ukur waktu build/Pagefind sebelum menambah plugin Markdown berat.
+- Jangan menambah script pencarian eksternal; Pagefind menjaga situs tetap statis dan tanpa layanan pihak ketiga.
 
-```html
-<link
-  rel="preload"
-  href="/fonts/inter.woff2"
-  as="font"
-  type="font/woff2"
-  crossorigin
-/>
-```
+## Backend dan Database
 
-### CSS
+### Pilih Driver dan Query yang Tepat
 
-- Purge unused Tailwind classes di production.
-- Minimize CSS dengan build tool.
-- Hindari layout thrashing (batch DOM reads/writes).
+- **`svelte-boilerplate`** memigrasikan runtime Drizzle dari driver `postgres` ke **Bun SQL** (`drizzle-orm/bun-sql`). Hasilnya runtime, seed, worker, dan test memakai driver Bun; package `postgres` hanya dev dependency untuk Drizzle Kit. Ada test khusus `tests/integration/db-driver.bun.spec.ts` untuk menjaga keputusan ini.
+- Jangan membuka koneksi/klien database baru per request; pakai pool/klien singleton dari layer infrastructure.
 
-## Backend
+### Index Hot Read Path
 
-### Database
+- Ukur query lambat dengan `EXPLAIN (ANALYZE, BUFFERS)` pada volume data yang mewakili (lihat `docs/query-profiling.md` di boilerplate).
+- Tambahkan index sesuai pola akses: partial index untuk filter status/user, composite index dengan urutan kolom sesuai `WHERE` + `ORDER BY`, index untuk FK dan scope organisasi.
+- Contoh hasil nyata: riwayat usage organisasi turun dari 5,3 ms menjadi 0,16 ms setelah composite `(organization_id, period)`; daftar notifikasi user memakai partial `(user_id, created_at DESC)`; hitungan unread memakai partial index.
+- Jangan menambah index untuk daftar yang mengembalikan semua baris organisasi tanpa pagination; perbaiki pagination dulu (keyset) agar index relevan.
+- Detail di [[architecture/database-design|Database Design]].
 
-- Index kolom yang sering di-`WHERE`, `JOIN`, `ORDER BY`.
-- Use `EXPLAIN ANALYZE` sebelum deploy query baru.
-- Batch insert/update untuk bulk operations:
+### Pagination, Field Selection, dan Batch
 
-```go
-// Go: batch insert
-db.CreateInBatches(users, 100)
-```
+- Semua endpoint list memakai pagination dengan batas maksimum; hindari `SELECT *` pada tabel lebar dan kirim hanya field yang dibutuhkan.
+- Untuk operasi massal (import, sinkronisasi), gunakan batch insert/update dan transaksi per batch agar tidak membanjiri database.
+- Import Excel besar diproses per baris dengan pelaporan error per baris, bukan menahan satu transaksi raksasa.
 
-### API Response
+### Cache dan Rate Limit
 
-- Pagination untuk list endpoints.
-- Field selection ( GraphQL-style atau query param `?fields=id,name` ).
-- Compression: enable gzip/brotli di web server.
+- Cache data yang jarang berubah dengan Redis + TTL; fallback `NullCache` menjaga API tetap hidup saat Redis mati (lihat [[architecture/caching|Caching Strategy]]).
+- Rate limit dan session store memakai Redis bersama (Bun Redis / ioredis) agar tidak bergantung pada state per instance.
+- Operasi berat (generate surat/PDF, email) dipindahkan ke worker/outbox; respons HTTP tidak menunggu pekerjaan latar.
 
-### Connection Pooling
+### Observability dan Profiling
 
-| Stack   | Default    | Production |
-| ------- | ---------- | ---------- |
-| Go      | 25 open    | 50 open    |
-| Node.js | 10         | 20         |
-| PHP     | persistent | per-worker |
+- **Go**: aktifkan `net/http/pprof` hanya di environment aman; profil CPU/heap/goroutine untuk mencari bottleneck nyata. `slog` dengan `request_id` untuk korelasi.
+- **Database**: `pg_stat_statements` dan slow query log; catat durasi query penting.
+- **Frontend**: Lighthouse CI dan Playwright sudah mengukur; lihat [[guides/ci-cd/quality-gates|Quality Gates]].
 
-## Metrics
+## CI juga Bagian dari Performa
 
-Track Core Web Vitals:
+- **Job paralel + budget**: `svelte-boilerplate` memangkas median CI PR dari 144,5s menjadi 39,5s dengan memecah job, timeout per step, Postgres native, Chrome sistem, dan 4 worker E2E.
+- **Test affected di PR**: repo wiki menjalankan `test:affected` untuk PR dan suite penuh di `dev`/`main`; `pictogrammer` memakai bun test + sharding E2E berdasarkan catatan waktu file.
+- **Tanpa retry**: retry menyembunyikan flake dan memperlambat pipeline; perbaiki penyebabnya.
+- Detail di [[guides/ci-cd/overview|CI/CD Pipeline]].
 
-| Metric  | Target  | Tool                   |
-| ------- | ------- | ---------------------- |
-| LCP     | < 2.5s  | Lighthouse, Web Vitals |
-| FID/INP | < 200ms | Chrome UX Report       |
-| CLS     | < 0.1   | Lighthouse             |
-| TTFB    | < 600ms | Server logs            |
+## Metrik dan Target
 
-## Monitoring
+| Metrik                     | Target                    | Alat                                    |
+| -------------------------- | ------------------------- | --------------------------------------- |
+| LCP                        | < 2.5s                    | Lighthouse, Web Vitals                  |
+| INP                        | < 200ms                   | Chrome UX Report / Lighthouse           |
+| CLS                        | < 0.1                     | Lighthouse                              |
+| TTFB                       | < 600ms                   | Server logs, tracing                    |
+| Query hot read path        | < 50ms                    | `EXPLAIN ANALYZE`, `pg_stat_statements` |
+| Build + index 1000 catatan | dalam budget `test:scale` | `bun run test:scale`                    |
 
-Gunakan tools untuk monitoring di production:
-
-- **Frontend**: Vercel Analytics, Google Analytics 4
-- **Backend**: Prometheus + Grafana (Go), APM tools
-- **Database**: pg_stat_statements, slow query log
+Gunakan angka nyata dari pengukuran repo; jangan menyalin target tanpa membandingkan kondisi data dan perangkat.

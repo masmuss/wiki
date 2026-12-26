@@ -1,6 +1,6 @@
 ---
 title: "Caching Strategy"
-description: "Strategi caching untuk performa aplikasi."
+description: "Strategi cache yang dipakai: header CDN/aset statis, Redis cache dengan fallback NullCache, cache-aside dan invalidasi, rate limit store, serta test miniredis."
 createdAt: 2026-07-09
 updatedAt: 2026-12-26
 tags: ["caching", "redis", "performance"]
@@ -13,135 +13,169 @@ growthStage: "evergreen"
 - [MDN HTTP Caching](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching)
 - [RFC 9111 HTTP Caching](https://www.rfc-editor.org/rfc/rfc9111.html)
 - [Redis Documentation](https://redis.io/docs/latest/)
+- [go-redis Guide](https://redis.io/docs/latest/develop/clients/go/)
+- [miniredis](https://github.com/alicebob/miniredis)
+- [Better Auth Rate Limit](https://www.better-auth.com/docs/concepts/rate-limit)
+- [Cloudflare Cache](https://developers.cloudflare.com/cache/)
 
-### 1. Browser Cache (CDN)
+## Lapisan Cache
 
-Static assets (CSS, JS, images) cache di CDN:
+```mermaid
+flowchart LR
+  A["Browser"] --> B["CDN / Cloudflare"]
+  B --> C["Aplikasi (Bun/Go)"]
+  C --> D["Redis: cache, session, rate limit"]
+  C --> E["Database"]
+  D -. "cache miss / Redis down" .-> E
+```
+
+| Lapisan              | Contoh di proyek                                                                    | TTL / catatan                           |
+| -------------------- | ----------------------------------------------------------------------------------- | --------------------------------------- |
+| Browser / CDN        | `/_astro/*` immutable di `public/_headers` (wiki, Veka)                             | 1 tahun + immutable untuk aset ber-hash |
+| Application cache    | `hmdc-be` `Cache` interface (`RedisCache` / `NullCache`)                            | tergantung data, selalu set TTL         |
+| Session / auth cache | Better Auth + Redis secondary storage (`ecommerce`, `svelte-boilerplate`)           | mengikuti TTL sesi Better Auth          |
+| Rate limit           | Bun Redis store (`svelte-boilerplate`), Redis (`ecommerce`), `httprate` (`hmdc-be`) | window pendek (detik–menit)             |
+| Pending / state      | Pending presign upload (`hmdc-be`), cache key sementara                             | pendek, dihapus setelah dipakai         |
+| In-memory            | `MemoryRateLimitStore` hanya fallback lokal bila `REDIS_URL` kosong                 | tidak untuk multi-instance              |
+
+## Header Cache untuk Aset Statis
+
+Repo wiki memasang aturan di `public/_headers` (Cloudflare Pages):
 
 ```
-Cache-Control: public, max-age=31536000, immutable
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
 ```
 
-### 2. Application Cache (Redis)
+- File ber-hash di bawah `/_astro/` aman di-cache selamanya; HTML utama tetap divalidasi ulang.
+- Aset publik yang namanya tidak ber-hash jangan diberi `immutable`.
+- Cache CDN bukan pengganti auth: halaman privat dan API user harus `Cache-Control: private, no-store` atau tidak di-cache.
 
-Cache data yang sering diakses dan jarang berubah:
+## Application Cache di Go (`hmdc-be`)
 
-| Data Type       | TTL      | Invalidation        |
-| --------------- | -------- | ------------------- |
-| User profile    | 1 jam    | On update           |
-| Product catalog | 15 menit | On CRUD             |
-| Session         | 24 jam   | On logout           |
-| API response    | 5 menit  | Cache key + version |
-
-### 3. Database Cache (Query Cache)
-
-Gunakan built-in query cache jika tersedia (PostgreSQL tidak punya built-in query cache, gunakan Redis layer).
-
-### 4. In-Memory Cache
-
-Gunakan untuk data hyper-local per request:
+`internal/outbound/cache` mendefinisikan interface:
 
 ```go
-// Go: simple in-memory cache
-var cache = make(map[string]interface{})
-var mu sync.RWMutex
-
-func GetCached(key string) (interface{}, bool) {
-    mu.RLock()
-    defer mu.RUnlock()
-    v, ok := cache[key]
-    return v, ok
+type Cache interface {
+    Get(ctx context.Context, key string, dest any) error
+    Set(ctx context.Context, key string, value any, expiration time.Duration) error
+    Delete(ctx context.Context, key string) error
+    DeleteByPrefix(ctx context.Context, prefix string) error
 }
 ```
 
-## Redis Patterns
+### Fallback NullCache
 
-### Cache-Aside (Lazy Loading)
+- `NewRedisClientOptional` mencoba koneksi Redis hingga 5 kali (timeout 2 detik per percobaan). Jika tetap gagal, ia mengembalikan `nil` dan aplikasi memakai **`NullCache`**.
+- `NullCache` tidak menyimpan apa pun dan `Get` selalu mengembalikan `cache.ErrMiss`. Ini penting: caller harus memperlakukan `ErrMiss` sebagai "tidak ada di cache, ambil dari database", bukan error fatal.
+- Redis mati tidak boleh membuat API ikut mati; cache hanya akselerator.
 
-```
-1. Cek cache
-2. Kalau miss → query DB → store ke cache
-3. Return data
-```
+### Prefiks Key
+
+- `RedisCache` memberi prefiks dari `Cache.Prefix` (mis. `gokit:` atau nama app), sehingga beberapa layanan bisa berbagi Redis tanpa tabrakan.
+- Key disusun dengan namespace: `<prefix>:<resource>:<id>` atau `<prefix>:<resource>:<filter-hash>`.
+- `DeleteByPrefix` dipakai untuk invalidasi kelompok (mis. semua daftar produk saat katalog berubah).
+
+### Cache-Aside
 
 ```go
-func GetUser(ctx context.Context, id string) (*User, error) {
-    // 1. Cek cache
-    key := fmt.Sprintf("user:%s", id)
-    cached, err := redis.Get(ctx, key).Result()
+func (s *Service) GetUser(ctx context.Context, id uuid.UUID) (domain.User, error) {
+    var user domain.User
+    key := "user:" + id.String()
+
+    err := s.cache.Get(ctx, key, &user)
     if err == nil {
-        var user User
-        json.Unmarshal([]byte(cached), &user)
-        return &user, nil
+        return user, nil
+    }
+    if !errors.Is(err, cache.ErrMiss) {
+        s.log.WarnContext(ctx, "cache get failed", "key", key, "error", err)
     }
 
-    // 2. Query DB
-    user, err := db.FindUser(ctx, id)
+    user, err = s.repo.FindByID(ctx, id)
     if err != nil {
-        return nil, err
+        return domain.User{}, err
     }
 
-    // 3. Store ke cache
-    data, _ := json.Marshal(user)
-    redis.Set(ctx, key, data, time.Hour)
-
+    if err := s.cache.Set(ctx, key, user, 10*time.Minute); err != nil {
+        s.log.WarnContext(ctx, "cache set failed", "key", key, "error", err)
+    }
     return user, nil
 }
 ```
 
-### Write-Through
-
-```
-1. Write ke DB
-2. Write ke cache (update/invalidate)
-3. Return
-```
+### Invalidasi (Write-Through/Delete)
 
 ```go
-func UpdateUser(ctx context.Context, id string, data UpdateUserInput) error {
-    // 1. Update DB
-    if err := db.UpdateUser(ctx, id, data); err != nil {
-        return err
+func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, in UpdateInput) (domain.User, error) {
+    user, err := s.repo.Update(ctx, id, in)
+    if err != nil {
+        return domain.User{}, err
     }
-
-    // 2. Invalidate cache
-    key := fmt.Sprintf("user:%s", id)
-    redis.Del(ctx, key)
-
-    return nil
+    _ = s.cache.Delete(ctx, "user:"+id.String())
+    return user, nil
 }
 ```
 
-## Cache Key Naming
+- **Invalidate setelah commit DB**, bukan sebelum; jika tidak, request lain bisa mengisi cache dengan data lama.
+- Untuk daftar yang difilter, gunakan versi/namespace atau `DeleteByPrefix`.
+- Jangan men-cache data yang bergantung pada user/permission tanpa memasukkan scope (org/user) ke key.
 
-```
-<resource>:<id>:<version>
-<resource>:list:<filter_hash>
-```
+## Testing Cache dengan miniredis
 
-Contoh:
+Test `hmdc-be` (`internal/outbound/cache/cache_test.go`) memakai **`miniredis`** — server Redis in-process dengan protokol wire nyata, tanpa Redis server dan tanpa cgo:
 
-```
-user:123:v1
-products:list:category=electronics_page=1
-```
-
-## Stale-While-Revalidate
-
-Untuk frontend, gunakan pattern SWR dengan TanStack Query:
-
-```ts
-const { data } = useQuery({
-  queryKey: ["users"],
-  queryFn: fetchUsers,
-  staleTime: 5 * 60 * 1000, // 5 menit
-  gcTime: 10 * 60 * 1000, // 10 menit
-});
+```go
+func newTestRedis(t *testing.T) (*redis.Client, *miniredis.Miniredis) {
+    t.Helper()
+    mr := miniredis.RunT(t)
+    client := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+    t.Cleanup(func() { _ = client.Close() })
+    return client, mr
+}
 ```
 
-## When NOT to Cache
+Yang diuji:
 
-- Data real-time (stock prices, chat messages)
-- Data user-private yang sensitif
-- Data yang sering berubah (< 1 menit)
-- Large files (video, bulk data)
+- `NullCache` selalu `ErrMiss` (caller tidak boleh mengira data kosong dari cache).
+- Set/Get/Delete/DeleteByPrefix dengan prefiks dan TTL (`mr.FastForward` untuk kedaluwarsa).
+- JSON marshal/unmarshal value dan kasus key tidak ditemukan.
+
+## Rate Limit dan Session Cache
+
+- **Better Auth** (`svelte-boilerplate`, `ecommerce`) memakai rate limit store Redis agar beberapa instance berbagi hitungan; `customRules` menentukan window/max per endpoint. Tanpa `REDIS_URL`, boilerplate memakai `MemoryRateLimitStore` — cukup untuk lokal, tidak untuk produksi multi-instance.
+- **`hmdc-be`** memakai `go-chi/httprate` untuk endpoint publik dan terautentikasi; batas disimpan dari config. Untuk deployment multi-instance, gunakan store bersama (Redis) atau pastikan limiter dijalankan di lapisan yang tepat.
+- **Better Auth session**: sumber kebenaran tetap database; Redis dipakai sebagai secondary storage agar pembacaan sesi dan rate limit cepat.
+- **Elysia (`ecommerce`)**: sesi/auth memakai Redis secondary storage (`@better-auth/redis-storage` + `ioredis`) dengan persistensi MySQL.
+
+## Key Naming dan TTL
+
+```
+<app>:<resource>:<id>
+<app>:<resource>:list:<scope>:<filter-hash>
+<app>:ratelimit:<action>:<ip|user>
+```
+
+| Data                        | TTL awal     | Invalidasi                 |
+| --------------------------- | ------------ | -------------------------- |
+| Profil user                 | 10–60 menit  | Hapus key saat update      |
+| Katalog / master data       | 5–15 menit   | `DeleteByPrefix` saat CRUD |
+| Daftar terfilter            | 1–5 menit    | Naikkan versi namespace    |
+| Session store (Better Auth) | sesuai sesi  | Logout/revoke              |
+| Rate limit window           | 10–300 detik | Otomatis kedaluwarsa       |
+| Pending presign upload      | 10 menit     | Confirm / sweeper          |
+
+Selalu set TTL pada cache dan session; jangan menyimpan data bisnis permanen hanya di Redis.
+
+## Kapan Jangan Men-cache
+
+- Data real-time yang harus konsisten (stok, saldo, status pembayaran).
+- Data sensitif user yang tidak boleh tersimpan di shared cache.
+- Data yang berubah lebih cepat dari TTL.
+- File besar (pakai object storage + presigned URL, bukan cache).
+- Operasi yang harus selalu membaca state terbaru setelah commit (transaksi, approval).
+
+## Catatan Frontend
+
+Stack frontend saat ini tidak memakai library query cache seperti TanStack Query; data diambil lewat loader SvelteKit/React Router atau IndexedDB (`patok`). Untuk HTTP cache, andalkan `Cache-Control` di server/CDN. Jika suatu saat menambah query cache client, tetap ikuti aturan key + invalidasi di atas dan jangan menyimpan data privat di cache persisten tanpa scope.
+
+Lihat [[architecture/database-design|Database Design]] untuk index dan query, dan [[notes/performance|Performance Optimization]] untuk profiling.
