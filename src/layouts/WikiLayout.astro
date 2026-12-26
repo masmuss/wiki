@@ -1,13 +1,16 @@
 ---
-import { X } from "@lucide/astro";
-import WikiHeader from "@/components/wiki/WikiHeader.astro";
-import WikiNav from "@/components/wiki/WikiNav.astro";
-import WikiSidebarLeft from "@/components/wiki/WikiSidebarLeft.astro";
-import WikiSidebarRight from "@/components/wiki/WikiSidebarRight.astro";
-import BaseLayout from "./BaseLayout.astro";
-import { SITE } from "@/lib/site-config";
+import CodeCopy from "@/components/wiki/prose/CodeCopy.astro";
+import HeadingAnchors from "@/components/wiki/prose/HeadingAnchors.astro";
+import WikiHeader from "@/components/wiki/shell/WikiHeader.astro";
+import WikiPager from "@/components/wiki/nav/WikiPager.astro";
+import WikiSidebarRight from "@/components/wiki/shell/WikiSidebarRight.astro";
+import NoteLinkList from "@/components/wiki/note/NoteLinkList.astro";
+import WikiShell from "./WikiShell.astro";
 import { generateBreadcrumbs } from "@/lib/wiki/generate-breadcrumbs";
-import { Button } from "@/components/ui/button";
+import { selectTocHeadings } from "@/lib/wiki/headings";
+import type { NoteNavigation } from "@/lib/wiki/navigation";
+import type { NoteSummary } from "@/lib/wiki/notes";
+import type { GrowthStage } from "@/lib/wiki/types";
 
 interface Heading {
   depth: number;
@@ -17,119 +20,147 @@ interface Heading {
 
 interface Props {
   title: string;
-  description: string;
-  growthStage: string;
+  description?: string;
+  growthStage: GrowthStage;
+  createdAt: Date;
   updatedAt: Date;
+  readingTime?: number;
   headings?: Heading[];
   tags?: string[];
+  backlinks?: NoteSummary[];
+  navigation?: NoteNavigation;
+  related?: NoteSummary[];
   rawContent?: string;
   downloadFilename?: string;
+  sourceHref?: string;
 }
 
 const {
   title,
   description,
   growthStage,
+  createdAt,
   updatedAt,
+  readingTime = 1,
   headings = [],
   tags = [],
+  backlinks = [],
+  navigation = { previous: null, next: null },
+  related = [],
   rawContent,
   downloadFilename,
+  sourceHref,
 } = Astro.props;
 
-const breadcrumbs = generateBreadcrumbs(Astro.url.pathname);
+const breadcrumbs = generateBreadcrumbs(Astro.url.pathname, title);
+const tocHeadings = selectTocHeadings(headings);
 ---
 
-<BaseLayout title={title} description={`${description} - ${SITE.name}`}>
-  <div class="min-h-screen bg-background text-foreground">
-    <div
-      class="grid grid-cols-1 md:grid-cols-[0.33fr_1fr_0.33fr] max-w-10/12 md:gap-8 lg:gap-16 mx-auto px-4 relative md:pb-12 lg:pb-20"
-    >
-      <aside class="hidden md:block">
-        <WikiSidebarLeft />
-      </aside>
+<WikiShell
+  title={title}
+  description={description ?? title}
+  pageType="article"
+  publishedTime={createdAt}
+  modifiedTime={updatedAt}
+  tags={tags}
+  {breadcrumbs}
+  hasRightSidebar
+>
+  <div class="max-w-reading">
+    <WikiHeader
+      {title}
+      summary={description}
+      {breadcrumbs}
+      {growthStage}
+      {updatedAt}
+      {readingTime}
+      {rawContent}
+      {downloadFilename}
+      {sourceHref}
+    />
 
-      <main class="min-w-0">
-        <WikiHeader
-          {title}
-          {breadcrumbs}
-          {growthStage}
-          {updatedAt}
-          {rawContent}
-          {downloadFilename}
-        />
+    <article class="custom-prose" data-pagefind-body>
+      <slot />
+    </article>
 
-        <article class="custom-prose max-w-none" data-pagefind-body>
-          <slot />
-        </article>
-      </main>
-
-      <aside class="hidden md:block">
-        <WikiSidebarRight headings={headings} {tags} />
-      </aside>
-    </div>
-
-    <!-- Mobile nav drawer -->
-    <div id="mobile-nav" class="fixed inset-0 z-50 md:hidden" inert>
-      <div
-        id="mobile-nav-backdrop"
-        class="fixed inset-0 bg-black/30 backdrop-blur-sm"
+    {related.length > 0 && (
+      <section
+        aria-labelledby="related-heading"
+        class="mt-16 border-t border-border/70 pt-6"
       >
-      </div>
-      <div
-        id="mobile-nav-panel"
-        class="fixed inset-y-0 left-0 z-10 flex w-72 max-w-[80vw] flex-col bg-background border-r border-border shadow-lg"
-      >
-        <div
-          class="flex items-center justify-between border-b border-border h-16 px-4"
+        <h2
+          id="related-heading"
+          class="mb-4 font-mono text-meta font-medium uppercase tracking-label text-muted-foreground"
         >
-          <span class="font-serif text-lg font-semibold tracking-tight"
-            >Navigation</span
-          >
-          <Button
-            variant="ghost"
-            size="icon"
-            id="mobile-nav-close"
-            aria-label="Close navigation"
-          >
-            <X class="size-5" />
-          </Button>
-        </div>
-        <div class="flex-1 overflow-y-auto px-4 py-4">
-          <WikiNav />
-        </div>
-      </div>
-    </div>
+          Related notes
+        </h2>
+        <NoteLinkList notes={related} />
+      </section>
+    )}
+
+    {backlinks.length > 0 && (
+      <section
+        aria-labelledby="backlinks-heading"
+        class="mt-16 border-t border-border/70 pt-6"
+      >
+        <h2
+          id="backlinks-heading"
+          class="mb-4 font-mono text-meta font-medium uppercase tracking-label text-muted-foreground"
+        >
+          Linked from · {backlinks.length}{" "}
+          {backlinks.length === 1 ? "note" : "notes"}
+        </h2>
+        <NoteLinkList notes={backlinks} />
+      </section>
+    )}
+
+    <WikiPager previous={navigation.previous} next={navigation.next} />
   </div>
-</BaseLayout>
 
-<style is:global>
-  #mobile-nav {
-    pointer-events: none;
-  }
+  {tocHeadings.length > 0 && (
+    <details class="group fixed bottom-4 right-4 z-40 w-auto wiki-mobile-toc rounded-md border border-border/70 bg-background/95 shadow-sm backdrop-blur-sm open:w-64 xl:hidden">
+      <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 font-mono text-meta font-medium uppercase tracking-eyebrow text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+        Contents
+        <span
+          aria-hidden="true"
+          class="ml-auto text-sm leading-none group-open:hidden"
+        >
+          +
+        </span>
+        <span
+          aria-hidden="true"
+          class="ml-auto hidden text-sm leading-none group-open:inline"
+        >
+          −
+        </span>
+      </summary>
+      <nav
+        aria-label="Table of contents"
+        class="wiki-mobile-toc-nav space-y-0.5 overflow-y-auto border-t border-border/60 px-3 py-2"
+      >
+        {tocHeadings.map((h) => (
+          <a
+            href={`#${h.slug}`}
+            class:list={[
+              "block py-1 text-nav leading-snug text-muted-foreground hover:text-foreground",
+              h.depth === 3 && "pl-3",
+              h.depth === 4 && "pl-6",
+            ]}
+          >
+            {h.text}
+          </a>
+        ))}
+      </nav>
+    </details>
+  )}
 
-  #mobile-nav-backdrop {
-    opacity: 0;
-    transition: opacity 0.3s;
-  }
+  <Fragment slot="right">
+    <WikiSidebarRight headings={headings} {tags} />
+  </Fragment>
+</WikiShell>
 
-  #mobile-nav-panel {
-    transform: translateX(-100%);
-    transition: transform 0.3s;
-  }
-
-  html[data-mobile-nav="true"] #mobile-nav {
-    pointer-events: auto;
-  }
-
-  html[data-mobile-nav="true"] #mobile-nav-backdrop {
-    opacity: 1;
-  }
-
-  html[data-mobile-nav="true"] #mobile-nav-panel {
-    transform: translateX(0);
-  }
-</style>
+<CodeCopy />
+<HeadingAnchors />
 
 <script>
   let tocObserver: IntersectionObserver | null = null;
@@ -163,13 +194,12 @@ const breadcrumbs = generateBreadcrumbs(Astro.url.pathname);
           if (!slug) return;
 
           tocLinks.forEach((link, s) => {
-            if (s === slug) {
-              link.classList.add("text-primary", "font-medium");
-              link.classList.remove("text-muted-foreground");
-            } else {
-              link.classList.remove("text-primary", "font-medium");
-              link.classList.add("text-muted-foreground");
-            }
+            const isActive = s === slug;
+            link.classList.toggle("text-foreground", isActive);
+            link.classList.toggle("font-medium", isActive);
+            link.classList.toggle("border-accent", isActive);
+            link.classList.toggle("text-muted-foreground", !isActive);
+            link.classList.toggle("border-transparent", !isActive);
           });
         },
         {
