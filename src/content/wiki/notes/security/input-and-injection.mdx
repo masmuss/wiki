@@ -22,7 +22,7 @@ Validasi semua input di server, bukan hanya di form klien.
 
 - **TypeScript/Svelte/React**: skema Zod 4, bisa dipakai bersama antara form dan handler.
 - **Go**: `go-playground/validator/v10` pada DTO handler, plus validasi semantik di layer app.
-- **Import Excel**: validasi per baris dan kembalikan detail baris yang gagal (status 422) alih-alih menggagalkan seluruh file tanpa informasi.
+- **Import Excel**: parsing dilakukan di frontend, lalu baris dikirim sebagai JSON; API tetap memvalidasi ulang tiap baris dan mengembalikan detail baris yang gagal (status 422) alih-alih menggagalkan seluruh file tanpa informasi.
 
 ```ts
 import { z } from "zod";

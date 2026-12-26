@@ -1,0 +1,197 @@
+---
+title: "Offline-First & Backup Data (IndexedDB)"
+description: "Pola lokal-first patok: IndexedDB dengan idb dan migrasi versi, Web Locks untuk multi-tab, backup JSON tervalidasi, restore atomik, dan invariant referensi."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["guides", "indexeddb", "offline", "backup"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [MDN IndexedDB API](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)
+- [idb Documentation](https://github.com/jakearchibald/idb)
+- [MDN Web Locks API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API)
+- [MDN File API](https://developer.mozilla.org/en-US/docs/Web/API/File_API)
+- [MDN Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API)
+- [Zod Documentation](https://zod.dev/)
+
+## Prinsip
+
+`patok` tidak memiliki backend: seluruh data tinggal di browser pengguna dan tetap bisa dipakai tanpa jaringan.
+
+- **IndexedDB adalah database utama**, diakses lewat `idb` (`openDB`), bukan `localStorage`.
+- **Adapter menyembunyikan detail database**: repository memanggil `StorageAdapter.readAll()` / `replaceAll(data)`; viewmodel memanggil repository.
+- **Migrasi harus aman dan teruji** untuk setiap kenaikan versi database.
+- **Backup adalah format publik** yang harus tervalidasi ketat sebelum menyentuh data.
+- **Tulis lintas tab diserialisasi** agar tidak ada update yang hilang.
+
+## Skema IndexedDB
+
+Adapter `src/lib/data/adapters/indexeddb.ts`:
+
+```ts
+const DATABASE_VERSION = 5;
+
+const STORE_NAMES = [
+  "settings",
+  "roles",
+  "clients",
+  "projects",
+  "features",
+  "otherCosts",
+  "warranty",
+  "frozenQuotes",
+  "invoices",
+] as const;
+```
+
+- Semua store memakai `keyPath: "id"`; `settings` menyimpan satu record.
+- `readAll()` membaca semua store dalam **satu transaksi readonly**; `replaceAll(data)` melakukan clear + put semua store dalam **satu transaksi readwrite**, sehingga restore tidak terlihat setengah jadi.
+- `navigator.storage.persist()` diminta secara best-effort agar browser tidak menghapus data saat penyimpanan menipis (error diabaikan).
+
+### Migrasi Versi
+
+`upgrade(db, oldVersion, _newVersion, tx)` membuat store yang belum ada lalu menjalankan migrasi bertahap:
+
+```ts
+async function migrateStores(
+  tx: UpgradeTransaction,
+  oldVersion: number,
+): Promise<void> {
+  if (oldVersion < 2) await migrateTaxFields(tx); // vatRate → taxes[] (settings, projects)
+  if (oldVersion < 4) await migrateLocale(tx); // locale default 'en'
+  if (oldVersion < 5) await migrateSettingsDefaults(tx); // merge defaultSettingsValues
+}
+```
+
+- **v1 → v2**: field `vatRate` di settings dan projects diganti `taxes` (melalui `taxesFromVat`); field lama dihapus.
+- **v3**: locale yang sudah ada dipertahankan; database v3 tanpa locale mendapat `en`; data lama tidak hilang.
+- **v4 → v5**: field settings baru diisi nilai default dengan merge `{ ...defaultSettingsValues, ...record }` tanpa menimpa nilai yang sudah disimpan.
+- Jika migrasi gagal, transaksi di-abort (data tidak setengah termigrasi).
+- **Test upgrade**: `indexeddb.spec.ts` membuat database versi lama secara manual lalu membuka dengan adapter; setiap versi (v1, v2, v3, v4) punya test yang memverifikasi data lama terjaga dan field baru benar. Tambahkan test untuk setiap kenaikan `DATABASE_VERSION`.
+
+## Multi-Tab dan Urutan Tulis
+
+Dua tab bisa membaca data yang sama lalu menulis bergantian; tanpa penguncian, tulisan terakhir menimpa perubahan tab lain (lost update). `src/lib/data/write-lock.ts`:
+
+```ts
+const WRITE_LOCK = "patok-write";
+
+export async function withWriteLock<T>(work: () => Promise<T>): Promise<T> {
+  if (typeof navigator === "undefined" || !navigator.locks) return work();
+
+  return navigator.locks.request(WRITE_LOCK, work);
+}
+```
+
+- `repository.initialize()` dan `repository.importAll()` dibungkus `withWriteLock`, sehingga read-modify-write berurutan antar tab.
+- Fallback tanpa `navigator.locks` menjalankan `work()` langsung — hanya aman untuk satu tab; jangan mengandalkan multi-tab di browser yang tidak mendukung Web Locks.
+- E2E membuktikan tulisan dari dua tab tetap tersimpan setelah reload; pertahankan test ini saat mengubah repository.
+
+## Format Backup JSON
+
+Backup adalah file JSON mandiri dengan identitas aplikasi dan versi skema sendiri (terpisah dari versi IndexedDB):
+
+```ts
+export const BACKUP_APP = "patok";
+export const CURRENT_SCHEMA_VERSION = 1;
+
+// { app, schemaVersion, exportedAt, data }
+```
+
+```json
+{
+  "app": "patok",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-19T00:00:00.000Z",
+  "data": {
+    "settings": {
+      "id": "...",
+      "quoteNumberPattern": "QUO-{YYYY}-{seq:3}",
+      "lastExportAt": null
+    },
+    "roles": [],
+    "clients": [],
+    "projects": [],
+    "features": [],
+    "otherCosts": [],
+    "warranty": [],
+    "frozenQuotes": [],
+    "invoices": []
+  }
+}
+```
+
+- `createBackup(data, now)` menyalin data dengan `structuredClone` agar objek live tidak ikut bermutasi.
+- `serializeBackup` menghasilkan string JSON yang diunduh sebagai `patok-YYYY-MM-DD.json`; setelah unduhan berhasil, `settings.lastExportAt` diperbarui.
+- **Versi backup berbeda dari versi IndexedDB**: `CURRENT_SCHEMA_VERSION` saat ini `1`. Kenaikan versi backup hanya jika bentuk file backup berubah; kenaikan versi IndexedDB untuk migrasi penyimpanan lokal.
+
+## Validasi dan Restore
+
+`parseBackup(text)` memvalidasi berurutan dan melempar `BackupError` dengan `code` + `path`:
+
+| Kode                 | Penyebab                                               | Contoh pesan                                         |
+| -------------------- | ------------------------------------------------------ | ---------------------------------------------------- |
+| `invalid-json`       | Teks bukan JSON                                        | `File is not valid JSON`                             |
+| `not-patok`          | `app` bukan `"patok"`                                  | `File is not a Patok backup`                         |
+| `newer-version`      | `schemaVersion` lebih baru dari yang didukung          | `Backup version 2 is newer than supported version 1` |
+| `invalid-schema`     | versi tidak valid/usang, atau gagal `backupFileSchema` | pesan Zod + path field (mis. `data.projects.0`)      |
+| `invalid-references` | referensi antar record rusak                           | path referensi (mis. `projects.0.clientId`)          |
+
+Validasi referensi (`validateReferences`) memastikan:
+
+- ID record unik per store;
+- `project.clientId` menunjuk client yang ada;
+- setiap key `allocationPercents` menunjuk role yang ada;
+- `feature.projectId`, `otherCost`, `warranty`, `frozenQuote`, `invoice` menunjuk project yang ada;
+- `warranty.roleId` menunjuk role; `invoice.frozenQuoteId`/`projectId` sesuai (aturan referensi mengikuti entity).
+
+Alur impor di UI:
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant VM as Backup ViewModel
+  participant D as Domain Backup
+  participant R as Repository
+  participant IDB as IndexedDB
+
+  U->>VM: pilih file
+  VM->>R: readTextFile(file)
+  VM->>D: parseBackup(text)
+  D-->>VM: AppData (atau BackupError)
+  VM-->>U: AlertDialog ringkasan jumlah record
+  U->>VM: konfirmasi
+  VM->>R: importAll(text) (withWriteLock)
+  R->>IDB: replaceAll dalam satu transaksi
+  IDB-->>VM: selesai
+  VM-->>U: pesan "imported"
+```
+
+- File invalid (mis. `{` atau `{"app":"other"}`) menampilkan pesan error dan **tidak mengubah data**; dialog konfirmasi tidak muncul.
+- Restore hanya terjadi setelah pengguna melihat ringkasan jumlah record dan menekan konfirmasi.
+- Viewmodel memakai `createAsyncCommand()` untuk mencegah aksi ganda saat proses berjalan; state `pendingImport` menyimpan teks + counts + nama file sampai dikonfirmasi/dibatalkan.
+- Setelah export, peringatan muncul bila `lastExportAt` kosong (belum pernah export) atau lebih tua dari 7 hari (`EXPORT_WARNING_DAYS`).
+
+## Testing
+
+- **Domain**: `parseBackup` untuk JSON rusak, app salah, versi lebih baru, versi tidak valid, schema invalid, referensi rusak; `serialize` → `parse` round-trip menghasilkan data identik.
+- **Adapter**: upgrade tiap versi lama, `replaceAll` menyimpan semua store, `readAll` mengembalikan array kosong untuk store kosong.
+- **Repository**: `exportAll`/`importAll` mengembalikan/menulis data, write lock dipakai saat import, restore atomik (gagal = data lama utuh).
+- **Viewmodel**: file invalid tidak membuat `pendingImport`; confirm memanggil import; counts per entity benar.
+- **E2E**: file invalid menampilkan error tanpa mengubah jumlah record (mis. kartu role); export menghasilkan file; tulisan dua tab bertahan setelah reload.
+
+## Checklist
+
+- [ ] Semua akses IndexedDB lewat adapter/repository, bukan komponen
+- [ ] Versi database naik disertai migrasi bertahap dan test dari tiap versi lama
+- [ ] Semua transaksi multi-store memakai satu transaksi
+- [ ] Operasi read-modify-write dibungkus `withWriteLock`
+- [ ] Backup memiliki `app` + `schemaVersion` dan ditolak bila lebih baru
+- [ ] Restore tervalidasi skema + referensi sebelum `replaceAll`
+- [ ] UI menampilkan ringkasan dan meminta konfirmasi sebelum menimpa data
+- [ ] Data tidak valid tidak mengubah database
+
+Lihat [[stacks/svelte/svelte-local-env|SvelteKit Local Environment Setup]], [[guides/testing/svelte-vitest|Testing Svelte]], dan [[architecture/database-design|Database Design]].

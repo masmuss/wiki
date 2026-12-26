@@ -77,7 +77,7 @@ const loadChart = () => import("./chart");
 
 - Semua endpoint list memakai pagination dengan batas maksimum; hindari `SELECT *` pada tabel lebar dan kirim hanya field yang dibutuhkan.
 - Untuk operasi massal (import, sinkronisasi), gunakan batch insert/update dan transaksi per batch agar tidak membanjiri database.
-- Import Excel besar diproses per baris dengan pelaporan error per baris, bukan menahan satu transaksi raksasa.
+- Import Excel besar diparse di frontend (gunakan Web Worker bila perlu), lalu dikirim sebagai JSON batch ke API; API memproses per batch dengan pelaporan error per baris, bukan menahan satu transaksi raksasa.
 
 ### Cache dan Rate Limit
 

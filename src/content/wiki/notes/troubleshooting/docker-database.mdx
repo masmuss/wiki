@@ -56,6 +56,6 @@ Cek `docker ps`, port (`lsof -i :5432`), dan connection string di `.env`. Test i
 
 ### Import Excel gagal 422
 
-Baca detail error per baris di body response, bukan hanya status. Biasanya karena format kolom/tanggal tidak sesuai template atau nilai enum tidak dikenal. Perbaiki data sumber atau tambahkan pesan validasi per kolom di handler; jangan mengembalikan error generik tanpa baris.
+Parsing file dilakukan di frontend; frontend mengirim JSON `rows` ke API. Bila API membalas 422, baca detail error per baris di body response (`line`, `column`, `message`), bukan hanya status. Biasanya karena format kolom/tanggal tidak sesuai template, nilai enum tidak dikenal, atau referensi (kelas/role) tidak ditemukan di server. Perbaiki di frontend (parser/validasi) atau data sumber; API tetap memvalidasi ulang walaupun frontend sudah memeriksa.
 
 Kembali ke [[notes/troubleshooting/overview|Troubleshooting Guide]] atau [[guides/testing/overview|Testing Standards]] untuk test integrasi.

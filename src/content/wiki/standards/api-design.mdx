@@ -1,6 +1,6 @@
 ---
 title: "API Design Standards"
-description: "Standarisasi desain REST API untuk semua backend service."
+description: "Standar REST API proyek: envelope sukses dan error hmdc-be dengan apperr/request_id, pagination, versi URL, OpenAPI + Scalar/Swagger, dan filter tervalidasi."
 createdAt: 2026-07-09
 updatedAt: 2026-12-26
 tags: ["standards", "api", "rest"]
@@ -11,178 +11,107 @@ growthStage: "evergreen"
 ## Official Documentation
 
 - [RFC 9110 HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html)
+- [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html)
 - [OpenAPI Specification](https://spec.openapis.org/oas/latest.html)
 - [MDN HTTP Status](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status)
+- [swaggest/openapi-go](https://github.com/swaggest/openapi-go)
+- [Scalar API Reference](https://scalar.com/)
+- [Elysia OpenAPI](https://elysiajs.com/patterns/openapi.html)
 
-## URL Structure
+## Envelope Response (`hmdc-be`)
 
-Gunakan **plural nouns** untuk resource:
+Semua response JSON memakai `response.Envelope`:
 
-```
-GET    /api/v1/users          # List users
-POST   /api/v1/users          # Create user
-GET    /api/v1/users/:id      # Get user by ID
-PUT    /api/v1/users/:id      # Update user
-DELETE /api/v1/users/:id      # Delete user
-GET    /api/v1/users/:id/posts # Nested resource
+```json
+{ "message": "opsional", "data": {}, "meta": {}, "error": "kode" }
 ```
 
-## Versioning
-
-Gunakan prefix `/v1/`, `/v2/` di URL.
-Hanya increment kalau ada breaking changes.
-
-## Response Format
-
-### Success
-
-Semua response sukses mengikuti envelope yang konsisten:
+- **Sukses**: `response.OK(data, message)` atau `response.WriteJSON(w, status, response.Envelope{Message: "...", Data: data, Meta: meta})`. `message` opsional; `data` objek untuk satu resource, array untuk list.
+- **Error**: `ErrorEnvelope`:
 
 ```json
 {
-  "data": { ... } | [ ... ],
-  "meta": { ... }    // optional, hanya untuk collection/list
-}
-```
-
-#### Single Object (`data` adalah objek)
-
-Untuk endpoint yang return satu resource:
-
-```json
-{
-  "data": {
-    "id": "usr_2v6d8x1",
-    "name": "Ahmad Musafir",
-    "email": "khoirul@example.com",
-    "role": "admin",
-    "created_at": "2026-07-01T08:00:00Z"
-  }
-}
-```
-
-Contoh endpoint:
-
-```
-GET    /api/v1/users/:id      → { data: User }
-POST   /api/v1/users          → { data: User }              // 201
-PUT    /api/v1/users/:id      → { data: User }
-DELETE /api/v1/users/:id      → { data: null }              // 204, body optional
-```
-
-#### Collection / Array (`data` adalah array)
-
-Untuk endpoint yang return list:
-
-```json
-{
-  "data": [
-    {
-      "id": "usr_2v6d8x1",
-      "name": "Ahmad Musafir",
-      "email": "khoirul@example.com"
-    },
-    {
-      "id": "usr_9k3m5p2",
-      "name": "John Doe",
-      "email": "john@example.com"
-    }
-  ],
+  "message": "Pesan untuk pengguna",
+  "error": "kode_mesin",
   "meta": {
-    "page": 1,
-    "per_page": 20,
-    "total": 150,
-    "total_pages": 8
+    "request_id": "abc-123",
+    "fields": [{ "field": "email", "message": "email tidak valid" }]
   }
 }
 ```
 
-Contoh endpoint:
+- **Jangan** menulis error `http.Error`/JSON manual; selalu lewat `apperr` + `response.WriteAppError(w, r, err)` agar envelope, kode, status, dan `request_id` konsisten.
+- Header tambahan pada error: `X-Error-Code`, `X-Request-ID`.
+- **`meta`** wajib untuk list (pagination) dan error (request_id/fields); opsional untuk single resource.
 
-```
-GET /api/v1/users             → { data: User[], meta: PaginationMeta }
-GET /api/v1/users/:id/posts   → { data: Post[], meta: PaginationMeta }
-GET /api/v1/search            → { data: Result[], meta: PaginationMeta }
-```
+### Mapping Error (`apperr`)
 
-#### Aturan `data`
+| Kind / kondisi                            | Status | `error` code                         | Catatan                                           |
+| ----------------------------------------- | ------ | ------------------------------------ | ------------------------------------------------- |
+| `apperr.NotFound`                         | 404    | kode pemanggil (mis. `hr.not_found`) | Mismatch scope organisasi juga mengembalikan 404  |
+| `apperr.Unauthorized`                     | 401    | kode                                 | Belum login / token invalid                       |
+| `apperr.Forbidden`                        | 403    | kode                                 | Login tapi tidak punya permission                 |
+| `apperr.BadRequest`                       | 400    | kode (mis. `common.invalid_id`)      | ID/filter tidak valid                             |
+| `apperr.Validation` / `validate.Error`    | 422    | `validation_failed`                  | `meta.fields` berisi daftar field gagal           |
+| `errors.Is(err, validate.ErrInvalidJSON)` | 400    | `invalid_json`                       | Body bukan JSON valid                             |
+| `apperr.Conflict`                         | 409    | kode                                 | Duplikat/state conflict                           |
+| `database.ErrNotFound`                    | 404    | `record_not_found`                   | Record tidak ada                                  |
+| `database.ErrUnknownReference`            | 400    | `unknown_reference`                  | FK/referensi tidak ditemukan                      |
+| error lain / panic tertangkap             | 500    | `common.internal`                    | Pesan umum; detail hanya di log dengan request_id |
 
-| Kondisi                        | Bentuk `data`             | `meta`    |
-| ------------------------------ | ------------------------- | --------- |
-| Single resource (GET by ID)    | **Object**                | Tidak ada |
-| Create / Update / Delete       | **Object**                | Tidak ada |
-| List / Search / Filter         | **Array**                 | Wajib ada |
-| Empty list                     | **Array kosong** `[]`     | Wajib ada |
-| Endpoint non-resource (health) | **Object** atau primitive | Tidak ada |
+Aturan:
 
-> [!WARNING]
-> **Jangan** kirim object langsung tanpa `data` wrapper. **Jangan** kirim array langsung di root tanpa envelope. Konsistensi envelope memudahkan client handling global.
+- **Validasi input 422**, bukan 400; 400 untuk request yang tidak bisa diparse (JSON invalid, ID bukan UUID, unknown reference).
+- Error 5xx **disanitasi**: kode menjadi `common.internal` dan pesan umum; error asli dicatat di server sebagai log error (jangan bocorkan SQL/stack).
+- Kode error memakai format `<domain>.<alasan>` konsisten (mis. `student.invalid_file`, `common.invalid_organization_id`), ditulis di handler/service sebagai `apperr.<Kind>("code", "message")`.
+- `response.WriteAppError` mengembalikan status + body; handler tidak boleh memanggil `w.WriteHeader` lagi.
 
-### Error
+## URL, Method, dan Versioning
 
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Validation failed",
-    "details": [
-      {
-        "field": "email",
-        "message": "Email is required"
-      }
-    ]
-  }
-}
-```
+- Resource memakai **plural nouns** dan method HTTP standar (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`).
+- **`hmdc-be`** mendaftarkan route per modul di root (`/hr/...`, `/assets/...`, `/rbac/...`); `hmdc-fe` memanggilnya lewat proxy same-origin `/api/backend/*` (Vite dev proxy / SSR proxy), sehingga browser tetap satu origin dan cookie aman.
+- **`ecommerce`** (Elysia) memakai prefix modul root (`/auth`, `/users`, `/products`, `/orders`).
+- **`gokit-starter`** menyediakan `/docs`, `/healthz`, `/readyz` di root; route API diletakkan di bawah prefix yang didokumentasikan.
+- Untuk API baru yang dikonsumsi pihak eksternal, gunakan prefix versi **`/api/v1`** dan naikkan versi hanya untuk breaking change. Jangan memindahkan route existing ke prefix baru tanpa masa transisi dan dokumentasi (dapat merusak klien).
+- Path parameter ditulis `{id}` di OpenAPI dan route Chi; jangan mendokumentasikan path mentah ber-kardinalitas tinggi di metrics/log.
 
-## HTTP Status Codes
+## Pagination dan Filter
 
-| Code | Description       | When                                |
-| ---- | ----------------- | ----------------------------------- |
-| 200  | OK                | GET, PUT sukses                     |
-| 201  | Created           | POST sukses                         |
-| 204  | No Content        | DELETE sukses                       |
-| 400  | Bad Request       | Validasi gagal                      |
-| 401  | Unauthorized      | Belum login                         |
-| 403  | Forbidden         | Tidak punya akses                   |
-| 404  | Not Found         | Resource tidak ditemukan            |
-| 409  | Conflict          | Duplicate data                      |
-| 422  | Unprocessable     | Validasi business logic             |
-| 429  | Too Many Requests | Rate limit                          |
-| 500  | Internal Error    | Server error (jangan expose detail) |
+`hmdc-be` (`internal/pkg/pagination`):
 
-## Pagination
-
-Gunakan **cursor-based** untuk list besar, **page-based** untuk list kecil:
-
-```json
-{
-  "data": [...],
-  "meta": {
-    "page": 1,
-    "per_page": 20,
-    "total": 150,
-    "total_pages": 8
-  }
-}
+```go
+p := pagination.NewParams(page, perPage) // page < 1 → 1; perPage < 1 → 10; perPage > 100 → 100
+meta := pagination.NewMeta(p, total)     // { "page": p.Page, "per_page": p.PerPage, "total": total }
 ```
 
-Query params: `?page=1&per_page=20` atau `?cursor=eyJpZCI6MTB9&limit=20`.
+- Parameter query `page` dan `per_page`; default `page=1`, `per_page=10`; **maksimum 100**.
+- Response list: `{ "data": [...], "meta": { "page": 1, "per_page": 10, "total": 150 } }` (array kosong `[]`, bukan `null`).
+- Filter domain memakai snake_case: `q`, `class_id`, `status`, `homeroom_only`, `academic_year`, `month`, `year`, dll. Validasi setiap filter di server: UUID harus valid (`common.invalid_id`), enum harus dikenal, boolean `homeroom_only == "true"`.
+- Filter dan scope role harus diterapkan di query database (lihat [[architecture/rbac|RBAC]]); jangan hanya memfilter di frontend.
+- Untuk list besar yang tumbuh tanpa batas, pertimbangkan keyset/cursor pagination (`?cursor=&limit=`) daripada offset dalam.
 
-## Authentication
+## OpenAPI dan Dokumentasi
 
-Gunakan **Bearer token** di header:
+- **`hmdc-be`**: spesifikasi OpenAPI dibangun programatik dengan **swaggest/openapi-go** (`internal/pkg/doc`) dan disajikan bersama UI **Scalar** di `/docs`. Security scheme Bearer didefinisikan di spec. Setiap handler mendaftarkan operasi lewat `OperationRegistrar` (path, method, tag, request/response, status error termasuk `response.ErrorEnvelope`).
+- **`gokit-starter`**: swaggest/openapi-go + Scalar di `/docs`; route didaftarkan via `RouteRegistrar`.
+- **`ecommerce`**: `@elysia/openapi` + skema TypeBox per modul; Swagger tersedia di `/docs`.
+- **Kontrak klien**: `hmdc-fe/packages/api` menyimpan `schema/openapi.json` + tipe `src/schema.d.ts` hasil `openapi-typescript`; refresh dengan `bun run schema:fetch`, commit terpisah dari perubahan UI.
+- OpenAPI harus mendokumentasikan semua status yang mungkin (200/201, 400, 401, 403, 404, 409, 422, 429, 500) dan bentuk envelope error.
 
-```
-Authorization: Bearer <token>
-```
+## Autentikasi, Otorisasi, dan Keamanan
 
-## Rate Limiting
+- **Bearer token** di header `Authorization: Bearer <access_token>`; untuk browser, token disimpan di cookie HttpOnly lewat BFF (bukan `localStorage`) — lihat [[architecture/auth-and-sso|Authentication & SSO]].
+- Endpoint publik (mis. lowongan kerja, hasil survei) dibatasi rate limit (`httprate` di Go, `elysia-rate-limit`/Better Auth di Bun) dan mengembalikan **429** saat terlewati. CORS hanya origin yang dikenal.
+- Upload file: gunakan multipart dengan batas ukuran (mis. 10 MiB `MaxBytesReader`) atau presigned URL; dokumentasikan batas dan ekstensi yang diterima.
+- Import Excel: frontend mem-parse file dan mengirim JSON `rows`; API memvalidasi ulang payload, lalu mendokumentasikan bentuk error per baris dan status **422** ketika tidak ada baris yang dibuat (lihat [[guides/excel-import-export|Excel Import & Export]]).
+- Jangan mengekspos detail internal pada error 5xx; sertakan `meta.request_id` agar pengguna bisa melapor.
 
-Return header:
+## Testing Kontrak
 
-```
-X-RateLimit-Limit: 100
-X-RateLimit-Remaining: 99
-X-RateLimit-Reset: 1620000000
-```
+- **Handler test**: envelope sukses/error, status, `X-Error-Code`, `meta.request_id`, `meta.fields` untuk validasi, sanitasi 5xx.
+- **Pagination test**: default, batas atas `per_page` (500 → 100), halaman 0/negatif → 1, offset benar.
+- **RBAC/scope test**: 401/403/404 sesuai aturan; mismatch organisasi → 404.
+- **OpenAPI snapshot**: perubahan spec yang disengaja di-commit dan direview; `hmdc-fe` typecheck memastikan tipe klien cocok dengan snapshot.
+- **Filter test**: query param invalid → 400 kode spesifik, bukan 500.
+
+Lihat [[notes/security/input-and-injection|Validasi Input]], [[guides/testing/golang|Testing Go]], dan [[architecture/rbac|RBAC]].

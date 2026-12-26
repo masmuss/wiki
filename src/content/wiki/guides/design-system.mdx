@@ -1,6 +1,6 @@
 ---
 title: "Design System"
-description: "Standar UI/UX, komponen, dan design tokens."
+description: "Standar UI lintas stack: shadcn-svelte dan shadcn/ui dengan token semantik, Tailwind 4, density, state, aksesibilitas, serta dokumen DESIGN.md per proyek."
 createdAt: 2026-07-09
 updatedAt: 2026-12-26
 tags: ["design", "ui", "tailwind"]
@@ -13,112 +13,117 @@ growthStage: "evergreen"
 - [Tailwind CSS Documentation](https://tailwindcss.com/docs)
 - [shadcn/ui](https://ui.shadcn.com/docs)
 - [shadcn-svelte](https://shadcn-svelte.com/docs)
+- [Bits UI](https://bits-ui.com/docs)
+- [Base UI](https://base-ui.com/react/overview/quick-start)
+- [Phosphor Icons](https://phosphoricons.com/)
+- [mode-watcher](https://github.com/svecosystem/mode-watcher)
 - [WCAG](https://www.w3.org/WAI/standards-guidelines/wcag/)
 - [WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/)
 
-## Filosofi
+## Sistem yang Dipakai
 
-- **Utility-first** dengan Tailwind CSS.
-- **Shadcn/ui** sebagai base component library.
-- **Consistent spacing** dengan scale 4px (0.25rem).
-- **Dark mode first** atau minimal support dark mode.
+| Stack / Proyek                   | Komponen                                            | Tema / ikon                                | Kontrak desain                 |
+| -------------------------------- | --------------------------------------------------- | ------------------------------------------ | ------------------------------ |
+| SvelteKit (`patok`)              | shadcn-svelte style `rhea` + Bits UI                | Tailwind 4 + `mode-watcher`, Phosphor      | `DESIGN.md` di root            |
+| SvelteKit (`svelte-boilerplate`) | shadcn-svelte style `vega` + Bits UI                | Tailwind 4 + `mode-watcher`, Phosphor      | `docs/ui-ux-audit.md`          |
+| React Router (`hmdc-fe`)         | shadcn/ui + Base UI (`packages/ui`), `lucide-react` | Tailwind 4 + `next-themes`                 | komponen fitur per app         |
+| Astro (`wiki`, `pictogrammer`)   | komponen Astro custom (tanpa framework UI)          | Tailwind 4, token editorial, font provider | `docs/design-system.md` (wiki) |
+| Bun + Elysia (`ecommerce`)       | — (backend; email HTML React Email)                 | —                                          | —                              |
 
-## Color Tokens
+Aturan utama: **pakai primitif yang sudah ada**, jangan menambah library komponen kedua di repo yang sama. Komponen generik tinggal di `components/ui` / `packages/ui`; komponen khusus fitur ditempatkan di folder fitur dan tidak mengubah primitif generic.
 
-Gunakan Tailwind config atau CSS variables:
+## Token dan Warna
+
+- Token didefinisikan sebagai CSS custom properties dengan nilai light dan dark (di `src/routes/layout.css`, `src/assets/styles/global.css`, atau stylesheet app). Komponen memakai utilitas semantik: `bg-background`, `bg-card`, `bg-muted`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-primary`, `text-accent`, `text-destructive`.
+- **Raw color hanya di definisi tema** (`global.css`/`layout.css`), komponen generated, atau override syntax/markdown yang tak terhindarkan. Jangan menulis `dark:bg-slate-800` manual di komponen; ganti token bila tema kurang.
+- `cn()` (Tailwind merge) dipakai untuk conditional class. Bila menambah token ukuran teks custom (mis. `text-micro`, `text-meta`, `text-nav` di wiki), daftarkan juga di `src/lib/utils.ts` agar `tailwind-merge` mengenalinya sebagai ukuran, bukan warna.
+- Warna hanya membawa makna: status, error, peringatan, "below minimum price". Jangan memakai warna dekoratif untuk membedakan informasi; selalu dampingi dengan label/ikon.
+- Kontras dicek di light dan dark dengan axe; jangan menurunkan kontras untuk estetika.
+
+Contoh token semantik (pola editorial wiki):
 
 ```css
 :root {
-  --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
-  --primary: 222.2 47.4% 11.2%;
-  --primary-foreground: 210 40% 98%;
-  --accent: 217.2 32.6% 17.5%;
-  --accent-foreground: 210 40% 98%;
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --destructive: 0 84.2% 60.2%;
-  --border: 214.3 31.8% 91.4%;
-  --ring: 222.2 84% 4.9%;
-  --radius: 0.5rem;
+  --background: #f8f5f0;
+  --foreground: #1a1a18;
+  --card: #efebe4;
+  --muted: #ede9e2;
+  --muted-foreground: #6b665e;
+  --primary: #2c3e4f;
+  --accent: #7d6041;
+  --border: #d6d0c6;
+  --destructive: #b84236;
+  --success: #3f6b4a;
+  --important: #6b4f8a;
+}
+.dark {
+  --background: #161514;
+  --foreground: #e8e4dc;
+  --card: #1e1d1a;
+  --muted: #252320;
+  --muted-foreground: #a19c93;
+  --primary: #74889c;
+  --accent: #b08a63;
+  --border: #2e2b26;
+  --destructive: #d65a4e;
+  --success: #7fb08a;
+  --important: #b39ad4;
 }
 ```
 
-## Typography
+## Tipografi
 
-| Element | Font           | Size     | Weight |
-| ------- | -------------- | -------- | ------ |
-| H1      | System / Sans  | 2.25rem  | 700    |
-| H2      | System / Sans  | 1.875rem | 600    |
-| H3      | System / Sans  | 1.5rem   | 600    |
-| Body    | System / Sans  | 1rem     | 400    |
-| Small   | System / Sans  | 0.875rem | 400    |
-| Mono    | JetBrains Mono | 0.875rem | 400    |
+| Konteks                           | Pola                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------- |
+| Editorial wiki/Astro              | Heading serif (Spectral), body sans (Geist), metadata/control mono (Geist Mono)              |
+| Aplikasi data (patok/boilerplate) | Sans untuk UI, mono untuk angka/tanggal/metadata; angka penting `tabular-nums`               |
+| Font loading                      | Subset latin, `font-display: swap`, preload hanya font kritis; Astro memakai `fontProviders` |
 
-## Spacing Scale
+- Jangan menambah font family baru atau memuat font pihak ketiga langsung di komponen; deklarasikan di konfigurasi global.
+- Ukuran/tracking editorial memakai token (mis. `text-meta`, `tracking-label`), bukan arbitrary value berulang.
+- Line length bacaan dibatasi (`max-w-reading` 44rem di wiki); judul boleh `text-balance`.
 
-Gunakan Tailwind spacing scale:
+## Layout, Density, dan Responsif
 
-| Token | Value         |
-| ----- | ------------- |
-| 1     | 0.25rem (4px) |
-| 2     | 0.5rem (8px)  |
-| 4     | 1rem (16px)   |
-| 6     | 1.5rem (24px) |
-| 8     | 2rem (32px)   |
-| 12    | 3rem (48px)   |
-| 16    | 4rem (64px)   |
+- **Aplikasi data**: density kompak dan konsisten — baris tabel rapat, form spacing ketat; desktop-first untuk aplikasi kerja (patok), tetapi tetap responsif hingga 320–390px tanpa overflow horizontal.
+- **Shell**: navigasi rail kiri 80px dengan ikon + label; di bawah breakpoint `md` rail menjadi bar horizontal di atas konten. Top bar sticky dengan judul, subtitle, dan slot aksi utama; di layar sempit aksi turun ke bawah judul dengan label penuh.
+- **Ringkasan harga** (patok): panel kanan sticky ±360px; di bawah `lg` menjadi bottom bar yang membuka `Sheet`.
+- **Grid**: gunakan `gap-*` (bukan `space-y-*`) dan `size-*` bila lebar = tinggi.
+- **Touch target**: kontrol utama minimal 44px di mobile; kontrol padat desktop boleh 32px; link teks di chrome padat tetap `min-h-6`.
+- Sidebar/drawer mobile: lebar `w-72 max-w-[80vw]`, overlay, focus trap, tutup dengan Escape, gunakan `inert` saat tertutup, dan tombol tutup minimal 44px.
 
-## Component Patterns
+## Komponen dan Form
 
-### Button
+- **Button**: varian sesuai shadcn (`default`, `secondary`, `ghost`, `outline`, `destructive`), ukuran konsisten (`sm`, `default`, `lg`, `icon`). Icon-only button wajib `aria-label` spesifik (bukan "Edit" generik untuk semua row).
+- **Field/Form**: label selalu terlihat atau nama aksesibel; `react-hook-form` + `@hookform/resolvers` + Zod di React, `formsnap` + `sveltekit-superforms` + Zod di Svelte. Pesan error mengumumkan diri (`aria-live`/role alert) dan tetap mempertahankan input pengguna saat gagal.
+- **Tabel**: header kolom bisa di-sort dengan `aria-sort`, angka rata kanan `tabular-nums`, aksi row punya nama target. Detail di [[guides/filterable-table|Filterable & Sortable Tables]].
+- **State**:
+  - Empty state memakai komponen `Empty` dengan satu aksi berikutnya; first-run vs filtered-empty dibedakan.
+  - Loading memakai `Skeleton`/`Spinner`; jangan mengosongkan konten lama secara mendadak saat refetch.
+  - Error memakai `Alert`; aksi sukses/gagal memakai toast (Sonner) atau pesan inline yang diumumkan.
+  - Destruktif memakai konfirmasi `AlertDialog` atau toast Undo; jangan langsung menghapus tanpa konfirmasi.
+- **Dialog/Sheet/Overlay**: wajib punya judul aksesibel, focus trap, Escape untuk menutup, dan mengembalikan fokus ke pemicu.
+- **Ikon**: Phosphor di Svelte (impor dari subpath `phosphor-svelte/lib/<Nama>` agar bundle kecil), `lucide-react` di React. Ikon dekoratif `aria-hidden="true"`; ikon ikon yang berdiri sendiri punya nama aksesibel.
+- **Komponen generated**: hasil CLI shadcn tidak diedit manual di luar wrapper fitur; penyesuaian dilakukan lewat token atau config.
 
-```tsx
-// Variants: primary, secondary, ghost, destructive
-// Sizes: sm, default, lg, icon
-<Button variant="primary" size="default">
-  Submit
-</Button>
-```
+## Aksesibilitas dan Kualitas
 
-### Form Input
+- Target **WCAG 2.1 AA**; axe dijalankan di CI untuk halaman utama light + dark (wiki) atau audit Lighthouse (boilerplate).
+- Satu H1 per halaman, landmark (`banner`, `main#main-content`, `navigation`, `complementary`), skip link ke konten.
+- Semua interaksi bisa keyboard; `:focus-visible` selalu terlihat (outline ring token).
+- Hormati `prefers-reduced-motion` untuk animasi non-esensial.
+- Uji light/dark dan lebar 390px untuk halaman yang berubah; cek overflow horizontal, tabel lebar, dan callout.
+- `docs/ui-ux-audit.md` (boilerplate) dan `docs/design-system.md` (wiki) mencatat hasil audit dan target Lighthouse; perbarui saat mengubah komponen/token.
 
-```tsx
-<div className="space-y-2">
-  <Label htmlFor="email">Email</Label>
-  <Input id="email" type="email" placeholder="you@example.com" />
-  <p className="text-sm text-muted-foreground">We'll never share your email.</p>
-</div>
-```
+## Checklist Perubahan UI
 
-## Responsive Breakpoints
+- [ ] Memakai token semantik; tidak ada raw color atau `dark:` manual di komponen
+- [ ] Komponen di folder yang benar (`ui` generic vs fitur)
+- [ ] Label/role/state (`aria-sort`, `aria-label`, `aria-live`) benar
+- [ ] Loading, empty (first-run vs filtered), error, dan success state ada
+- [ ] Fokus keyboard, Escape, dan pengembalian fokus untuk overlay
+- [ ] Touch target minimal 44px di mobile; density desktop konsisten
+- [ ] Diuji light/dark, 390px, dan axe/Lighthouse
+- [ ] `DESIGN.md` / `docs/design-system.md` diperbarui bila aturan berubah
 
-| Breakpoint | Width   | Tailwind Prefix |
-| ---------- | ------- | --------------- |
-| Mobile     | < 640px | (default)       |
-| Tablet     | 640px   | `sm:`           |
-| Desktop    | 768px   | `md:`           |
-| Wide       | 1024px  | `lg:`           |
-| Ultra-wide | 1280px  | `xl:`           |
-
-## Dark Mode
-
-Gunakan `class` strategy dengan Tailwind:
-
-```ts
-// tailwind.config.ts
-darkMode: "class";
-```
-
-Toggle via class di `<html>`:
-
-```html
-<html class="dark"></html>
-```
-
-## Accessibility
-
-- Semua interactive element harus bisa diakses keyboard.
-- Color contrast ratio minimal **4.5:1** untuk text.
-- Gunakan semantic HTML (`<button>` bukan `<div onclick>`).
-- Add `aria-label` untuk icon-only buttons.
+Lihat [[stacks/svelte/overview|Svelte Development Standards]], [[stacks/react-router/overview|React Router Development Standards]], dan [[standards/project-structure/overview|Project Structure Standards]].
