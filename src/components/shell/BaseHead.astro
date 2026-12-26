@@ -1,18 +1,12 @@
 ---
 import { Font } from "astro:assets";
-import Seo from "@/components/seo/Seo.astro";
+import "katex/dist/katex.min.css";
 import ThemeScript from "@/components/ThemeScript.astro";
+import Seo from "@/components/seo/Seo.astro";
+import type { SeoProps } from "@/lib/seo";
 import { SITE } from "@/lib/site-config";
 
-interface Props {
-  title: string;
-  description?: string;
-  image?: string;
-  pageType?: "website" | "article";
-  publishedTime?: Date;
-  modifiedTime?: Date;
-  tags?: string[];
-}
+type Props = SeoProps;
 
 const {
   title,
@@ -22,12 +16,25 @@ const {
   publishedTime,
   modifiedTime,
   tags,
+  breadcrumbs,
+  rssHref = "/rss.xml",
+  rssTitle = SITE.title,
 } = Astro.props;
 ---
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="icon" type="image/x-icon" href={SITE.favicon} />
+<meta data-pagefind-meta="title" content={title} />
+<meta data-pagefind-meta="description" content={description} />
+<ThemeScript />
+<link rel="icon" type="image/svg+xml" href={SITE.favicon} />
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link
+  rel="alternate"
+  type="application/rss+xml"
+  title={rssTitle}
+  href={rssHref}
+/>
 <meta
   name="theme-color"
   content="#f8f5f0"
@@ -47,23 +54,18 @@ const {
   {publishedTime}
   {modifiedTime}
   {tags}
+  {breadcrumbs}
 />
 
-<Font cssVariable="--font-sans" />
-<Font cssVariable="--font-mono" />
-<Font cssVariable="--font-heading" />
-
-<link
-  rel="preload"
-  as="style"
-  href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css"
-  onload="this.onload=null;this.rel='stylesheet'"
+<Font
+  cssVariable="--font-sans"
+  preload={[{ weight: "400", style: "normal", subset: "latin" }]}
 />
-<noscript>
-  <link
-    rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css"
-  />
-</noscript>
-
-<ThemeScript />
+<Font
+  cssVariable="--font-mono"
+  preload={[{ weight: "400", style: "normal", subset: "latin" }]}
+/>
+<Font
+  cssVariable="--font-heading"
+  preload={[{ weight: "400", style: "normal", subset: "latin" }]}
+/>

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "ignoreDependencies": [
+    "@astrojs/mdx",
+    "@tailwindcss/vite",
+    "astro-pagefind",
+    "remark-definition-list"
+  ],
+  "ignoreExports": [
+    {
+      "file": "src/components/ui/card/index.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/components/ui/dialog/index.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/components/ui/kbd/index.ts",
+      "exports": ["*"]
+    }
+  ],
+  "ignoreBinaries": ["hk"]
+}
