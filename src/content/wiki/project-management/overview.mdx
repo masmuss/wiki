@@ -1,0 +1,82 @@
+---
+title: "Project Management & Jira"
+description: "Pola manajemen proyek di Jira SCRUM (YHMDC Development): alur URD/Epic ke Story requirement, subtask BE/FE/QA, scoping, role, template, dan disiplin status."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["project-management", "jira", "workflow"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Jira Software Cloud Documentation](https://support.atlassian.com/jira-software-cloud/)
+- [JQL Advanced Search](https://support.atlassian.com/jira-software-cloud/docs/use-advanced-search-with-jira-query-language-jql/)
+- [What is an Epic](https://support.atlassian.com/jira-software-cloud/docs/what-is-an-epic/)
+- [Agile Manifesto](https://agilemanifesto.org/)
+
+## Konteks
+
+Seluruh pekerjaan pengembangan YHMDC tercatat di Jira project **SCRUM** (`YHMDC Development`). Snapshot data 31 Oktober–22 Desember 2026 untuk tiket yang dibuat atau di-assign ke Khoirul:
+
+| Metrik                                | Nilai                                                                              |
+| ------------------------------------- | ---------------------------------------------------------------------------------- |
+| Total tiket dalam sampel              | **536** (semua project `SCRUM`)                                                    |
+| Dibuat oleh Khoirul                   | 497                                                                                |
+| Di-assign ke Khoirul                  | 401                                                                                |
+| Dibuat sekaligus di-assign ke Khoirul | 362                                                                                |
+| Tipe issue                            | Subtask **458**, Story **63**, Task **15** (+ Epic URD sebagai parent)             |
+| Status                                | Done **444**, To Do **55**, In Review **34**, In Progress **2**, In Revision **1** |
+| Prioritas                             | Medium 450, High 79, Low 7                                                         |
+| Punya parent                          | 531 dari 536                                                                       |
+| Deskripsi terisi                      | 536 dari 536 (median 736 karakter)                                                 |
+
+Artinya: pola utama adalah **satu Epic/URD besar dipecah menjadi Story requirement, lalu Story dipecah menjadi Subtask per layer** (`[BE]`, `[FE]`, `[QA]`), dengan sedikit Task untuk pekerjaan khusus (mis. schema PDS, audit) dan beberapa Story perubahan dari feedback.
+
+## Alur Kerja
+
+```mermaid
+flowchart LR
+  U["URD (dokumen/Epic)"] --> E["Epic: URD <domain>"]
+  E --> R["Story: [REQ-<domain>-NNN] requirement"]
+  E --> F["Story: feedback / perubahan"]
+  R --> SB["Subtask [BE]"]
+  R --> SF["Subtask [FE]"]
+  R --> SQ["Subtask [QA]"]
+  F --> SB
+  F --> SF
+  F --> SQ
+  SB --> V["Review + test + evidence"]
+  SF --> V
+  SQ --> V
+  V --> D["Story Done"]
+  V -->|gagal| B["[BUG] atau revisi"]
+  U --> P["Task khusus: [SPEC] / [AUDIT] / [PDS] / [OPS]"]
+```
+
+1. **Scoping dari URD**: Epic memuat tujuan, aktor, ruang lingkup, functional/non-functional requirement, dependency, gap, dan referensi URD. Lihat [[project-management/scoping|Scoping & Requirements]].
+2. **Story requirement**: setiap requirement (`[REQ-HR-008]`, `[REQ-SMS-002]`, dll.) menjadi Story dengan tujuan, aktor, cakupan, aturan bisnis & teknis, endpoint utama, dan Acceptance Criteria; dipecah menjadi subtask per layer.
+3. **Subtask implementasi**: `[BE]`, `[FE]`, `[QA]`, kadang `[BE+FE]` untuk perubahan atomik; masing-masing punya Acceptance Criteria sendiri dan bukti penyelesaian. Aturan penulisan ada di [[project-management/tickets|Aturan Membuat Ticket]].
+4. **Feedback & perubahan**: review stakeholder/UI/QA datang dalam batch berlabel tanggal (mis. `feedback-21-12`, `draft-04-12`) dan menjadi Story perubahan yang ditautkan ke Epic/Story asal, atau subtask tambahan. Lihat [[project-management/roles-and-workflow|Role, Status, dan Alur Kerja]].
+5. **Review dan verifikasi**: perpindahan status dan bukti Done diatur di [[project-management/roles-and-workflow|Role, Status, dan Alur Kerja]]; template siap pakai di [[project-management/templates|Template Tiket & Komentar]].
+6. **Operasional Jira**: query JQL, saved filter, dashboard, dependency link, dan pemakaian MCP Atlassian ada di [[project-management/jira-maximizing|Memaksimalkan Jira]].
+
+## Prinsip yang Terbukti dari Data
+
+- **Deskripsi selalu diisi.** 536/536 tiket punya deskripsi; median 736 karakter, Story median 1.616 karakter, Task 947, Subtask 668. Tiket tanpa konteks tidak dipakai.
+- **Acceptance Criteria hampir universal.** 501/536 tiket memuat "Acceptance Criteria" (93,5%), 231 di antaranya memakai checklist `- [ ]`. Heading paling sering: `Acceptance Criteria` (389), `Scope` (215), `Tujuan` (157), `Deskripsi` (127), `Dependencies` (117), `Catatan teknis` (105), `Temuan` (91).
+- **Hierarki dijaga.** 531/536 tiket punya parent; parent terbesar adalah Epic URD HR (49 subtask), Story rapor (26), Epic URD SMS (23), Story database karyawan (21), Story BOS (16), sarpras (16), inventaris (16).
+- **Prefix layer adalah bahasa bersama.** `[BE]` 218, `[FE]` 128, `[QA]` 54, `[BE+FE]` 15, `[HR]` 9, `[BUG]` 4, `[SPEC]` 3, plus beberapa varian lama yang perlu diseragamkan (lihat aturan prefix).
+- **Traceability lewat label.** Label area (`hr` 222, `sms` 30, `paud` 14, `asset` 11), layer (`be`/`backend`, `fe`/`frontend`), requirement (`req-hr-008`, `req-sms-002`), batch (`feedback-21-12` 66, `draft-04-12` 88, `draft-14-12` 38), dan penanda khusus (`gap` 15, `uat` 15, `bug` 10, `stakeholder-followup` 21).
+- **Bukti lebih penting daripada status.** Penyelesaian diverifikasi dengan test, PR, deploy, dan komentar bukti; lihat contoh di [[project-management/roles-and-workflow|Role, Status, dan Alur Kerja]].
+- **Konsistensi judul.** Median 8 kata, p90 11 kata; judul menyebut aksi + objek + scope, bukan "fix bug" atau "update".
+
+## Peta Catatan
+
+- [[project-management/scoping|Scoping & Requirements]] — URD/Epic, requirement Story, aktor, scope/out-of-scope, NFR, gap, dependency link.
+- [[project-management/tickets|Aturan Membuat Ticket]] — tipe issue, prefix, judul, label, prioritas, Acceptance Criteria, pemecahan BE/FE/QA, contoh nyata.
+- [[project-management/templates|Template Tiket & Komentar Jira]] — template Epic, Story requirement, perubahan feedback, Subtask BE/FE, QA, BUG, Task, dan komentar klarifikasi/verifikasi.
+- [[project-management/roles-and-workflow|Role, Status, dan Alur Kerja Jira]] — aktor produk vs peran tim, status workflow, Definition of Ready/Done, QA/UAT loop, bukti dan komentar.
+- [[project-management/jira-maximizing|Memaksimalkan Jira]] — JQL siap pakai, saved filter/dashboard, issue link, MCP Atlassian (`jira-integration`), ritual kebersihan dan metrik.
+
+Untuk otomasi baca/tulis tiket lewat agent, lihat [[agents/mcp|MCP Servers]] (Atlassian MCP) dan skill `jira-integration` di [[agents/skills|Agent Skills]].

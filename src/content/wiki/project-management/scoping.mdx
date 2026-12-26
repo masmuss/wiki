@@ -1,0 +1,163 @@
+---
+title: "Scoping & Requirements"
+description: "Cara scoping pekerjaan di Jira dari URD: Epic, Story requirement [REQ-xxx], aktor, cakupan dan out-of-scope, aturan bisnis, NFR, gap, dependency link, dan doR."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["project-management", "scoping", "requirements", "jira"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Jira Software Cloud Documentation](https://support.atlassian.com/jira-software-cloud/)
+- [What is an Epic](https://support.atlassian.com/jira-software-cloud/docs/what-is-an-epic/)
+- [JQL Advanced Search](https://support.atlassian.com/jira-software-cloud/docs/use-advanced-search-with-jira-query-language-jql/)
+- [Agile Manifesto](https://agilemanifesto.org/)
+
+## Hierarki Requirement
+
+```mermaid
+flowchart TD
+  A["URD (dokumen sumber, mis. hmdc-be/docs/urds/urd_*.md)"] --> B["Epic: URD <domain>"]
+  B --> C["Story requirement: [REQ-<domain>-NNN] <nama requirement>"]
+  B --> D["Story NFR: [NFR-<domain>-NNN] <nama>"]
+  B --> E["Story perubahan/feedback"]
+  C --> F["Subtask [BE]"]
+  C --> G["Subtask [FE]"]
+  C --> H["Subtask [QA]"]
+  E --> F
+  E --> G
+  E --> H
+```
+
+Contoh nyata di project `SCRUM`:
+
+- **Epic**: `SCRUM-75 URD HR Essential & Recruitment` (49 tiket anak), `SCRUM-44 URD SMS - School Management System` (23), `SCRUM-21 URD People Development`.
+- **Story requirement**: `SCRUM-83 [REQ-HR-008] Database karyawan pusat dan dashboard profil` (21 tiket anak), `SCRUM-87 [REQ-HR-012] Analitik dan dashboard rekrutmen`, `SCRUM-309 [REQ-SMS-002/ext] Rapor sesuai template yayasan`.
+- **Subtask**: `SCRUM-258 [BE] Funnel rekrutmen + konversi + avg time`, `[FE] ...`, `[QA] ...`.
+- **Task khusus**: `SCRUM-731 [PDS] Buat Schema Database dan Migrasi Data Contoh dari Spreadsheet`, `[AUDIT]`, `[SPEC]`.
+
+## Isi Epic (URD → Epic)
+
+Epic adalah **peta besar** satu domain, bukan tempat detail implementasi. Pola `SCRUM-75`:
+
+| Bagian Epic                   | Isi wajib                                                                           | Contoh dari `SCRUM-75`                                                                                       |
+| ----------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Tujuan**                    | Hasil bisnis yang ingin dicapai dan lingkup domain                                  | Mendigitalkan siklus hidup karyawan: rekrutmen, onboarding, database, kontrak, mutasi, offboarding, analitik |
+| **Sumber & status URD**       | Nama/versi URD, penulis, tanggal, status review                                     | URD HR v1.0 Draft Awal, 26 Mei 2026; masih menunggu review Yayasan                                           |
+| **Aktor**                     | Semua peran yang berinteraksi dengan domain                                         | Admin HR, Kabid, Kepala Sekolah, Pimpinan Yayasan, Pelamar, Karyawan Aktif                                   |
+| **Ruang lingkup**             | Daftar requirement yang dicakup dan yang **di luar scope**                          | 12 REQ-HR, 5 NFR-HR; KPI/My Goals di luar scope (milik People Development)                                   |
+| **Status implementasi**       | Tabel bobot selesai/total per kelompok (functional/NFR) dengan **baseline tanggal** | Functional 189/269 (70%), NFR 23/53 (43%), total 212/322 (66%) per 9 Nov 2026                                |
+| **Metrik implementasi**       | Rumus yang dipakai, bukan angka manual                                              | `Σ Story Point subtask Done ÷ Σ Story Point seluruh subtask × 100%`; status subtask sumber kebenaran         |
+| **Dependency links**          | Relasi `Blocks` antar requirement/story (hulu-hilir)                                | 138 link Blocks; mis. formasi → lowongan → screening → interview → offering                                  |
+| **Functional/NFR story list** | Daftar Story requirement beserta tautan                                             | 12 fungsional + 5 NFR                                                                                        |
+| **Gap & ditunda**             | Hal yang belum dikerjakan atau ditunda beserta alasan                               | fitur yang menunggu keputusan / di luar kapasitas                                                            |
+| **Referensi**                 | Path URD, dokumen pendukung, keputusan terkait                                      | `hmdc-be/docs/urds/urd_hr_essential_recruitment.md`                                                          |
+
+Aturan Epic:
+
+- **Baseline diberi tanggal** (`baseline 9 Nov 2026`) dan angka diperbarui dari perubahan status subtask, bukan diedit manual tanpa jejak.
+- **Di luar scope eksplisit** ditulis di Epic; kalau ada permintaan baru di luar itu, buat Story terpisah (lihat bagian out-of-URD).
+- **Actor wajib lengkap** agar Story turunan tahu siapa saja yang terdampak dan siapa yang tidak boleh mengakses.
+
+## Isi Story Requirement (`[REQ-<domain>-NNN]`)
+
+Story menerjemahkan satu requirement menjadi kontrak yang bisa diimplementasikan dan diuji. Pola `SCRUM-83`, `SCRUM-87`, `SCRUM-581`:
+
+| Bagian Story               | Isi wajib                                                                                                                           |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Judul**                  | `[REQ-HR-008] Database karyawan pusat dan dashboard profil` — kode requirement + nama spesifik                                      |
+| **Tujuan**                 | 1–2 kalimat hasil yang diinginkan                                                                                                   |
+| **Aktor**                  | Daftar eksplisit peran yang memakai fitur (mis. Admin HR, Pimpinan Yayasan)                                                         |
+| **Cakupan URD**            | Bullet hal-hal yang termasuk requirement (profil, dokumen, filter, ekspor, dll.)                                                    |
+| **Aturan bisnis & teknis** | Keputusan yang mengikat implementasi: tipe dokumen tetap, batas akses (404 untuk mismatch scope), audit event, format tanggal, enum |
+| **Endpoint utama**         | Daftar endpoint/aksi kunci (mis. `GET/POST /hr/employees`, `GET /hr/employees/{id}/position-history`)                               |
+| **Acceptance Criteria**    | Checklist terukur yang menjadi syarat Done                                                                                          |
+| **Status implementasi**    | Tabel bobot per layer BE/FE/QA + total, dengan baseline tanggal (bila dipakai)                                                      |
+| **Metrik implementasi**    | Rumus Story Point subtask (sama seperti Epic)                                                                                       |
+| **Subtask**                | Daftar tautan subtask per layer: BE, FE, QA                                                                                         |
+| **Gap**                    | Yang belum selesai/ditunda, alasan, dan tiket lanjutan                                                                              |
+| **Referensi**              | URD, dokumen desain, ADR, tiket terkait                                                                                             |
+
+Aturan Story requirement:
+
+- **Satu requirement satu Story.** Jangan menggabungkan dua requirement berbeda (`REQ-HR-006` dan `REQ-HR-008`) hanya karena dikerjakan bersamaan.
+- **Aturan bisnis harus bisa diuji.** Tulis "Akses dokumen pribadi dibatasi pemilik/HR; pelanggaran scope mengembalikan 404" — bukan "akses aman".
+- **Acceptance Criteria mencakup peran dan kasus negatif**, bukan hanya happy path (mis. role tanpa izin, mismatch org, batas ukuran, data kosong).
+- **Subtask ditautkan di Story**, dan Story tetap di `In Review` sampai acceptance criteria terpenuhi walau subtask sudah `Done`.
+- **Perbarui deskripsi saat keputusan berubah**; jangan hanya menaruh keputusan di komentar (komentar bisa hilang dari konteks saat orang membaca deskripsi).
+
+## Perubahan dari Feedback / Stakeholder
+
+Tidak semua pekerjaan berawal dari URD. Review UI/UX, feedback stakeholder, QA, dan keputusan produk sering menghasilkan Story perubahan. Pola yang dipakai (`SCRUM-519`, `SCRUM-566`, `SCRUM-581`, `SCRUM-603`):
+
+- **Judul domain-first**: `[HR] Wawancara 3 pewawancara, notifikasi, dan hasil/file per pewawancara`, `[FE+BE] Serah terima aset HR tersambung ke inventaris SMS`, `[BE+FE] Penerima notifikasi HR dinamis (To/Cc/Bcc)`.
+- **Metadata awal**: baris `**Status:** Siap dikerjakan` / `**Rujukan catatan:** Review UI termination HR-08, 14-12-2026` atau `**Rujukan:** diagram ... di charts.md`.
+- **Deskripsi**: jelaskan perilaku yang diinginkan dan konteks produk.
+- **Temuan**: daftar kondisi kode/data saat ini dengan bukti `file:line`, nama tabel/endpoint; tabel perbandingan jalur bila ada (mis. jalur rekrutmen eksternal vs internal di `SCRUM-519`).
+- **Acceptance Criteria**: checklist dampak perubahan, termasuk yang **tidak boleh berubah** (regression scope), mis. "`resignation` dan `experience` tetap memakai KOP lama" di `SCRUM-644`.
+- **Label batch**: `feedback-21-12`, `draft-04-12`, `draft-14-12`, `stakeholder-followup`, `uat`, `gap` untuk menelusuri asal permintaan.
+- **Parent**: tempel ke Epic URD bila relevan (mis. `SCRUM-75`), atau ke Story induk bila perubahan bagian dari fitur besar.
+
+## Di Luar URD (Out-of-URD / External)
+
+Beberapa kebutuhan sah tetapi tidak ada di URD, mis. template rapor yayasan atau dashboard assessment PAUD. Pola yang dipakai:
+
+- **Label**: `out-of-urd`, `descoped`; prefix `[PAUD/ext]`, `[REQ-SMS-002/ext]`, `[RBAC/ext]`.
+- **Story tetap lengkap**: Latar, Masalah, Cakupan, **Di luar cakupan**, Acceptance Criteria, Catatan (lihat `SCRUM-309`).
+- **Sebutkan sumber**: dokumen/vault analisis, lampiran, atau nama pemberi requirement; jelaskan mengapa di luar URD.
+- **Butuh sign-off**: jangan mengimplementasikan di luar scope tanpa persetujuan stakeholder; catat siapa yang menyetujui di komentar/tiket dan tandai status/tiket lanjutan bila ditunda.
+- **Jangan menyisipkan diam-diam** ke Story URD lain; buat Story terpisah dan tautkan ke Epic/Story yang terdampak.
+
+## Aktor dan Role dalam Requirement
+
+Tiket adalah tempat pertama role diterjemahkan menjadi perilaku. Dari 536 tiket, peran yang paling sering muncul di deskripsi: **guru** (299), **karyawan** (295), **siswa** (180), **kabid** (129), **admin** (114), **pelamar** (108), **kepala sekolah** (90), **wali kelas** (79), **TU** (66), **orang tua** (43), **finance** (43), **superadmin** (31), **parent** (23), **wali_kelas/guru_mapel** (21), **approver** (19), **yayasan_admin** (17), **pimpinan_yayasan** (14), **tata_usaha** (14), **bendahara** (6), **hr_admin** (4), **koordinator_aset** (4).
+
+Aturan menulis role di Story/Subtask:
+
+- **Tulis aktor eksplisit** di bagian `Aktor`/Deskripsi; jangan berasumsi "user" saja.
+- **Sebut batas data (scope)**, bukan hanya aksi: guru hanya kelas yang diampu; kepala sekolah read-only pada input nilai; Kabid PAUD hanya TK dalam scope jenjang/yayasan; orang tua hanya anak yang tertaut; HR staff tanpa approve mutasi.
+- **Bedakan input, verify, approve** (pemisahan tugas): bendahara approve tanpa input; finance staff input tanpa approve; koordinator aset verifikasi tanpa tanda tangan; HR staff kelola data tanpa approve.
+- **Sebut respons untuk pelanggaran**: mismatch organisasi/scope → `404` (bukan `403` agar data asing tidak terdeteksi); belum login `401`; tanpa permission `403`.
+- **Ikuti katalog role/permission**; jangan membuat role baru di tiket tanpa mengusulkannya ke [[architecture/rbac|RBAC]].
+- **Untuk fitur lintas peran**, buat Acceptance Criteria per aktor, atau tabel peran × aksi di deskripsi.
+
+## NFR dan Constraint Lintas Fitur
+
+- **NFR ditulis sebagai Story/NFR terpisah** (mis. `NFR-HR-001`..`005` di Epic HR) agar bisa diukur dan dijadwalkan, bukan disisipkan sebagai kalimat "harus cepat".
+- **Constraint teknis yang mengikat** ditulis di Aturan bisnis & teknis: format waktu (`Asia/Jakarta`), enum/status yang diizinkan, batas ukuran/baris, kontrak response data-only vs file, idempotensi, audit event, rate limit, akses file.
+- **Keputusan lintas layer** (kontrak API, struktur tabel/snapshot, izin) ditulis eksplisit di Story/Subtask BE dan dirujuk oleh subtask FE/QA; contoh `SCRUM-733` mendaftar pertanyaan kontrak API sebelum implementasi lalu memperbarui spesifikasi setelah dijawab.
+
+## Dependency dan Gap
+
+- **Issue link `Blocks`** untuk ketergantungan hulu-hilir; URD HR memakai 138 link Blocks untuk alur formasi → lowongan → screening → interview → offering, dll. Tautkan tiket yang benar-benar menghalangi, bukan "related" samar.
+- **Urutan pengembangan** tercermin di dependency link; jangan menandai Story bisa dikerjakan kalau blocker belum selesai.
+- **Gap** dicatat di Epic/Story (`## Gap`) beserta alasan dan tiket lanjutan; jangan hilang begitu saja saat Story Done.
+- **Baseline**: bila memakai progres story point, catat tanggal baseline dan rumusnya agar angka dapat direproduksi.
+
+## Definition of Ready (Scoping Selesai)
+
+Sebuah Story/Subtask siap dikerjakan bila:
+
+- [ ] Parent Epic/Story dan referensi URD/dokumen jelas
+- [ ] Tujuan dan masalah dirumuskan (1–2 kalimat)
+- [ ] Aktor/role dan batas scope data disebut
+- [ ] Cakupan dan **out-of-scope** tertulis
+- [ ] Aturan bisnis & teknis + kontrak endpoint/data (bila ada) jelas
+- [ ] Acceptance Criteria terukur, termasuk kasus negatif/peran
+- [ ] Dependency (blocker/blocked) ditautkan
+- [ ] Subtask layer (BE/FE/QA) direncanakan dan ditautkan
+- [ ] Label area/requirement/batch dan prioritas diisi
+- [ ] Pertanyaan terbuka diklarifikasi (mention owner di komentar)
+
+## Kesalahan Scoping yang Harus Dihindari
+
+- Story berisi solusi implementasi detail tanpa requirement/actor/AC.
+- Menggabungkan beberapa requirement/domain dalam satu Epic atau Story besar.
+- Menulis "di luar scope" hanya di kepala, tidak di tiket; atau menyisipkan pekerjaan out-of-URD tanpa sign-off.
+- Aktor disebut "admin" padahal ada `superadmin`/`admin`/`yayasan_admin` dengan izin berbeda.
+- Tidak menautkan dependency sehingga pekerjaan dianggap bisa paralel padahal terblokir.
+- Meninggalkan deskripsi kosong dan mengandalkan percakapan chat/WhatsApp (tiket adalah sumber kebenaran).
+
+Lihat [[project-management/tickets|Aturan Membuat Ticket]] untuk anatomi tiket, [[project-management/templates|Template Tiket & Komentar]] untuk menyalin format, dan [[architecture/rbac|RBAC]] untuk katalog role/permission.

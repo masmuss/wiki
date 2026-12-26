@@ -1,0 +1,391 @@
+---
+title: "Template Tiket & Komentar Jira"
+description: "Template siap salin dari tiket SCRUM nyata: Epic URD, Story requirement, Story feedback, Subtask BE/FE/QA, BUG, Task, serta komentar klarifikasi dan verifikasi."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["project-management", "templates", "jira"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Jira Software Cloud Documentation](https://support.atlassian.com/jira-software-cloud/)
+- [JQL Advanced Search](https://support.atlassian.com/jira-software-cloud/docs/use-advanced-search-with-jira-query-language-jql/)
+- [What is an Epic](https://support.atlassian.com/jira-software-cloud/docs/what-is-an-epic/)
+
+Template di bawah adalah ringkasan format yang terbukti di tiket `SCRUM` (Epic URD, Story requirement, Story feedback, Subtask BE/FE/QA/BUG, Task). Salin, ganti placeholder `<...>`, lalu hapus bagian yang tidak relevan.
+
+## 1. Epic (URD)
+
+```markdown
+# URD <Domain> — <versi, tanggal, penulis, status review>
+
+## Tujuan
+
+<hasil bisnis yang ingin dicapai dalam 1–2 kalimat>
+
+## Aktor
+
+<daftar peran: Admin HR, Kabid, Kepala Sekolah, Pelamar, Karyawan, ...>
+
+## Ruang lingkup
+
+- <N> functional requirement (REQ-<DOMAIN>-001 s/d REQ-<DOMAIN>-00N)
+- <N> non-functional requirement (NFR-<DOMAIN>-001 s/d ...)
+- <hal yang secara eksplisit di luar scope, mis. KPI/My Goals milik People Development>
+
+## Status implementasi (baseline <tanggal>)
+
+| Kelompok               | Bobot selesai | Total bobot | Persentase |
+| ---------------------- | ------------- | ----------- | ---------- |
+| Functional (<N> story) | <...>         | <...>       | <...>%     |
+| NFR (<N> story)        | <...>         | <...>       | <...>%     |
+| **Total**              | <...>         | <...>       | <...>%     |
+
+## Metrik implementasi
+
+`Persentase = Σ Story Point subtask berstatus Done ÷ Σ Story Point seluruh subtask × 100%`
+
+Status subtask adalah sumber kebenaran; baseline adalah potret kondisi kode dan Jira pada <tanggal>.
+
+## Dependency links
+
+<daftar link Blocks: alur hulu-hilir, jumlah link, blocker utama>
+
+## Functional story
+
+- [[REQ-<DOMAIN>-001] <nama>](<link Jira>)
+- ...
+
+## NFR story
+
+- [[NFR-<DOMAIN>-001] <nama>](<link Jira>)
+- ...
+
+## Gap & ditunda
+
+- <gap, alasan, tiket lanjutan>
+
+## Referensi
+
+- `<path URD di repo/vault>`
+- <dokumen pendukung, keputusan, ADR>
+```
+
+## 2. Story Requirement (`[REQ-<DOMAIN>-NNN]`)
+
+```markdown
+## Tujuan
+
+<hasil yang diinginkan dalam 1–2 kalimat>
+
+## Aktor
+
+<daftar peran yang memakai fitur, mis. Admin HR, Pimpinan Yayasan>
+
+## Cakupan URD
+
+- <bullet cakupan dari URD: field, aksi, filter, ekspor, dst.>
+- ...
+
+## Aturan bisnis & teknis
+
+- <keputusan yang mengikat: enum/format, batas akses, audit, urutan, idempotensi>
+- <aturan scope data: mismatch org → 404; role X → read-only; ...>
+
+## Endpoint utama
+
+- `GET /<resource>` — <fungsi>
+- `POST /<resource>` — <fungsi>
+- `GET /<resource>/export.xlsx` — <fungsi> (jika ada)
+
+## Acceptance Criteria
+
+- [ ] <perilaku utama yang bisa diamati>
+- [ ] <peran tanpa izin mendapat 403/404 yang benar>
+- [ ] <data kosong/parsial dan edge case>
+- [ ] <kontrak response/envelope sesuai>
+- [ ] <test/verifikasi>
+
+## Status implementasi (baseline <tanggal>)
+
+| Layer     | Selesai | Total bobot | Persentase |
+| --------- | ------- | ----------- | ---------- |
+| BE        | <...>   | <...>       | <...>%     |
+| FE        | <...>   | <...>       | <...>%     |
+| QA        | <...>   | <...>       | <...>%     |
+| **Total** | <...>   | <...>       | <...>%     |
+
+## Metrik implementasi
+
+`Persentase = Σ Story Point subtask Done ÷ Σ Story Point seluruh subtask × 100%`
+
+## Subtask
+
+**BE**
+
+- [SCRUM-<id> [BE] <judul>](link)
+
+**FE**
+
+- [SCRUM-<id> [FE] <judul>](link)
+
+**QA**
+
+- [SCRUM-<id> [QA] <judul>](link)
+
+## Gap
+
+- <yang belum selesai/ditunda + tiket lanjutan>
+
+## Referensi
+
+- <URD, desain, catatan, dokumen terkait>
+```
+
+## 3. Story Perubahan / Feedback
+
+```markdown
+**Status:** <Siap dikerjakan | Menunggu klarifikasi | ...>
+**Rujukan catatan:** <Review UI/UX <topik>, <tanggal> — "<ringkasan temuan>">
+
+### Deskripsi
+
+<perilaku yang diinginkan dan konteks produk>
+
+### Temuan
+
+- <kondisi saat ini dengan bukti: `file:line`, nama tabel/endpoint, perilaku layar>
+- <tabel perbandingan bila ada: jalur A vs jalur B, peran A vs peran B>
+- <masalah yang terukur: data salah, placeholder, teks lama, race, dsb.>
+
+### Acceptance Criteria
+
+- [ ] <perubahan yang harus terjadi>
+- [ ] <perilaku yang **tidak boleh berubah** (regresi/out-of-scope)>
+- [ ] <mobile/empty/error state bila UI>
+- [ ] <role/permission/scope bila menyentuh akses>
+- [ ] <cara verifikasi/test>
+```
+
+## 4. Subtask BE
+
+```markdown
+**Deskripsi**
+
+<apa yang diubah/dibangun dan kenapa, mengikuti arahan/kontrak>
+
+**Konteks**
+
+<kondisi saat ini: endpoint/response/tabel yang ada, perbedaan dengan yang diinginkan>
+
+**Keputusan / Kontrak API**
+
+- `<METHOD /path>` — <auth/role, query, body, response shape>
+- <field/tipe/enum/urutan, perilaku null vs kosong, batas ukuran/baris>
+- <perilaku lock/snapshot/audit/idempotensi bila relevan>
+- <perubahan schema/migrasi + index>
+
+**Acceptance Criteria**
+
+- [ ] <endpoint/response sesuai kontrak>
+- [ ] <permission/scope: 401/403/404 sesuai aturan>
+- [ ] <validasi input & error envelope + request_id>
+- [ ] <test unit/integration yang membuktikan>
+- [ ] <OpenAPI/spec diperbarui>
+
+**Catatan teknis**
+
+- <file area / package / fungsi terkait>
+- <dependencies dan tiket terkait>
+- <risiko, migrasi data, cleanup data demo>
+```
+
+## 5. Subtask FE
+
+```markdown
+**Deskripsi**
+
+<perubahan UI/perilaku yang diinginkan>
+
+**Acceptance Criteria**
+
+- [ ] <komponen/panel menampilkan data dan urutan yang diharapkan>
+- [ ] <interaksi: klik, filter, tab, keyboard, fokus>
+- [ ] <loading, empty, error state>
+- [ ] <mobile tidak overflow / target sentuh tetap nyaman>
+- [ ] <tidak ada perubahan layout/perilaku di luar scope>
+- [ ] <test komponen/E2E atau verifikasi layar>
+
+**Catatan**
+
+- <file area, komponen terkait, provider/state yang dipakai>
+- <kontrak API yang dipakai (link tiket BE)>
+```
+
+## 6. Subtask QA
+
+```markdown
+**Deskripsi**
+
+<apa yang diverifikasi dan batas scope-nya>
+
+**Cakupan verifikasi**
+
+- <jenis/fitur/peran yang diuji>
+- <yang secara eksplisit tidak berubah>
+
+**Acceptance Criteria**
+
+- [ ] <data/peran A: hasil yang diharapkan>
+- [ ] <peran B: hasil yang diharapkan / read-only / 403>
+- [ ] <data kosong, parsial, atau invalid>
+- [ ] <multi-halaman, mobile, email, atau media lain yang terdampak>
+- [ ] <tidak ada teks/data lama/placeholder yang muncul>
+- [ ] <bukti: screenshot, request/response, log, langkah reproduksi>
+
+**Data uji & catatan**
+
+- <akun/peran, data seed, environment (dev/staging)>
+- <hasil yang ditemukan; bila gagal, link ke [BUG] ticket>
+```
+
+## 7. Subtask `[BUG]`
+
+```markdown
+**Deskripsi**
+
+<gejala yang terlihat dan dampaknya, 1–2 kalimat>
+
+**Konteks / langkah**
+
+- <langkah reproduksi atau kondisi data>
+- <perilaku saat ini vs yang diharapkan, sertakan angka/waktu/contoh>
+
+**Acceptance Criteria**
+
+- [ ] <perbaikan perilaku utama>
+- [ ] <kasus batas terkait: zona waktu, reschedule, data kosong, peran lain>
+- [ ] <test regresi yang menangkap bug ini>
+```
+
+## 8. Task / Spike / Schema
+
+```markdown
+## Tujuan
+
+<output yang harus ada setelah task selesai>
+
+## Konteks
+
+<kondisi saat ini, sumber data/format, batasan>
+
+## Output / Cakupan
+
+- <daftar deliverable: schema, migrasi, data contoh, dokumen, prototipe>
+- <ERD/diagram/tabel bila ada>
+
+## Acceptance Criteria
+
+- [ ] <deliverable ada dan bisa diverifikasi>
+- [ ] <data contoh mencakup ... (mis. 6 template, 2 jenjang)>
+- [ ] <test/query verifikasi>
+```
+
+## 9. Template Komentar
+
+### Mulai kerja / klaim
+
+```markdown
+Mulai mengerjakan tiket ini.
+
+- Branch: `<feat/fix>/<ringkas>-<tiket>`
+- Scope: <satu kalimat>
+- Blocker/dependency: <tiket/link atau "-">
+```
+
+### Pertanyaan klarifikasi (sebelum implementasi)
+
+```markdown
+@<owner> mohon klarifikasi sebelum implementasi:
+
+1. <pertanyaan spesifik tentang kontrak/field/endpoint>
+2. <perilaku lock/snapshot/edge case>
+3. <sumber data / tabel / izin role>
+4. <apakah perlu perubahan schema/migrasi?>
+
+Mohon konfirmasi di tiket ini dan update spesifikasi di deskripsi (bagian <Kontrak API/Permission/AC>) agar menjadi acuan implementasi.
+```
+
+### Jawaban klarifikasi
+
+```markdown
+Jawaban klarifikasi <tiket>:
+
+1. <keputusan + alasan singkat>
+2. <field/endpoint final, shape response, nilai null/default>
+3. <perilaku lock/snapshot/rollback>
+4. <sumber data atau kebutuhan tabel baru>
+5. <role/scope: siapa boleh baca, siapa boleh tulis>
+6. <kontrak error: status + kode>
+```
+
+### Update temuan / progres
+
+```markdown
+Status <topik> (<tanggal>):
+
+**Selesai**
+
+- <hal yang sudah selesai + bukti (PR #, test, deploy)>
+
+**Masih terbuka**
+
+- <SCRUM-xxx: hal yang tersisa + alasan/blocker>
+
+**Bukti verifikasi**
+
+- <hasil test: X/Y lulus; langkah cek di environment; screenshot/request/response>
+```
+
+### Verifikasi setelah deploy
+
+```markdown
+Sudah deploy dan diverifikasi di `<environment/URL>`.
+
+**Yang berubah**
+
+- <endpoint/UI/schema yang berubah>
+
+**Contoh request/response**
+
+- <snippet singkat atau link>
+
+**Yang sudah dicek**
+
+- <skenario/peran/data yang lolos>
+- <data uji/cleanup yang sudah dikembalikan>
+```
+
+### Penutup / serah terima
+
+```markdown
+Selesai.
+
+- PR: <link>
+- Test: <jumlah/total lulus>
+- Acceptance Criteria: <semua terpenuhi / sisa ...>
+- Catatan/risiko: <hal yang perlu diketahui tim atau tiket lanjutan>
+```
+
+## Checklist Sebelum Submit Tiket
+
+- [ ] Tipe issue dan parent benar (Epic/Story/Subtask/Task)
+- [ ] Prefix layer sesuai dan judul menyebut aksi + objek + scope
+- [ ] Deskripsi terisi dengan konteks/temuan yang cukup
+- [ ] Acceptance Criteria terukur, termasuk kasus negatif/peran/edge
+- [ ] Label area + requirement/batch + flag relevan
+- [ ] Prioritas bukan default semua (High hanya untuk alasan jelas)
+- [ ] Dependency/issue link dan tiket terkait ditautkan
+- [ ] Pertanyaan terbuka sudah diklarifikasi atau ditandai menunggu

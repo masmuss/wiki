@@ -43,6 +43,7 @@ src/content/wiki/
 │   ├── bun-hono/             # reference
 │   ├── nestjs/               # reference
 │   └── flutter/              # reference
+├── project-management/       # Jira SCRUM: scoping, tickets, templates, roles, workflow
 ├── agents/                   # AI agents, skills, MCP servers, AGENTS.md & docs conventions
 ├── guides/                   # Onboarding, testing, CI/CD, deployment, Docker, design system, Excel, offline-first, filterable tables
 └── notes/                    # Security, performance, troubleshooting, analytics & monitoring
