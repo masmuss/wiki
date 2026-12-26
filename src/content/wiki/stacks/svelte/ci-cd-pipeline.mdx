@@ -1,0 +1,100 @@
+---
+title: "CI/CD SvelteKit"
+description: "Workflow GitHub Actions untuk patok dan svelte-boilerplate: lint/typecheck cepat, integration test dengan Postgres/Redis, system Chrome, budget CI, dan rilis."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["ci-cd", "svelte", "sveltekit", "github-actions"]
+isPinned: false
+growthStage: "evergreen"
+---
+
+## Official Documentation
+
+- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+- [Workflow Syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- [SvelteKit Documentation](https://svelte.dev/docs/kit/introduction)
+- [oven-sh/setup-bun](https://github.com/oven-sh/setup-bun)
+- [Playwright CI](https://playwright.dev/docs/ci)
+- [Vitest](https://vitest.dev/guide/)
+- [semantic-release](https://semantic-release.gitbook.io/semantic-release/)
+
+## Prinsip
+
+- Aturan umum ada di [[guides/ci-cd/overview|CI/CD Pipeline]].
+- **Job paralel dengan timeout ketat**: `svelte-boilerplate` mencatat budget di `docs/ci-budget.md` — median PR turun dari **144,5s menjadi 39,5s** setelah job dipecah, Postgres native (bukan service container), Chrome sistem untuk Playwright, 4 worker E2E, dan timeout per step.
+- **Node/Bun sesuai repo**: `bun-version: 1.4.4` di `svelte-boilerplate`, `bun-version: 1.5.0` di repo wiki. Pin versi di workflow.
+- **Tanpa retry**: `retries: 0` di Playwright; test flaky diperbaiki, bukan diulang.
+
+## Workflow Dasar (svelte-boilerplate)
+
+```yaml
+name: CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DATABASE_URL: postgres://postgres:mysecretpassword@localhost:5432/local
+  REDIS_URL: redis://localhost:6379
+  ORIGIN: http://localhost:5173
+  BETTER_AUTH_SECRET: ci-only-secret-not-for-production-use
+  EMAIL_PROVIDER: console
+
+jobs:
+  lint:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+          fetch-depth: 1
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: timeout 15s bun run lint
+      - run: timeout 10s bun run fmt:check
+
+  typecheck:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+          fetch-depth: 1
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: timeout 20s bun run check # svelte-check --tsgo
+```
+
+## Job Verify dan Integration
+
+- Job `verify` menyiapkan PostgreSQL + Redis (healthcheck benar, nama database `local`), lalu menjalankan:
+  - `bun run test` (`vitest run`)
+  - `bun run test:e2e` (`playwright test`) memakai Chrome sistem (`channel: 'chrome'`, `workers: 4`)
+  - `bun --bun build`
+- Pastikan `DATABASE_URL`, `REDIS_URL`, `ORIGIN`, `BETTER_AUTH_SECRET` (>=32 karakter, dummy CI), dan `EMAIL_PROVIDER=console` tersedia untuk test integrasi Better Auth/email/rate limit.
+- `patok` (lokal-first, tanpa backend) cukup menjalankan lint + fmt check + `svelte-check` + `vitest` + Playwright multi-browser; rilis memakai semantic-release.
+- Detail test ada di [[stacks/svelte/testing-guide|Testing Svelte]]; lint di [[stacks/svelte/lint-format|Linting Svelte]].
+
+## Deploy
+
+- `svelte-boilerplate` membangun server Bun (`@sveltejs/adapter-bun`); deploy image/artifact setelah CI hijau.
+- `patok` dideploy ke Cloudflare via `@sveltejs/adapter-cloudflare`; header keamanan diatur di `hooks.server.ts` dan `_headers`.
+- Pastikan secret produksi (`BETTER_AUTH_SECRET`, kredensial DB/Redis, API key email) berasal dari secret manager, bukan env dummy.

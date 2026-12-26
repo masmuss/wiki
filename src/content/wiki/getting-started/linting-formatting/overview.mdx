@@ -1,6 +1,6 @@
 ---
 title: "Linting & Formatting"
-description: "Peta linter dan formatter per stack yang dipakai: Biome, oxlint + ESLint, Prettier + Oxlint, golangci-lint, serta Pint dan PHPStan."
+description: "Peta linter dan formatter lintas stack: tool reference Biome, lalu panduan per stack untuk Svelte, Astro, React Router, Elysia, Go, dan Laravel."
 createdAt: 2026-07-09
 updatedAt: 2026-12-26
 tags: ["lint", "format", "biome", "oxlint"]
@@ -19,42 +19,38 @@ aliases: ["linting-formatting"]
 - [Laravel Pint](https://laravel.com/docs/pint)
 - [PHPStan](https://phpstan.org/)
 
-Pilihan tool mengikuti stack dan sudah punya pola tetap. Jangan menambah linter baru di repo yang sudah mapan tanpa alasan; pelajari pola yang ada dulu.
+Pilihan tool mengikuti stack dan sudah punya pola tetap. Prinsip umumnya: satu formatter per file, pre-commit hanya memeriksa file staged, tool dipin dan dipanggil lewat package manager repo, dan script lokal sama dengan CI.
 
 ```mermaid
 flowchart TD
-  A["Proyek TypeScript/JS"] --> B{"Framework?"}
-  B -- "React Router / Elysia / Astro murni" --> BI["Biome 2"]
+  A["Proyek TypeScript/JS"] --> B{"Stack?"}
+  B -- "React Router / Astro pictogrammer / Elysia" --> BI["Biome 2"]
   B -- "SvelteKit" --> OE["oxlint + ESLint + bun fmt"]
-  B -- "Astro wiki (repo ini)" --> PO["Prettier + Oxlint type-aware"]
+  B -- "Astro wiki/Veka" --> PO["Prettier + Oxlint type-aware"]
   C["Proyek Go"] --> GL["gofmt + goimports + golangci-lint v2"]
   D["Proyek Laravel"] --> PL["Pint + PHPStan"]
 ```
 
-## Peta Cepat
+## Tool Reference: Biome
 
-| Proyek                          | Lint                                       | Format                    | Catatan tambahan                    |
-| ------------------------------- | ------------------------------------------ | ------------------------- | ----------------------------------- |
-| `hmdc-fe`, `ecommerce`          | Biome 2                                    | Biome                     | script guard khusus di `hmdc-fe`    |
-| `pictogrammer`                  | Biome 2                                    | Biome                     | `biome check --write` di pre-commit |
-| `patok`, `svelte-boilerplate`   | oxlint (JS/TS) + ESLint 10 (`.svelte`)     | `bun fmt`                 | ESLint type-checked                 |
-| `wiki`, `vekawiki`              | oxlint type-aware (`bun lint`)             | `bun fmt` (Prettier)      | cek link & format di `validate`     |
-| Go (`hmdc-be`, `gokit-starter`) | golangci-lint v2, staticcheck, govulncheck | gofmt + goimports/golines | lint perubahan saja di pre-commit   |
-| Laravel                         | Pint                                       | Pint                      | PHPStan                             |
+Biome adalah tool lint + format untuk proyek TypeScript/React/Astro/Elysia yang dipakai beberapa stack. Konfigurasi umum, script, aturan a11y, dan pengecualian komponen generated ada di [[getting-started/linting-formatting/biome|Biome]] (tool reference). Untuk detail per stack, lihat panduan stack di bawah.
+
+## Panduan per Stack
+
+Detail konfigurasi, script, dan hook tiap stack tinggal di folder stack-nya:
+
+- [[stacks/svelte/lint-format|SvelteKit]] — oxlint + ESLint 10 + `bun fmt` untuk `patok` dan `svelte-boilerplate`.
+- [[stacks/astro/lint-format|Astro]] — Oxlint + Prettier untuk wiki/Veka dan Biome untuk `pictogrammer`.
+- [[stacks/react-router/lint-format|React Router]] — Biome 2 untuk monorepo `hmdc-fe` plus guard script domain.
+- [[stacks/bun-elysia/lint-format|Bun + Elysia]] — Biome 2 untuk `ecommerce` plus catatan typecheck `tsc`.
+- [[stacks/golang/lint-format|Go]] — gofmt/goimports, golangci-lint v2, staticcheck, govulncheck.
+- [[stacks/laravel/lint-format|Laravel]] — Laravel Pint dan PHPStan.
 
 ## Prinsip Umum
 
 - **Satu formatter per file.** Jangan campur Prettier dan Biome untuk file yang sama di satu repo.
-- **Cepat di pre-commit, lengkap di CI.** Pre-commit hanya memeriksa file staged; lint penuh dan type-aware berjalan di CI ([[ci-cd]]).
+- **Cepat di pre-commit, lengkap di CI.** Pre-commit hanya memeriksa file staged; lint penuh dan type-aware berjalan di CI ([[guides/ci-cd/overview|CI/CD Pipeline]]).
 - **Tool dipin dan dijalankan lewat package manager repo.** Di repo Bun, gunakan `bunx --bun`; di Go, pin tool lewat direktif `tool` di `go.mod`.
 - **Script yang sama untuk lokal dan CI.** CI memanggil script `package.json`/Taskfile yang sama agar hasilnya konsisten.
-
-## Detail per Stack
-
-- [[getting-started/linting-formatting/biome|Biome]] — proyek TypeScript murni, React Router, dan `hmdc-fe`.
-- [[getting-started/linting-formatting/oxlint-eslint|oxlint & ESLint untuk Svelte]] — `patok` dan `svelte-boilerplate`.
-- [[getting-started/linting-formatting/prettier-astro|Prettier & Oxlint untuk Astro]] — repo `wiki`/`vekawiki`.
-- [[getting-started/linting-formatting/golang|Linting Go]] — golangci-lint v2, staticcheck, govulncheck.
-- [[getting-started/linting-formatting/php-laravel|Linting Laravel]] — Pint dan PHPStan.
 
 Pemasangan hook yang memanggil tool-tool ini ada di [[getting-started/git-hooks/overview|Git Hooks]].

@@ -6,6 +6,8 @@ updatedAt: 2026-12-26
 tags: ["lint", "format", "php", "laravel"]
 isPinned: false
 growthStage: "seedling"
+aliases: ["getting-started/linting-formatting/php-laravel"]
+redirectFrom: ["getting-started/linting-formatting/php-laravel"]
 ---
 
 ## Official Documentation
@@ -39,7 +41,7 @@ Naikkan level secara bertahap (mulai level 5–6) dan simpan baseline hanya untu
 ## Pre-commit dan CI
 
 - Pre-commit cukup menjalankan Pint pada file PHP staged.
-- CI menjalankan `./vendor/bin/pint --test` dan `./vendor/bin/phpstan analyse` bersamaan dengan test Laravel; contoh workflow ada di [[guides/ci-cd/laravel|CI Laravel]].
+- CI menjalankan `./vendor/bin/pint --test` dan `./vendor/bin/phpstan analyse` bersamaan dengan test Laravel; contoh workflow ada di [[stacks/laravel/ci-cd-pipeline|CI Laravel]].
 - Jangan commit perubahan format massal yang tidak berkaitan dengan fitur; jalankan Pint pada file yang disentuh saja saat bekerja di branch fitur.
 
 Lihat [[getting-started/linting-formatting/overview|Linting & Formatting]] untuk stack lain.

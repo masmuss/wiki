@@ -6,6 +6,8 @@ updatedAt: 2026-12-26
 tags: ["lint", "format", "go", "golangci-lint"]
 isPinned: false
 growthStage: "evergreen"
+aliases: ["getting-started/linting-formatting/golang"]
+redirectFrom: ["getting-started/linting-formatting/golang"]
 ---
 
 ## Official Documentation
@@ -53,7 +55,7 @@ formatters:
         - github.com/Kuanta-Indonesia/hmdc-be
 ```
 
-`govet` diaktifkan dengan `enable-all`, `staticcheck` ikut aktif, dan lint berjalan penuh di CI ([[guides/ci-cd/golang|CI Go]]).
+`govet` diaktifkan dengan `enable-all`, `staticcheck` ikut aktif, dan lint berjalan penuh di CI ([[stacks/golang/ci-cd-pipeline|CI Go]]).
 
 ## Perintah
 
@@ -79,4 +81,4 @@ govulncheck ./...
 
 Tambahkan linter baru hanya jika ada kelas bug nyata yang lolos. Setelah menambah, jalankan `golangci-lint run ./...` di seluruh repo dan perbaiki temuan sebelum memasukkan aturan ke `.golangci.yml` agar CI tidak langsung merah.
 
-Detail layout dan konvensi Go ada di [[stacks/golang/overview]]; praktik keamanan Go di [[notes/security/golang-security|Keamanan Go]].
+Detail layout dan konvensi Go ada di [[stacks/golang/overview]]; praktik keamanan Go di [[stacks/golang/security-guide|Keamanan Go]].

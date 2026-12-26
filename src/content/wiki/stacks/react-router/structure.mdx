@@ -6,6 +6,8 @@ updatedAt: 2026-12-26
 tags: ["standards", "structure", "monorepo", "bun"]
 isPinned: false
 growthStage: "budding"
+aliases: ["standards/project-structure/bun-monorepo"]
+redirectFrom: ["standards/project-structure/bun-monorepo"]
 ---
 
 import FileTree from "@/components/wiki/FileTree.astro";
@@ -70,4 +72,4 @@ Workspace didefinisikan di `package.json` root, bukan `pnpm-workspace.yaml`:
 - **E2E per app**: `bun run test:e2e:hr` memakai `playwright test -c apps/hr/playwright.config.ts`.
 - **Biome di root**: `biome check .` berlaku untuk seluruh workspace; komponen UI hasil generate tetap diformat tetapi aturannya dapat dilonggarkan di config.
 
-Test React Router ada di [[guides/testing/react-vitest|Testing React]]; CI monorepo di [[guides/ci-cd/bun-web|CI Bun Web]].
+Test React Router ada di [[stacks/react-router/testing-guide|Testing React]]; CI monorepo di [[stacks/react-router/ci-cd-pipeline|CI/CD React Router]].

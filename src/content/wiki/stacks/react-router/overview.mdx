@@ -51,6 +51,14 @@ Stack React yang dipakai sehari-hari adalah **React Router 8 framework mode** di
 | Test        | Vitest (node + jsdom) + Testing Library; Playwright E2E per app                                      |
 | Git hooks   | Lefthook                                                                                             |
 
+## Panduan Stack
+
+- [[stacks/react-router/react-router-local-env|Local Environment Setup]] — Bun workspaces, Turborepo, OpenAPI snapshot, Vitest, Playwright.
+- [[stacks/react-router/lint-format|Linting & Formatting React Router]] — Biome 2 dan guard script domain.
+- [[stacks/react-router/testing-guide|Testing React]] — Vitest per app/package dan Testing Library.
+- [[stacks/react-router/ci-cd-pipeline|CI/CD React Router]] — Turborepo, typegen, cache, Playwright HR.
+- [[stacks/react-router/structure|Struktur Monorepo Bun]] — apps React Router dan packages bersama.
+
 ## Struktur Monorepo
 
 <FileTree>
@@ -73,7 +81,7 @@ Stack React yang dipakai sehari-hari adalah **React Router 8 framework mode** di
 
 </FileTree>
 
-Detail workspace dan perintah root ada di [[standards/project-structure/bun-monorepo|Struktur Monorepo Bun]]; setup lokal di [[react-router-local-env|React Router Local Environment Setup]].
+Detail workspace dan perintah root ada di [[stacks/react-router/structure|Struktur Monorepo Bun]]; setup lokal di [[react-router-local-env|React Router Local Environment Setup]].
 
 ## Routing dan Route Module
 
@@ -129,7 +137,7 @@ bun run schema:fetch   # ambil ulang OpenAPI dari backend lalu generate tipe
 - **Unit/logika**: Vitest environment `node` di `app/features/**/lib/*.test.ts` (tahapan rekrutmen, format rupiah, validasi dokumen, jadwal, offboarding).
 - **Komponen**: Vitest + jsdom + `@testing-library/react` di `packages/ui` (`src/**/*.test.tsx`), setup di `src/test/setup.ts`.
 - **E2E**: Playwright per app; `bun run test:e2e:hr` menjalankan `playwright test -c apps/hr/playwright.config.ts`.
-- Detail di [[guides/testing/react-vitest|Testing React]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
+- Detail di [[stacks/react-router/testing-guide|Testing React]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
 
 ## Lint, Format, dan Git Hooks
 
@@ -141,7 +149,7 @@ bun run schema:fetch   # ambil ulang OpenAPI dari backend lalu generate tipe
 
 - Job memanggil script Turbo di root (`bun run lint`, `bun run typecheck`, `bun run test`, `bun run build`); cache `node_modules` dipakai bersama.
 - Typecheck `react-router typegen && tsc` per app; build `react-router build`.
-- Pola workflow ada di [[guides/ci-cd/bun-web|CI Bun Web]]; deploy mengikuti [[deployment]].
+- Pola workflow ada di [[stacks/react-router/ci-cd-pipeline|CI/CD React Router]]; deploy mengikuti [[deployment]].
 
 ## Local Environment Setup
 

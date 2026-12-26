@@ -46,6 +46,13 @@ Stack ini diambil dari proyek `ecommerce` — backend e-commerce **modular monol
 | Git hooks        | Lefthook                                                              |
 | Test             | `bun test` (unit, E2E auth, HTTP smoke)                               |
 
+## Panduan Stack
+
+- [[stacks/bun-elysia/lint-format|Linting & Formatting Bun + Elysia]] — Biome 2 dan typecheck `tsc`.
+- [[stacks/bun-elysia/ci-cd-pipeline|CI/CD Bun + Elysia]] — MySQL/Redis service, `bun test`, E2E OTP, Docker.
+- [[guides/ci-cd/quality-gates|Quality gates tambahan]] — fallow, CodeQL, audit, rilis.
+- [[standards/project-structure/overview|Project Structure Standards]] — aturan root dan README lintas stack.
+
 ## Struktur Proyek
 
 <FileTree>
@@ -143,7 +150,7 @@ AUTH_HTTP_E2E=1 bun test test/modules/auth/http-smoke.test.ts
 
 - Biome: `bun run format`, `bun run lint`, `bun run check` (dengan `--fix` pada lint/check).
 - Lefthook (`prepare: lefthook install`) untuk pre-commit format/lint.
-- Workflow CI/CD mengikuti pola Bun di [[guides/ci-cd/bun-web|CI Bun Web]]; test service database dijalankan untuk test integrasi E2E.
+- Workflow CI/CD mengikuti pola Bun di [[stacks/bun-elysia/ci-cd-pipeline|CI/CD Bun + Elysia]]; test service database dijalankan untuk test integrasi E2E.
 
 ## Quick Start
 

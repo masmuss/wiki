@@ -29,7 +29,15 @@ import FileTree from "@/components/wiki/FileTree.astro";
 | **wiki/Veka**    | digital garden statis | Content Collections + Zod, wiki link/backlink, draft/alias/redirect, Pagefind, RSS, llms.txt, Mermaid statis, tanpa framework island |
 | **pictogrammer** | personal site + blog  | Biome, `bun test`, Playwright sharding, Satori OG images, command palette, custom remark plugins, Cloudflare Worker + headers        |
 
-Keduanya memakai **Astro 7**, **Bun**, **Tailwind CSS v4**, client framework-free (vanilla TypeScript di script Astro), dan deploy ke **Cloudflare**. Setup lengkap ada di [[astro-local-env|Astro Local Environment Setup]].
+Keduanya memakai **Astro 7**, **Bun**, **Tailwind CSS v4**, client framework-free (vanilla TypeScript di script Astro), dan deploy ke **Cloudflare**.
+
+## Panduan Stack
+
+- [[stacks/astro/astro-local-env|Local Environment Setup]] — Bun, Biome/Oxlint+Prettier, hk/Lefthook, Content Collections.
+- [[stacks/astro/lint-format|Linting & Formatting Astro]] — Oxlint + Prettier (wiki/Veka) dan Biome (pictogrammer).
+- [[stacks/astro/testing-guide|Testing Astro & Bun Test]] — `bun test`, Playwright, `test:scale`, axe, Lighthouse.
+- [[stacks/astro/ci-cd-pipeline|CI/CD Astro]] — validate berbudget, fallow, CodeQL, sharding E2E, deploy Cloudflare.
+- [[stacks/astro/structure|Struktur Proyek Astro]] — layout repo wiki/Veka dan proyek Astro.
 
 ## Project Layout
 
@@ -53,7 +61,7 @@ Keduanya memakai **Astro 7**, **Bun**, **Tailwind CSS v4**, client framework-fre
 
 </FileTree>
 
-Struktur lengkap repo wiki ada di [[standards/project-structure/astro|Struktur Proyek Astro]].
+Struktur lengkap repo wiki ada di [[stacks/astro/structure|Struktur Proyek Astro]].
 
 ## Content Collections (Astro 7)
 
@@ -130,7 +138,7 @@ Aturan konten wiki:
 - `bun test` untuk logika `src/lib/wiki/` dan script; `bun run test:scale` untuk 500–1000 catatan sintetis.
 - Playwright smoke terhadap `dist/` (navigasi, search Pagefind, filter sidebar) + axe accessibility light/dark + Lighthouse CI.
 - `bun run validate` menjalankan sync, lint, format, link check, test, typecheck, build dengan budget per perintah.
-- Detail test di [[guides/testing/astro-bun|Testing Astro & Bun Test]] dan [[guides/testing/e2e-playwright|E2E Playwright]]; CI di [[guides/ci-cd/bun-web|CI Bun Web]].
+- Detail test di [[stacks/astro/testing-guide|Testing Astro & Bun Test]] dan [[guides/testing/e2e-playwright|E2E Playwright]]; CI di [[stacks/astro/ci-cd-pipeline|CI/CD Astro]].
 
 ## Deployment
 

@@ -6,6 +6,8 @@ updatedAt: 2026-12-26
 tags: ["standards", "structure", "go", "golang"]
 isPinned: false
 growthStage: "evergreen"
+aliases: ["standards/project-structure/golang"]
+redirectFrom: ["standards/project-structure/golang"]
 ---
 
 import FileTree from "@/components/wiki/FileTree.astro";
@@ -79,4 +81,4 @@ flowchart TD
 - **Error konsisten**: error domain di `domain/errors.go`, error HTTP lewat `apperr`, response ditulis `response.WriteAppError(w, r, err)` agar envelope memuat `request_id`.
 - **Penamaan**: model `<entity>.go`, error `errors.go`, service `app/service.go`, handler `<entity>_handler.go`, wiring `wire.go`.
 
-Detail arsitektur ada di [[stacks/golang/overview]]; test Go di [[guides/testing/golang|Testing Go]].
+Detail arsitektur ada di [[stacks/golang/overview]]; test Go di [[stacks/golang/testing-guide|Testing Go]].

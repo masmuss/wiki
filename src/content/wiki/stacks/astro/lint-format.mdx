@@ -1,0 +1,106 @@
+---
+title: "Linting & Formatting Astro"
+description: "Dua pola di proyek Astro: Oxlint type-aware + Prettier untuk wiki/Veka, dan Biome 2 untuk pictogrammer, lengkap dengan hook dan validasinya."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["lint", "format", "astro", "oxlint"]
+isPinned: false
+growthStage: "budding"
+aliases: ["getting-started/linting-formatting/prettier-astro"]
+redirectFrom: ["getting-started/linting-formatting/prettier-astro"]
+---
+
+## Official Documentation
+
+- [Prettier](https://prettier.io/docs/)
+- [prettier-plugin-astro](https://github.com/withastro/prettier-plugin-astro)
+- [Oxlint](https://oxc.rs/docs/guide/usage/linter.html)
+- [Biome](https://biomejs.dev/)
+- [Astro Documentation](https://docs.astro.build/)
+- [hk](https://hk.jdx.dev/)
+
+Dua proyek Astro aktif memakai tool berbeda; pilih salah satu pola dan jangan mencampurnya dalam satu repo.
+
+| Proyek             | Lint                           | Format                 | Hook          |
+| ------------------ | ------------------------------ | ---------------------- | ------------- |
+| `wiki`, `vekawiki` | Oxlint type-aware (`bun lint`) | Prettier via `bun fmt` | hk (`hk.pkl`) |
+| `pictogrammer`     | Biome 2 (`biome lint`)         | Biome (`biome format`) | Lefthook      |
+
+## Pola A: Wiki/Veka (Prettier + Oxlint)
+
+`.prettierrc`:
+
+```json
+{
+  "plugins": ["prettier-plugin-astro"],
+  "overrides": [
+    {
+      "files": "*.astro",
+      "options": { "parser": "astro" }
+    }
+  ]
+}
+```
+
+Formatter dijalankan lewat `bun fmt`:
+
+```json
+{
+  "scripts": {
+    "format": "bun fmt --no-script",
+    "format:check": "bun fmt --check --no-script",
+    "lint": "bun lint --no-script --type-aware"
+  }
+}
+```
+
+`.oxlintrc.json` mengaktifkan kategori `correctness`, `suspicious`, dan `perf` sebagai `error`, dengan plugin `typescript`, `unicorn`, `oxc`, `import`, `node`, `promise`, dan `jsx_a11y`:
+
+```json
+{
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import",
+    "node",
+    "promise",
+    "jsx_a11y"
+  ],
+  "ignorePatterns": ["dist/**", ".astro/**", "node_modules/**"]
+}
+```
+
+### Integrasi Validasi
+
+`bun run validate` menjalankan `lint`, `format`, `check:links`, test, typecheck, dan build dengan budget per perintah. Hook `pre-commit` hk memanggil `bun fmt` dan `bun lint` hanya untuk file staged (lihat [[getting-started/git-hooks/hk|hk]]).
+
+- Jalankan `bun run format` setelah edit Markdown/MDX agar tabel dan frontmatter rapi.
+- `bun run check:links` memvalidasi `[[wiki links]]`, alias, slug, dan anchor; jalankan bersama format check sebelum push.
+- Jangan menambahkan aturan Oxlint baru yang belum dipakai di repo tanpa menjalankan seluruh pemeriksaan.
+
+## Pola B: Pictogrammer (Biome)
+
+`pictogrammer` memakai **Biome 2** untuk lint + format Astro/TypeScript/CSS/JSON:
+
+```json
+{
+  "scripts": {
+    "lint": "biome lint .",
+    "lint:fix": "biome lint --write .",
+    "fmt": "biome format .",
+    "fmt:fix": "biome format --write ."
+  }
+}
+```
+
+- `biome.json` mengaktifkan `recommended` dengan pengecualian a11y tertarget (`noSvgWithoutTitle` untuk ikon dekoratif) dan aturan style (`noParameterAssign`, `useAsConstAssertion`, `noUselessElse`).
+- Pre-commit Lefthook menjalankan `biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}` (lihat [[getting-started/git-hooks/lefthook|Lefthook]]).
+- Konfigurasi umum Biome ada di [[getting-started/linting-formatting/biome|Biome]]; untuk proyek Astro lain, mulai dari sana lalu sesuaikan.
+
+Lihat [[getting-started/linting-formatting/overview|Linting & Formatting]] untuk peta lintas stack.

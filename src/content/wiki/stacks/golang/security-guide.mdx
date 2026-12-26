@@ -6,6 +6,8 @@ updatedAt: 2026-12-26
 tags: ["security", "go", "golang", "gosec"]
 isPinned: false
 growthStage: "evergreen"
+aliases: ["notes/security/golang-security"]
+redirectFrom: ["notes/security/golang-security"]
 ---
 
 ## Official Documentation
@@ -69,14 +71,14 @@ govulncheck ./...
 go test -race ./...
 ```
 
-- `govulncheck` dijadwalkan di CI (lihat [[guides/ci-cd/golang|CI Go]]).
-- `gosec` dan `go vet` melengkapi `golangci-lint`; aktifkan aturan yang relevan di `.golangci.yml` ([[getting-started/linting-formatting/golang|Linting Go]]).
+- `govulncheck` dijadwalkan di CI (lihat [[stacks/golang/ci-cd-pipeline|CI Go]]).
+- `gosec` dan `go vet` melengkapi `golangci-lint`; aktifkan aturan yang relevan di `.golangci.yml` ([[stacks/golang/lint-format|Linting Go]]).
 - Fuzz test untuk parser input (`go test -fuzz=Fuzz`).
 
 ## Logging dan Error
 
 - Jangan log PII, token, password, atau OTP.
 - Kembalikan error generik ke klien; detail di log server dengan `request_id`.
-- Jangan memakai `log.Fatal`/`os.Exit` di handler; kembalikan error melalui `apperr` ([[notes/troubleshooting/golang|Troubleshooting Go]]).
+- Jangan memakai `log.Fatal`/`os.Exit` di handler; kembalikan error melalui `apperr` ([[stacks/golang/troubleshooting-guide|Troubleshooting Go]]).
 
 Lihat [[notes/security/overview|Security Standards]] untuk peta lengkap.

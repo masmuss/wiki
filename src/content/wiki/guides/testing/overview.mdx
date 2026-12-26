@@ -1,6 +1,6 @@
 ---
 title: "Testing Standards"
-description: "Peta strategi testing lintas stack: prinsip behaviour-first, pilihan runner, penamaan file, coverage gate, dan tautan ke panduan per stack."
+description: "Peta strategi testing lintas stack: prinsip behaviour-first, runner per stack, penamaan file, coverage gate, dan tautan ke panduan spesifik tiap stack."
 createdAt: 2026-07-09
 updatedAt: 2026-12-26
 tags: ["testing", "qa", "standards"]
@@ -22,7 +22,7 @@ aliases: ["testing"]
 1. **Test behavior, bukan implementasi.** Uji hasil yang terlihat pemanggil; logika UI diletakkan di viewmodel atau fungsi murni.
 2. **Tanpa retry.** Semua konfigurasi Playwright memakai `retries: 0` dan `forbidOnly: Boolean(process.env.CI)`. Test flaky adalah bug.
 3. **Coverage gate per repo, bukan angka universal.** `hmdc-be` menetapkan gate 40% total (tanpa mock) di `task test:ci`; `patok` memakai threshold Vitest lines 61 / functions 63 / branches 43 / statements 60.
-4. **Perintah lokal sama dengan CI.** Detail job dan budget ada di [[guides/ci-cd/overview|CI/CD]].
+4. **Perintah lokal sama dengan CI.** Detail job dan budget ada di [[guides/ci-cd/overview|CI/CD Pipeline]].
 
 ```mermaid
 flowchart TD
@@ -35,15 +35,13 @@ flowchart TD
   E --> G["CI quality job"]
 ```
 
-## Peta Runner per Stack
+## Panduan per Stack
 
-| Stack                            | Runner                              | Lokasi test                                  | Panduan                         |
-| -------------------------------- | ----------------------------------- | -------------------------------------------- | ------------------------------- | --------------------- |
-| Go (`hmdc-be`, `gokit-starter`)  | `go test` + testify + Mockery       | `*_test.go`, build tag `integration`         | [[guides/testing/golang         | Testing Go]]          |
-| SvelteKit (`patok`, boilerplate) | Vitest browser mode + Playwright    | `*.svelte.{test,spec}.ts`, `*.spec.ts`       | [[guides/testing/svelte-vitest  | Testing Svelte]]      |
-| React Router (`hmdc-fe`)         | Vitest + Testing Library            | `app/**/*.test.ts`, `packages/**/*.test.tsx` | [[guides/testing/react-vitest   | Testing React]]       |
-| Astro (`pictogrammer`, wiki)     | `bun test` (unit), Playwright (E2E) | `tests/unit`, `tests/*.test.mjs`, `e2e/`     | [[guides/testing/astro-bun      | Testing Astro & Bun]] |
-| E2E semua web                    | Playwright                          | `e2e/`, `tests/e2e/`                         | [[guides/testing/e2e-playwright | E2E Playwright]]      |
+- [[stacks/golang/testing-guide|Testing Go]] — unit test biasa, table-driven test, subtest paralel, mockery, integration tag, race, coverage gate.
+- [[stacks/svelte/testing-guide|Testing Svelte]] — Vitest browser mode, viewmodel dengan repository terinjeksi, integration test boilerplate.
+- [[stacks/react-router/testing-guide|Testing React]] — Vitest per app/package, fungsi murni di app, Testing Library untuk komponen UI.
+- [[stacks/astro/testing-guide|Testing Astro & Bun Test]] — `bun test` dengan preload Astro, isolate/randomize, `test:scale`.
+- [[guides/testing/e2e-playwright|E2E Playwright]] — konfigurasi lintas stack: multi-browser, Chrome sistem CI, sharding, axe, visual regression.
 
 ## Penamaan File
 

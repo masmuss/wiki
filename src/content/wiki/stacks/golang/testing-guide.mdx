@@ -6,6 +6,8 @@ updatedAt: 2026-12-26
 tags: ["testing", "go", "golang", "mockery"]
 isPinned: false
 growthStage: "evergreen"
+aliases: ["guides/testing/golang"]
+redirectFrom: ["guides/testing/golang"]
 ---
 
 ## Official Documentation
@@ -148,6 +150,6 @@ go test -race ./...
 go test -race ./... -count=10
 ```
 
-Jika muncul race, perbaiki dengan sinkronisasi yang benar (`sync.Mutex`, channel, atau kepemilikan data), bukan dengan mengurangi test. Teknik debugging lengkap ada di [[notes/troubleshooting/golang|Troubleshooting Go]].
+Jika muncul race, perbaiki dengan sinkronisasi yang benar (`sync.Mutex`, channel, atau kepemilikan data), bukan dengan mengurangi test. Teknik debugging lengkap ada di [[stacks/golang/troubleshooting-guide|Troubleshooting Go]].
 
 Kembali ke [[guides/testing/overview|Testing Standards]].

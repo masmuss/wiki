@@ -171,7 +171,7 @@ Detail lint di [[getting-started/linting-formatting/biome|Biome]]; hook di [[get
 - **App logic**: `apps/hr/vitest.config.ts` memakai environment `node`, include `app/**/*.test.ts`, alias `~` → `app/`. Test ada di `app/features/<domain>/lib/*.test.ts`.
 - **Komponen UI**: `packages/ui/vitest.config.ts` memakai `jsdom`, `globals: true`, `setupFiles: ["./src/test/setup.ts"]`, `css: false`, include `src/**/*.test.{ts,tsx}`.
 - **E2E**: Playwright per app (`apps/hr/playwright.config.ts`); jalankan `bun run test:e2e:hr`; smoke flow mencakup portal, rekrutmen, dan alur HR.
-- Detail pola di [[guides/testing/react-vitest|Testing React]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
+- Detail pola di [[stacks/react-router/testing-guide|Testing React]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
 
 ## 7. Struktur File
 
@@ -225,4 +225,4 @@ bun run check && bun run typecheck && bun run test
 
 Next.js tidak aktif dipakai di proyek dua bulan terakhir; catatannya dipertahankan sebagai referensi di [[stacks/react-next/overview|React & Next.js (Referensi)]]. Untuk proyek React baru, ikuti pola React Router di halaman ini.
 
-_Referensi: proyek `hmdc-fe`._ Lihat [[standards/project-structure/bun-monorepo|Struktur Monorepo Bun]] dan [[stacks/react-router/overview|React Router Development Standards]].
+_Referensi: proyek `hmdc-fe`._ Lihat [[stacks/react-router/structure|Struktur Monorepo Bun]] dan [[stacks/react-router/overview|React Router Development Standards]].

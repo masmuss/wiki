@@ -6,6 +6,8 @@ updatedAt: 2026-12-26
 tags: ["ci-cd", "laravel", "php", "github-actions"]
 isPinned: false
 growthStage: "seedling"
+aliases: ["guides/ci-cd/laravel"]
+redirectFrom: ["guides/ci-cd/laravel"]
 ---
 
 ## Official Documentation
@@ -69,7 +71,7 @@ jobs:
 - **Health check MySQL** harus cocok dengan kredensial service; jangan pakai nama database yang tidak ada.
 - **`migrate --force`** hanya untuk environment test/CI.
 - **Composer cache**: tambahkan `actions/cache` untuk `~/.cache/composer/files` bila install jadi bottleneck.
-- **Pint dan PHPStan** dijalankan sebagai langkah terpisah agar kegagalan gaya kode dan error tipe mudah dibedakan ([[getting-started/linting-formatting/php-laravel|Linting Laravel]]).
+- **Pint dan PHPStan** dijalankan sebagai langkah terpisah agar kegagalan gaya kode dan error tipe mudah dibedakan ([[stacks/laravel/lint-format|Linting Laravel]]).
 - **Frontend assets** dibangun dengan Bun/Node hanya bila test membutuhkan hasil build (`bun install && bun run build`).
 
 Lihat [[guides/ci-cd/overview|CI/CD Pipeline]] untuk aturan umum.

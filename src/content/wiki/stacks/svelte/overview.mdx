@@ -33,7 +33,15 @@ Stack Svelte di proyek aktif berjalan di **SvelteKit 3** dan **Svelte 5** dengan
 | **Aplikasi lokal-first** | `patok`              | Adapter Cloudflare, data di IndexedDB (`idb`), backup/restore JSON, filter tabel di URL, tanpa backend database |
 | **SaaS boilerplate**     | `svelte-boilerplate` | Adapter Bun, Better Auth + organization, Drizzle + PostgreSQL (Bun SQL), Redis rate limit, email worker         |
 
-Keduanya memakai Bun, Tailwind v4, shadcn-svelte + Bits UI, Phosphor icons, formsnap + superforms + Zod, Vitest browser mode, Playwright, oxlint + ESLint, `bun fmt`, dan Lefthook. Setup rinci ada di [[svelte-local-env|SvelteKit Local Environment Setup]].
+Keduanya memakai Bun, Tailwind v4, shadcn-svelte + Bits UI, Phosphor icons, formsnap + superforms + Zod, Vitest browser mode, Playwright, oxlint + ESLint, `bun fmt`, dan Lefthook.
+
+## Panduan Stack
+
+- [[stacks/svelte/svelte-local-env|Local Environment Setup]] — Bun, SvelteKit 3 config, shadcn-svelte, Drizzle/Better Auth/IndexedDB.
+- [[stacks/svelte/lint-format|Linting & Formatting Svelte]] — oxlint + ESLint 10 + `bun fmt`.
+- [[stacks/svelte/testing-guide|Testing Svelte]] — Vitest browser mode, viewmodel, integration boilerplate.
+- [[stacks/svelte/ci-cd-pipeline|CI/CD SvelteKit]] — budget CI, Postgres/Redis integration, system Chrome.
+- [[stacks/svelte/structure|Struktur Aplikasi SvelteKit]] — feature per domain, boundary layer, tests.
 
 ## Project Layout
 
@@ -51,7 +59,7 @@ Keduanya memakai Bun, Tailwind v4, shadcn-svelte + Bits UI, Phosphor icons, form
 
 </FileTree>
 
-Layout lengkap dan aturan batas layer ada di [[standards/project-structure/sveltekit|Struktur Aplikasi SvelteKit]].
+Layout lengkap dan aturan batas layer ada di [[stacks/svelte/structure|Struktur Aplikasi SvelteKit]].
 
 ## Konfigurasi SvelteKit 3
 
@@ -136,13 +144,13 @@ Gunakan runes Svelte 5 secara konsisten:
 
 - **Unit/component**: Vitest browser mode (Chromium headless via `@vitest/browser-playwright`) untuk file `.svelte.test.ts`, dan project server Node untuk file `.ts`. `expect.requireAssertions: true`.
 - **Integration**: `tests/integration/*.spec.ts` di boilerplate (Better Auth, rate limit, database); file paralelisme dimatikan karena berbagi database.
-- **E2E**: Playwright tanpa retry; `patok` menjalankan Chromium, Firefox, WebKit, dan project mobile terpisah. Lihat [[guides/testing/svelte-vitest|Testing Svelte]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
+- **E2E**: Playwright tanpa retry; `patok` menjalankan Chromium, Firefox, WebKit, dan project mobile terpisah. Lihat [[stacks/svelte/testing-guide|Testing Svelte]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
 
 ## Deployment
 
 - **Cloudflare** (`patok`): `@sveltejs/adapter-cloudflare`; header keamanan bisa diatur di `hooks.server.ts` dan `_headers`; deploy via Wrangler/Cloudflare Pages.
 - **Bun server** (`svelte-boilerplate`): `@sveltejs/adapter-bun` menghasilkan `build/`; Dockerfile menjalankan Bun sebagai user non-root, healthcheck `/health`, dan menjalankan email worker sebagai proses terpisah.
-- Build dan typecheck di CI: `bun --bun vite build`, `svelte-check --tsgo`, Vitest, Playwright; detail di [[guides/ci-cd/bun-web|CI Bun Web]].
+- Build dan typecheck di CI: `bun --bun vite build`, `svelte-check --tsgo`, Vitest, Playwright; detail di [[stacks/svelte/ci-cd-pipeline|CI/CD SvelteKit]].
 
 ## Local Environment Setup
 

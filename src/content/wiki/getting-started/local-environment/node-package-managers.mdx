@@ -74,7 +74,7 @@ bunx --bun @biomejs/biome check .
 
 - Gunakan `bun install --frozen-lockfile` di CI dan `bun install --frozen-lockfile --ignore-scripts` bila script lifecycle tidak perlu jalan di CI.
 - `bun --bun <script>` memaksa script dijalankan dengan runtime Bun, bukan Node.
-- Workspace Bun memakai `"workspaces": ["apps/*", "packages/*"]` di `package.json` dan dipadukan dengan Turborepo (`turbo.json`) untuk repo monorepo; contohnya ada di [[standards/project-structure/bun-monorepo|Struktur Monorepo Bun]].
+- Workspace Bun memakai `"workspaces": ["apps/*", "packages/*"]` di `package.json` dan dipadukan dengan Turborepo (`turbo.json`) untuk repo monorepo; contohnya ada di [[stacks/react-router/structure|Struktur Monorepo Bun]].
 - Meski memakai Bun, beberapa tooling (Astro CLI, Playwright, semantic-release) masih memanggil Node; tetap pasang Node sesuai `.nvmrc`.
 
 ## Aturan Memilih
@@ -84,4 +84,4 @@ bunx --bun @biomejs/biome check .
 3. Proyek yang harus jalan di lingkungan tanpa Bun → npm atau pnpm sesuai yang sudah dipakai repo.
 4. Jangan menambahkan `bun.lock` dan `pnpm-lock.yaml` sekaligus; CI bingung dan install tidak deterministik.
 
-Kembali ke [[getting-started/local-environment/overview|Local Environment Setup]] atau lihat [[getting-started/local-environment/golang|Go environment]].
+Kembali ke [[getting-started/local-environment/overview|Local Environment Setup]] atau lihat [[stacks/golang/golang-local-env|Go environment]].

@@ -6,6 +6,8 @@ updatedAt: 2026-12-26
 tags: ["standards", "structure", "laravel", "php"]
 isPinned: false
 growthStage: "seedling"
+aliases: ["standards/project-structure/laravel"]
+redirectFrom: ["standards/project-structure/laravel"]
 ---
 
 import FileTree from "@/components/wiki/FileTree.astro";
@@ -40,6 +42,6 @@ Stack Laravel dipertahankan sebagai referensi meski tidak aktif dalam dua bulan 
 - Pakai repository pattern hanya jika benar-benar ada beberapa implementasi; action/service sudah cukup untuk logika domain.
 - Filament resource mengikuti policy dan aturan otorisasi model; jangan menaruh query kompleks di komponen tabel tanpa scope.
 - Factory dan seeder dipakai untuk test; jangan mengandalkan database produksi untuk fixture.
-- Pint untuk format dan PHPStan untuk tipe ([[getting-started/linting-formatting/php-laravel|Linting Laravel]]).
+- Pint untuk format dan PHPStan untuk tipe ([[stacks/laravel/lint-format|Linting Laravel]]).
 
-Struktur umum di [[standards/project-structure/overview|Project Structure]]; environment di [[getting-started/local-environment/php-laravel|PHP & Laravel Environment]].
+Struktur umum di [[standards/project-structure/overview|Project Structure]]; environment di [[stacks/laravel/laravel-local-env|PHP & Laravel Environment]].

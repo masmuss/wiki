@@ -73,7 +73,7 @@ Go yang dipakai adalah **Go 1.27**: manfaatkan stdlib terbaru seperti `sync.Wait
 
 </FileTree>
 
-Arsitektur lengkap dan aturan layer ada di [[standards/project-structure/golang|Layout Modul Go]]; setup lokal ada di [[golang-local-env|Go Local Environment Setup]].
+Arsitektur lengkap dan aturan layer ada di [[stacks/golang/structure|Layout Modul Go]]; setup lokal ada di [[golang-local-env|Go Local Environment Setup]].
 
 ## Dependency Injection
 
@@ -187,10 +187,16 @@ Aturan: env divalidasi saat boot, gagal cepat dengan pesan jelas; secret tidak p
 ## Testing dan Tools
 
 - Unit test: `go test ./...`; integration: `-tags=integration`; race: `-race`; coverage gate di `task test:ci` (contoh `hmdc-be` 40% tanpa mock).
-- Detail teknik (table test, subtest, mockery, miniredis) ada di [[guides/testing/golang|Testing Go]].
+- Detail teknik (table test, subtest, mockery, miniredis) ada di [[stacks/golang/testing-guide|Testing Go]].
 - Perintah harian: `task server`, `task lint`, `task test:push`, `task mocks`, `task build:server`, `task migrate`.
-- Lint: `golangci-lint run` (config `.golangci.yml` v2), `staticcheck`, `govulncheck` terjadwal di CI. Detail di [[getting-started/linting-formatting/golang|Linting Go]].
+- Lint: `golangci-lint run` (config `.golangci.yml` v2), `staticcheck`, `govulncheck` terjadwal di CI. Detail di [[stacks/golang/lint-format|Linting Go]].
 
-## Local Environment Setup
+## Panduan Stack
 
-Setup lengkap environment development Go (Taskfile, golangci-lint, Air, Lefthook, Mockery, goose, Docker Compose) → [[golang-local-env|Go Local Environment Setup]].
+- [[stacks/golang/golang-local-env|Local Environment Setup]] — Taskfile, Air, golangci-lint, Lefthook, Mockery, goose, Docker Compose.
+- [[stacks/golang/lint-format|Linting & Formatting Go]] — golangci-lint v2, staticcheck, govulncheck.
+- [[stacks/golang/testing-guide|Testing Go]] — unit, table-driven, subtest, mockery, integration, race, coverage gate.
+- [[stacks/golang/ci-cd-pipeline|CI/CD Go]] — race + integration, coverage gate, govulncheck terjadwal.
+- [[stacks/golang/security-guide|Keamanan Go]] — crypto, timing, filesystem, network, gosec, govulncheck.
+- [[stacks/golang/troubleshooting-guide|Troubleshooting Go]] — common bug, pprof, Delve, GOFLAGS, goose, endpoint.
+- [[stacks/golang/structure|Layout Modul Go]] — domain, app, handler, repository, wire.go, arah dependensi.

@@ -101,7 +101,7 @@ Node tetap dipasang karena Astro CLI dan sebagian tooling membutuhkannya; versi 
 
 ## 2. Lint dan Format
 
-- **wiki/Veka**: `bun fmt` (Prettier + `prettier-plugin-astro`, `.prettierrc`) dan Oxlint type-aware (`.oxlintrc.json`). Detail di [[getting-started/linting-formatting/prettier-astro|Prettier & Oxlint untuk Astro]].
+- **wiki/Veka**: `bun fmt` (Prettier + `prettier-plugin-astro`, `.prettierrc`) dan Oxlint type-aware (`.oxlintrc.json`). Detail di [[stacks/astro/lint-format|Prettier & Oxlint untuk Astro]].
 - **pictogrammer**: Biome (`biome.json`) untuk lint + format, pre-commit `biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}`. Detail di [[getting-started/linting-formatting/biome|Biome]].
 
 ## 3. Git Hooks
@@ -202,14 +202,14 @@ Typecheck repo wiki memakai checker Bun + Astro content mapper (`bun check --run
 - **E2E**: Playwright terhadap `dist/` atau dev/preview server.
   - wiki: smoke + axe accessibility light/dark + Lighthouse CI (`bun run test:quality`).
   - pictogrammer: sharding berdasarkan waktu file (`scripts/shard.ts`), visual regression `toHaveScreenshot` (`maxDiffPixelRatio: 0.05`, `threshold: 0.2`), tanpa retry.
-- Detail di [[guides/testing/astro-bun|Testing Astro & Bun Test]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
+- Detail di [[stacks/astro/testing-guide|Testing Astro & Bun Test]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
 
 ## 8. CI/CD
 
 - **wiki/Veka**: `pull_request`, push `dev`/`main`, `merge_group`; job lint/format/links, typecheck, test, build dengan budget (`scripts/budgets.mjs`, `bun run validate`); `test:affected` di PR, suite penuh di merge queue; workflow fallow untuk audit kode berubah, CodeQL, cek external link mingguan, rilis semantic-release.
 - **pictogrammer**: job checks (lint/format/typecheck), unit test, E2E shard matrix; budget per job; rilis semantic-release.
 - Cache `node_modules` dengan key OS + arsitektur + versi Bun + hash lockfile; pin `bun-version` di workflow.
-- Detail pola umum di [[guides/ci-cd/bun-web|CI Bun Web]] dan [[guides/ci-cd/quality-gates|Quality gates]].
+- Detail pola umum di [[stacks/astro/ci-cd-pipeline|CI/CD Astro]] dan [[guides/ci-cd/quality-gates|Quality gates]].
 
 ## 9. Struktur Proyek
 
@@ -282,4 +282,4 @@ bun run build && bun run preview
 | Search           | Pagefind                                    | Pagefind + command palette                                   |
 | Deploy           | Cloudflare Pages via Wrangler               | Cloudflare Workers + `_headers`                              |
 
-_Referensi: repo `wiki`, `vekawiki`, dan `pictogrammer`._ Lihat [[stacks/astro/overview|Astro Development Standards]] dan [[standards/project-structure/astro|Struktur Proyek Astro]].
+_Referensi: repo `wiki`, `vekawiki`, dan `pictogrammer`._ Lihat [[stacks/astro/overview|Astro Development Standards]] dan [[stacks/astro/structure|Struktur Proyek Astro]].

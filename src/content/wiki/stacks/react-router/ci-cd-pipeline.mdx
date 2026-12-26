@@ -1,0 +1,83 @@
+---
+title: "CI/CD React Router Monorepo"
+description: "Workflow GitHub Actions untuk hmdc-fe: Turborepo lint/typecheck/test/build, cache node_modules, Biome check, guard script, Playwright HR, dan snapshot OpenAPI."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["ci-cd", "react", "react-router", "github-actions"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+- [Workflow Syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- [React Router Framework Installation](https://reactrouter.com/start/framework/installation)
+- [Turborepo Documentation](https://turborepo.com/docs)
+- [oven-sh/setup-bun](https://github.com/oven-sh/setup-bun)
+- [Playwright CI](https://playwright.dev/docs/ci)
+- [Biome](https://biomejs.dev/)
+
+## Prinsip
+
+- Aturan umum ada di [[guides/ci-cd/overview|CI/CD Pipeline]].
+- **Satu entry point di root**: semua job memanggil script Turborepo (`bun run lint`, `bun run typecheck`, `bun run test`, `bun run build`) agar lokal dan CI sama.
+- **Cache `node_modules` bersama**: key OS + arsitektur + versi Bun + `bun.lock`; restore di semua job, simpan hanya saat cache miss.
+- **Tanpa retry** di Playwright; `forbidOnly` aktif saat CI.
+
+## Workflow Dasar (hmdc-fe)
+
+```yaml
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+          fetch-depth: 1
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: node_modules-${{ runner.os }}-${{ runner.arch }}-bun-1.5.0-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run check # biome check
+      - run: bun run check:errors
+      - run: bun run check:hr-rules
+      - run: bun run typecheck # turbo: react-router typegen && tsc
+      - run: bun run test # turbo: vitest run per package
+      - run: bun run build # turbo: react-router build
+```
+
+## Catatan Penting
+
+- **Typegen dulu**: typecheck React Router membutuhkan `react-router typegen`; script `typecheck` tiap app sudah menjalankannya.
+- **Guard script domain**: `bun run check:errors` (aturan error envelope) dan `bun run check:hr-rules` (aturan domain HR) dijalankan bersama lint; keduanya bagian dari kesepakatan repo, bukan opsional.
+- **OpenAPI snapshot**: `bun run schema:fetch` membutuhkan backend; jangan menjalankan di CI PR kecuali backend tersedia. Perubahan snapshot harus di-commit terpisah agar diff kontrak API terlihat.
+- **E2E per app**: `bun run test:e2e:hr` memakai `playwright test -c apps/hr/playwright.config.ts`; smoke flow tiap app dijalankan di job Playwright (browser terpasang/cache).
+- **Cache Turbo**: aktifkan remote cache hanya jika ada storage yang disepakati; tanpa itu biarkan cache lokal per runner.
+- Detail test ada di [[stacks/react-router/testing-guide|Testing React]]; lint di [[stacks/react-router/lint-format|Linting React Router]].
+
+## Deploy
+
+- Frontend di-deploy oleh platform target setelah CI hijau; environment variable publik (`VITE_*`) diatur per environment di platform, bukan di repo.
+- Pastikan origin aplikasi terdaftar di `CORS_ALLOW` dan `trustedOrigins` backend sebelum rilis ([[notes/troubleshooting/git-ci|Troubleshooting Git & CI]]).

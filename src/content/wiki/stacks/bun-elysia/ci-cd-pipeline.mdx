@@ -1,0 +1,109 @@
+---
+title: "CI/CD Bun + Elysia"
+description: "Workflow GitHub Actions untuk ecommerce: Biome, unit test, integration test dengan MySQL dan Redis, E2E OTP auth, smoke HTTP, dan build image Docker."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["ci-cd", "bun", "elysia", "github-actions"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+- [Workflow Syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- [Bun Documentation](https://bun.sh/docs)
+- [Elysia Documentation](https://elysiajs.com/)
+- [oven-sh/setup-bun](https://github.com/oven-sh/setup-bun)
+- [Drizzle Documentation](https://orm.drizzle.team/docs/overview)
+
+## Prinsip
+
+- Aturan umum ada di [[guides/ci-cd/overview|CI/CD Pipeline]].
+- **Test nyata terhadap MySQL + Redis**: `ecommerce` memakai database dan Redis untuk Better Auth, sesi, rate limit, dan OTP; CI menyiapkan service tersebut dengan healthcheck yang cocok dengan env test.
+- **E2E auth dijalankan dengan flag env**: `AUTH_E2E=1` untuk E2E OTP/reset password dan `AUTH_HTTP_E2E=1` untuk HTTP smoke test.
+- **Tanpa retry**; kegagalan OTP lifecycle atau rate limit adalah bug.
+
+## Workflow Dasar
+
+```yaml
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ecommerce
+          MYSQL_USER: ecommerce
+          MYSQL_PASSWORD: ci-secret
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+          fetch-depth: 1
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bunx --bun @biomejs/biome check .
+      - run: bunx tsc --noEmit
+      - run: bun run db:migrate
+      - run: bun test
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: "3306"
+          DB_DATABASE: ecommerce
+          DB_USER: ecommerce
+          DB_PASSWORD: ci-secret
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: "6379"
+          BETTER_AUTH_URL: http://localhost:3000
+          BETTER_AUTH_SECRET: ci-only-secret-not-for-production-use
+      - run: AUTH_E2E=1 bun test test/modules/auth/auth-e2e.test.ts
+      - run: AUTH_HTTP_E2E=1 bun test test/modules/auth/http-smoke.test.ts
+```
+
+## Catatan
+
+- **Env lengkap**: `DB_*`, `REDIS_*`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` (>=32 karakter, dummy CI), dan variabel email/provider harus valid karena `src/core/env.ts` memvalidasi env saat startup.
+- **Migrasi**: jalankan `bun run db:migrate` (bukan `db:push`) sebelum test integrasi; `drizzle/` berisi SQL migration.
+- **Biome**: `bun x --bun @biomejs/biome check .` (script repo memakai `--write`/`--fix` untuk lokal).
+- **Typecheck**: repo belum punya script khusus; tambahkan `bunx tsc --noEmit` di job verify bila belum ada.
+- **Docker build** (opsional di workflow rilis): build `docker/Dockerfile` dan jalankan dengan Compose production; tag image hanya setelah test lulus.
+- Detail lint di [[stacks/bun-elysia/lint-format|Linting Bun + Elysia]]; pola test di [[stacks/bun-elysia/overview|Bun + Elysia Standards]].

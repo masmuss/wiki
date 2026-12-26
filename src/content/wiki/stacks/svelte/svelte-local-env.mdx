@@ -233,7 +233,7 @@ export const auth = betterAuth({
 
 ## 6. Lint, Format, dan Git Hooks
 
-- **oxlint** untuk `.ts`/`.js`, **ESLint flat config** untuk `.svelte`, **`bun fmt`** sebagai formatter (detail [[getting-started/linting-formatting/oxlint-eslint|oxlint & ESLint untuk Svelte]]).
+- **oxlint** untuk `.ts`/`.js`, **ESLint flat config** untuk `.svelte`, **`bun fmt`** sebagai formatter (detail [[stacks/svelte/lint-format|oxlint & ESLint untuk Svelte]]).
 - **Lefthook**: `pre-commit` menjalankan `bun fmt --staged --no-script` (dengan `stage_fixed`), `oxlint {staged_files}`, `eslint {staged_files}` untuk `.svelte`; `pre-push` menjalankan lint + fmt check + check + test; `commit-msg` menjalankan Commitlint.
 - **ESLint** mematikan type-check untuk `src/lib/components/ui/**` hasil generate dan menegakkan aturan akses storage (hanya layer data adapter yang boleh menyentuh browser storage).
 
@@ -329,4 +329,4 @@ bun run dev
 | Testing             | Vitest browser + Playwright multi-browser | Vitest browser + integration test + Playwright |
 | CI highlight        | semantic-release + budget CI              | CI budget ~39,5s median, system Chrome         |
 
-_Referensi: proyek lokal `patok` dan `svelte-boilerplate`._ Lihat [[stacks/svelte/overview|Svelte Development Standards]] dan [[standards/project-structure/sveltekit|Struktur Aplikasi SvelteKit]].
+_Referensi: proyek lokal `patok` dan `svelte-boilerplate`._ Lihat [[stacks/svelte/overview|Svelte Development Standards]] dan [[stacks/svelte/structure|Struktur Aplikasi SvelteKit]].
