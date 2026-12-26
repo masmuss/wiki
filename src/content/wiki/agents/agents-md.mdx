@@ -2,7 +2,7 @@
 title: "AGENTS.md & Dokumentasi Proyek"
 description: "Apa yang wajib ada di AGENTS.md dan dokumen proyek: tujuan, batas arsitektur, perintah, aturan kode, testing, completion, git, runbook, ADR, dan audit."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["agents", "docs", "conventions", "context"]
 isPinned: false
 growthStage: "budding"
@@ -150,6 +150,7 @@ Dokumen proyek menyimpan detail yang tidak muat di `AGENTS.md`. Isinya harus men
 - **Perintah harus benar-benar bisa dijalankan**: sebutkan prasyarat, environment, dan langkah verifikasi.
 - **Contoh konkret** lebih baik daripada definisi umum; sertakan snippet pendek dari kode nyata.
 - **Tabel untuk matriks** (stack vs tool, status code, environment) dan langkah bernomor untuk runbook.
+- **Publikasi & redaksi**: perlakukan dokumen publik seperti wiki publik — jangan menyalin ID tiket internal, nama orang, path privat, domain internal, matriks role organisasi, atau statistik snapshot ke catatan normatif. Pakai peran generik dan studi kasus bertanggal; jika memuat data internal, tandai `draft: true`. Aturan lengkap ada di `docs/writing-guide.md`.
 - **Jelaskan keputusan dan trade-off**, bukan hanya "apa"; itulah nilai ADR dan design system.
 - **Jangan menyimpan secret** atau credential nyata; gunakan dummy/`.env.example`.
 - **Perbarui di commit yang sama** dengan perubahan yang didokumentasikan; tautkan satu sama lain alih-alih menduplikasi.

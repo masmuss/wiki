@@ -1,8 +1,8 @@
 ---
 title: "Template Tiket & Komentar Jira"
-description: "Template siap salin dari tiket SCRUM nyata: Epic URD, Story requirement, Story feedback, Subtask BE/FE/QA, BUG, Task, serta komentar klarifikasi dan verifikasi."
+description: "Template siap salin untuk tiket Jira: Epic URD, Story requirement, Story feedback, Subtask BE/FE/QA, BUG, Task, serta komentar klarifikasi dan verifikasi."
 createdAt: 2026-12-26
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["project-management", "templates", "jira"]
 isPinned: false
 growthStage: "budding"
@@ -14,7 +14,7 @@ growthStage: "budding"
 - [JQL Advanced Search](https://support.atlassian.com/jira-software-cloud/docs/use-advanced-search-with-jira-query-language-jql/)
 - [What is an Epic](https://support.atlassian.com/jira-software-cloud/docs/what-is-an-epic/)
 
-Template di bawah adalah ringkasan format yang terbukti di tiket `SCRUM` (Epic URD, Story requirement, Story feedback, Subtask BE/FE/QA/BUG, Task). Salin, ganti placeholder `<...>`, lalu hapus bagian yang tidak relevan.
+Template di bawah merangkum format tiket yang terbukti (Epic URD, Story requirement, Story feedback, Subtask BE/FE/QA/BUG, Task). Salin, ganti placeholder `<...>`, lalu hapus bagian yang tidak relevan.
 
 ## 1. Epic (URD)
 
@@ -125,15 +125,15 @@ Status subtask adalah sumber kebenaran; baseline adalah potret kondisi kode dan 
 
 **BE**
 
-- [SCRUM-<id> [BE] <judul>](link)
+- [<PROJECT_KEY>-<id> [BE] <judul>](link)
 
 **FE**
 
-- [SCRUM-<id> [FE] <judul>](link)
+- [<PROJECT_KEY>-<id> [FE] <judul>](link)
 
 **QA**
 
-- [SCRUM-<id> [QA] <judul>](link)
+- [<PROJECT_KEY>-<id> [QA] <judul>](link)
 
 ## Gap
 
@@ -342,7 +342,7 @@ Status <topik> (<tanggal>):
 
 **Masih terbuka**
 
-- <SCRUM-xxx: hal yang tersisa + alasan/blocker>
+- <<PROJECT_KEY>-xxx: hal yang tersisa + alasan/blocker>
 
 **Bukti verifikasi**
 

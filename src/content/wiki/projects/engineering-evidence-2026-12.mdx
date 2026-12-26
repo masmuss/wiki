@@ -23,7 +23,7 @@ Halaman ini menyimpan angka, commit, dan pengukuran teknis yang mendasari [[guid
 
 ## CI: Budget Sebelum dan Sesudah
 
-Repo `svelte-boilerplate`, workflow `ci.yml`, audit 60 run terakhir via GitHub Actions API (`docs/ci-budget.md`):
+Repo boilerplate SaaS, workflow `ci.yml`, audit 60 run terakhir via GitHub Actions API (dokumen budget CI internal):
 
 | Bucket    | Sebelum p50 | Sebelum p95 |      Sesudah (median PR) |
 | --------- | ----------: | ----------: | -----------------------: |
@@ -44,7 +44,7 @@ Perubahan yang menurunkan median:
 
 ## Database: Query Profiling
 
-Repo `svelte-boilerplate`, `docs/query-profiling.md`, PostgreSQL 16, data sintetis: 200.000 notifikasi, 50.000 project, 100.000 usage record, 50.000 email message, 5.001 membership. Diukur dengan `EXPLAIN (ANALYZE, BUFFERS)`.
+Repo boilerplate SaaS, dokumen profiling internal, PostgreSQL 16, data sintetis: 200.000 notifikasi, 50.000 project, 100.000 usage record, 50.000 email message, 5.001 membership. Diukur dengan `EXPLAIN (ANALYZE, BUFFERS)`.
 
 | Query                          |   Sebelum |   Sesudah |
 | ------------------------------ | --------: | --------: |
@@ -58,19 +58,19 @@ Tidak ditambahkan: composite index untuk daftar project, karena `listProjects()`
 
 ## Bundle dan Interaksi
 
-Commit `perf: reduce initial client bundle` pada repo `svelte-boilerplate`:
+Commit `perf: reduce initial client bundle` pada repo boilerplate SaaS:
 
 - Impor ikon Phosphor dari subpath (`phosphor-svelte/lib/<Nama>`) alih-alih barrel root.
 - Hindari feature barrel di komponen shared yang sering dipakai.
 - Lazy-load Better Auth client untuk organization switching.
 - Dokumentasikan aturan impor yang membawa bundle ke `AGENTS.md`.
 
-Pola pencarian: `pictogrammer` menyusun resource pencarian di server saat build dan memperbarui item aktif berdasarkan index tanpa re-render seluruh daftar. Repo `wiki` menjalankan `bun run test:scale` untuk 500–1000 catatan sintetis dalam direktori sementara (default 1000, budget default 120s).
+Pola pencarian: referensi blog menyusun resource pencarian di server saat build dan memperbarui item aktif berdasarkan index tanpa re-render seluruh daftar. Repo `wiki` menjalankan `bun run test:scale` untuk 500–1000 catatan sintetis dalam direktori sementara (default 1000, budget default 120s).
 
 ## Driver Database dan Rate Limit
 
-- `svelte-boilerplate` memigrasikan runtime Drizzle dari driver `postgres` ke **Bun SQL** (`drizzle-orm/bun-sql`); package `postgres` tinggal dev dependency untuk Drizzle Kit. Test `tests/integration/db-driver.bun.spec.ts` menjaga keputusan ini.
+- Boilerplate SaaS memigrasikan runtime Drizzle dari driver `postgres` ke **Bun SQL** (`drizzle-orm/bun-sql`); package `postgres` tinggal dev dependency untuk Drizzle Kit. Test integrasi driver database menjaga keputusan ini.
 - Rate limiter dipindah ke **Bun Redis** (`perf(security): migrate rate limiter to Bun Redis`) agar hitungan shared antar instance; test integrasi memeriksa perilaku Redis/batas.
-- `hmdc-be` memakai `miniredis` untuk test cache Redis in-process tanpa cgo.
+- Layanan Go memakai `miniredis` untuk test cache Redis in-process tanpa cgo.
 
 Lihat [[notes/performance|Performance Optimization]], [[guides/ci-cd/overview|CI/CD Pipeline]], dan [[architecture/database-design|Database Design]] untuk aturan yang diturunkan dari bukti ini.

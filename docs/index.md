@@ -4,13 +4,13 @@ This directory contains reference documentation for maintainers and for AI agent
 
 ## Files
 
-| File                                     | Content                                                                       |
-| ---------------------------------------- | ----------------------------------------------------------------------------- |
-| [`architecture.md`](./architecture.md)   | Routes, layouts, component layers, content pipeline, and hosting              |
-| [`design-system.md`](./design-system.md) | Tokens, typography, editorial patterns, accessibility, and screenshot rules   |
-| [`testing-ci.md`](./testing-ci.md)       | Checks, budgets, hooks, CI jobs, browser quality, and release flow            |
-| [`writing-guide.md`](./writing-guide.md) | Note style, frontmatter, categories, tags, linking, and recommended structure |
-| `assets/`                                | Desktop preview screenshots referenced by the README                          |
+| File                                     | Content                                                                                              |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [`architecture.md`](./architecture.md)   | Routes, layouts, component layers, content pipeline, and hosting                                     |
+| [`design-system.md`](./design-system.md) | Tokens, typography, editorial patterns, accessibility, and screenshot rules                          |
+| [`testing-ci.md`](./testing-ci.md)       | Checks, budgets, hooks, CI jobs, browser quality, and release flow                                   |
+| [`writing-guide.md`](./writing-guide.md) | Note style, frontmatter, categories, tags, linking, publication redaction, and recommended structure |
+| `assets/`                                | Desktop preview screenshots referenced by the README                                                 |
 
 ## Reading Order
 
@@ -49,7 +49,7 @@ Wiki notes in `src/content/wiki/` follow the register in [`writing-guide.md`](./
 - `stacks/` — per-stack standards plus stack-specific lint, testing, CI/CD, structure, security, and troubleshooting notes.
 - `project-management/` — Jira playbook: scoping, ticket rules, templates, roles, workflow, JQL.
 - `projects/` — dated case studies and source evidence behind the playbooks.
-- `agents/` — AI agents, skills inventory, MCP servers, and `AGENTS.md`/docs conventions.
+- `agents/` — AI agents, skills locations and categories, MCP servers, and `AGENTS.md`/docs conventions.
 - `guides/` — onboarding, testing, CI/CD, deployment, Docker, design system, Excel, offline-first backup, filterable tables.
 - `notes/` — security, performance, troubleshooting, analytics/monitoring.
 
