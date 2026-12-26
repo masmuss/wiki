@@ -1,6 +1,6 @@
 ---
 title: "Agent Skills"
-description: "Daftar 32 Agent Skills yang terpasang untuk menambah kapabilitas spesifik pada AI Agent (Zed & Antigravity)."
+description: "Inventaris 152 skill di ~/.agents/skills: Go, Astro, auth, security, UI, aksesibilitas, copywriting, dan workflow agent; plus cara pasang dan update."
 createdAt: 2026-07-11
 updatedAt: 2026-12-26
 tags: ["ai", "agents", "skills"]
@@ -12,155 +12,117 @@ growthStage: "evergreen"
 
 - [skills.sh](https://skills.sh/)
 - [OpenCode Skills](https://opencode.ai/docs/skills/)
+- [OpenCode Documentation](https://opencode.ai/docs/)
 - [Zed AI Documentation](https://zed.dev/docs/ai/)
-- [Model Context Protocol](https://modelcontextprotocol.io/docs/getting-started/intro)
+- [AGENTS.md Standard](https://agents.md/)
 
-**Agent Skills** adalah kumpulan instruksi, basis pengetahuan, dan seperangkat aturan yang di-install ke dalam AI Agent (seperti Zed Agent dan Antigravity) agar ia bertindak seolah-olah menjadi pakar (_expert_) dalam spesifikasi teknologi tertentu.
+**Agent Skills** adalah paket instruksi (`SKILL.md` + `references/`/`scripts/` opsional) yang membuat agent bertindak sesuai praktik terbaru untuk teknologi atau tugas tertentu. Skill dimuat sesuai konteks, bukan semuanya sekaligus.
 
-Sumber utama ekosistem skills: [**skills.sh**](https://skills.sh/).
+## Lokasi dan Jumlah (Snapshot Desember 2026)
 
-## Mengapa Menggunakan Skills?
+| Lokasi                       | Jumlah   | Keterangan                                                                                          |
+| ---------------------------- | -------- | --------------------------------------------------------------------------------------------------- |
+| `~/.agents/skills/`          | **152**  | Sumber utama skill global; dibaca OpenCode, Claude Code, dan Codex                                  |
+| `~/.config/opencode/skills/` | 9        | Subset: `antislop*` (6), `ardia`, `codebase-memory`, `cua-driver`                                   |
+| `~/.claude/skills/`          | 63       | Subset global (Go, antislop, auth, codebase-memory, shadcn, dll.)                                   |
+| `~/.codex/skills/`           | 7        | Subset antislop + `codebase-memory`                                                                 |
+| Skills lokal proyek          | variatif | Folder `.github/skills/` / `vendor/.../boost/skills/` di proyek Laravel tertentu; tidak ikut global |
 
-AI biasa sering kali hanya memiliki pengetahuan umum (atau _training data_ yang sudah kadaluarsa). Dengan _skills_, agent memiliki akses langsung ke **praktik terbaik (_best practices_) terbaru**, referensi dokumentasi terkini, dan gaya kode yang konsisten sesuai standar.
+Daftar aktual selalu bisa dicek dengan:
 
----
+```bash
+ls ~/.agents/skills
+ls ~/.config/opencode/skills
+```
 
-## Semua Skills yang Terpasang
+Di luar folder lokal, harness/plugin bisa menampilkan skill bawaan tambahan; folder di atas adalah sumber untuk skill yang di-install manual.
 
-Total: **32 skills** di `~/.agents/skills/`.
+## Sorotan Kategori
 
-### 1. Komunikasi & Workflow
+### Go (48 skill)
 
-| Skill           | Deskripsi                                                                                                                                                                                      |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Caveman**     | Mode komunikasi ultra-ringkas. Memotong token output ~65% tanpa mengurangi akurasi teknis. Level: lite, full, ultra, wenyan. Auto-trigger saat user minta "caveman mode" atau efisiensi token. |
-| **Find Skills** | Membantu menemukan dan meng-install agent skills dari ekosistem `skills.sh`. Menyediakan workflow: cek leaderboard, search via CLI (`npx skills find`), verifikasi kualitas, dan instalasi.    |
+`golang-*` + `cc-skills`, `cc-skills-golang`: `golang-how-to` (orchestrator), `golang-code-style`, `golang-naming`, `golang-error-handling`, `golang-safety`, `golang-concurrency`, `golang-context`, `golang-testing`, `golang-stretchr-testify`, `golang-lint`, `golang-continuous-integration`, `golang-dependency-management`, `golang-dependency-injection`, `golang-database`, `golang-project-layout`, `golang-gopls`, `golang-modernize`, `golang-refactoring`, `golang-security`, `golang-troubleshooting`, `golang-observability`, `golang-performance`, `golang-pkg-go-dev`, `golang-swagger`, `golang-graphql`, `golang-grpc`, `golang-uber-fx`, `golang-uber-dig`, `golang-samber-*`, `golang-spf13-cobra`, `golang-spf13-viper`, `golang-stay-updated`, dan lainnya.
 
-### 2. Stack & Framework — Astro
+### Antislop (6 skill)
 
-| Skill                      | Deskripsi                                                                                                                                                                                                                                                   |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Astro**                  | Panduan lengkap framework Astro: project structure, CLI commands, komponen `.astro`, SSR adapter, deployment. Selalu konsultasi `docs.astro.build` untuk API terbaru.                                                                                       |
-| **Astro Expert**           | Keahlian mendalam: Content Collections dengan Zod schema, islands architecture, `client:load/idle/visible` hydration, `<Image>` dari `astro:assets`, anti-pattern detection. Menerapkan 5 _iron laws_ dan memory protocol.                                  |
-| **Astro Framework Agents** | Koleksi dari `delineas/astro-framework-agents`. Dua sub-skill: `astro-framework` (referensi komprehensif: islands, SSR, view transitions, i18n, server islands) dan `learning-astro` (tutorial interaktif 3 lesson ~45 menit untuk belajar Astro dari nol). |
+`antislop`, `antislop-code`, `antislop-copywriting`, `antislop-human`, `antislop-layoutmobile`, `antislop-ui` — aturan anti-slop untuk kode, copy, layout mobile, dan UI.
 
-### 3. Stack & Framework — React / Next.js
+### Stack Web
 
-| Skill                               | Deskripsi                                                                                                                                                                                                                                                             |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Vercel React Best Practices**     | 70 aturan performa React/Next.js dari Vercel Engineering dalam 8 kategori prioritas: eliminating waterfalls (CRITICAL), bundle size (CRITICAL), server-side (HIGH), client-side data fetching, re-render optimization, rendering, JavaScript perf, advanced patterns. |
-| **Next Cache Components Adoption**  | Memandu proses enable `cacheComponents: true` di Next.js 16.3+. Dua strategi: Incremental (codemod + loop per-route) dan Direct. Mencakup fixing 3 kelas blocker: request-time reads, sync-IO, "use cache" conflicts. Verifikasi via `next-dev-loop`.                 |
-| **Next Cache Components Optimizer** | Optimasi static shell setelah Cache Components aktif. Dua loop: Page-render (besarkan static shell) dan Nav (tampilkan layout tujuan saat navigasi). Menggunakan `agent-browser` + `/_next/mcp` untuk diagnosis dan verifikasi.                                       |
-| **Next Dev Loop**                   | Ritme edit/verify selama `next dev`. Cross-check dua view: `/_next/mcp` (framework-side: routes, errors, compilation) dan `agent-browser` (browser-side: DOM, console, React fiber). Butuh Next.js 16.3+ dengan Turbopack.                                            |
+- **Astro (3)**: `astro`, `astro-expert`, `astro-framework-agents`.
+- **Svelte (2)**: `svelte5-best-practices`, `shadcn-svelte` (plus `shadcn` untuk React).
+- **Next.js (3)**: `next-cache-components-adoption`, `next-cache-components-optimizer`, `next-dev-loop` — referensi; stack React aktif adalah React Router.
+- **React/TS**: `vercel-react-best-practices`, `typescript-pro`, `typescript-clean-code`.
+- **Backend**: `elysiajs`.
+- **UI/Design**: `shadcn`, `shadcn-svelte`, `frontend-design`, `design-taste-frontend`, `ui-ux-pro-max`, `minimalist-ui`.
 
-### 4. Stack & Framework — Svelte
+### Auth dan Keamanan
 
-| Skill                       | Deskripsi                                                                                                                                                                                                                                                                                           |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Svelte 5 Best Practices** | Panduan lengkap Svelte 5: runes (`$state`, `$derived`, `$effect`, `$props`, `$bindable`, `$inspect`), snippets (`{#snippet}`, `{@render}`), event handling (`onclick`), callback props (pengganti `createEventDispatcher`), SvelteKit patterns, migrasi dari Svelte 4, performa, TypeScript typing. |
+`better-auth-best-practices`, `better-auth-security-best-practices`, `create-auth`, `email-and-password-best-practices`, `two-factor-authentication-best-practices`, `organization-best-practices`, `security-trust`.
 
-### 5. Stack & Framework — Go
+### Clean Code (6 skill)
 
-| Skill                     | Deskripsi                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Go (cc-skills-golang)** | 37 sub-skill produksi dari `samber/cc-skills-golang`: concurrency, error handling, testing (`stretchr/testify`), dependency injection (`uber-fx`, `uber-dig`), performance, security, observability, project layout, naming, code style, structs/interfaces, database, gRPC, GraphQL, CI, lint, popular libraries (`samber/lo`, `samber/do`, `samber/mo`), dan banyak lagi. |
+`clean-code`, `clean-comments`, `clean-functions`, `clean-general`, `clean-names`, `clean-tests`.
 
-### 6. UI & Desain
+### Web, SEO, dan Discovery (11 skill)
 
-| Skill                     | Deskripsi                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **shadcn/ui**             | Manajemen komponen shadcn/ui untuk React: search, add, update, diff, preset. Menerapkan critical rules: `FieldGroup` + `Field` untuk form, `data-icon` untuk icon di Button, `gap-*` bukan `space-y-*`, semantic color tokens. Mendukung base `radix` dan `base`.                                                                                                                                                                  |
-| **shadcn-svelte**         | Manajemen komponen shadcn-svelte untuk Svelte: pola import `import * as Dialog` untuk multi-part, `import { Button }` untuk single-component. Rules paralel dengan shadcn/ui: Field, ToggleGroup, Card composition, toast via `svelte-sonner`.                                                                                                                                                                                     |
-| **Frontend Design**       | Pendekatan _design lead_ untuk menciptakan identitas visual yang distingtif. Mencakup: ground-the-design pada subjek, prinsip tipografi, struktur sebagai informasi, motion yang disengaja, brainstorming 2-pass, self-critique, dan penulisan copy dalam desain. Menghindari 3 template-look AI-generik.                                                                                                                          |
-| **Design Taste Frontend** | Skill anti-slop untuk landing page, portfolio, dan redesign. Membaca brief → menetapkan 3 dial (variance, motion, density) → memilih design system atau aesthetic → menghasilkan UI distingtif. Mencakup: pre-flight checklist 50+ item, block library pattern, AI-tells forbidden list (em-dash ban, no Inter default, no 3-equal-cards, no AI-purple), Liquid Glass approximation, dark mode protocol, GSAP canonical skeletons. |
+`agent-protocols`, `ai-content-discovery`, `codebase-design`, `content-semantics`, `design-taste-frontend`, `frontend-design`, `minimalist-ui`, `security-trust`, `semantic-html-and-seo`, `structured-data`, `ui-ux-pro-max`.
 
-### 7. Kualitas Kode — Clean Code
+### Copywriting dan Penulisan (7 skill)
 
-| Skill                     | Deskripsi                                                                                                                                                                                                                                                   |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Boy Scout**             | Filosofi: _"Always leave the campground cleaner than you found it."_ Setiap kali menyentuh kode, cari minimal 1 improvement kecil. Orchestrator: trigger `clean-names`, `clean-comments`, `clean-functions`, `clean-general`, `clean-tests` sesuai konteks. |
-| **Clean Code**            | Prinsip Clean Code oleh Robert C. Martin (Uncle Bob): meaningful names, small functions, good comments, formatting, error handling, unit tests (F.I.R.S.T.), class design (SRP), code smells & heuristics.                                                  |
-| **Clean Comments**        | Aturan C1-C5: tidak ada metadata di komen (pakai Git), hapus komen usang, tidak ada komen redundan, tulis komen dengan baik jika terpaksa, jangan commit kode yang dikomentari.                                                                             |
-| **Clean Functions**       | Aturan F1-F4: maksimal 3 argumen (pakai typed object), tidak ada output arguments (return value), tidak ada flag arguments (split function), hapus dead functions.                                                                                          |
-| **Clean General**         | Aturan G5-G36: DRY, no obscured intent, polymorphism over if/else, named constants (bukan magic numbers), functions do one thing, Law of Demeter (hindari train wrecks).                                                                                    |
-| **Clean Names**           | Aturan N1-N7: descriptive names, appropriate abstraction level, standard nomenclature, unambiguous, length matches scope, no encodings (hindari Hungarian notation, prefix `I`), names describe side effects.                                               |
-| **Clean Tests**           | Aturan T1-T9: test everything that could break, coverage tools, don't skip trivial tests, test boundary conditions, exhaustively test near bugs, tests must be fast (\<100ms), F.I.R.S.T principles, one concept per test.                                  |
-| **TypeScript Clean Code** | Katalog lengkap Clean Code untuk TypeScript: Comments (C1-C5), Functions (F1-F4), General (G1-G36), Names (N1-N7), Tests (T1-T9), plus aturan TypeScript-specific (TS1-TS3): explicit imports, enum/literal unions, no `any` di public API.                 |
+`blog-post`, `blog-writing-guide`, `linkedin-profile-optimizer`, `writing-beats`, `writing-for-agents`, `writing-fragments`, `writing-shape`.
 
-### 8. TypeScript
+### Workflow dan Tools
 
-| Skill              | Deskripsi                                                                                                                                                                                                                                                                                                                 |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **TypeScript Pro** | TypeScript tingkat lanjut: branded types, discriminated unions, type guards, custom utility types (`DeepReadonly`, `RequireExactlyOne`), conditional & mapped types, template literal types. Mencakup konfigurasi tsconfig ketat (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) dan integrasi tRPC. |
+- **Perencanaan/eksekusi**: `grilling`, `grill-me`, `grill-with-docs`, `wayfinder`, `implement`, `implement-spec`, `to-spec`, `to-tickets`, `to-questionnaire`, `wizard`, `prototype`, `loop-me`.
+- **Kualitas**: `code-review`, `diagnosing-bugs`, `tdd`, `test-driven-development`, `fallow`, `boy-scout`, `codebase-memory`, `improve-codebase-architecture`, `domain-modeling`.
+- **Riset/dokumen**: `research`, `web-search`, `pdf`, `excalidraw-diagram-generator`, `jira-integration`, `notion-api`.
+- **DevOps**: `github-actions-templates`, `multi-stage-dockerfile`, `setup-pre-commit`, `git-guardrails-claude-code`.
+- **Otomasi/browser**: `playwright-explore-website`, `ardia`, `cua-driver`, `computer-use`, `orca-cli`, `orca-computer-use`, `rex`.
+- **Komunikasi/kolaborasi**: `caveman`, `handoff`, `claude-handoff`, `retro`, `triage`, `resolving-merge-conflicts`.
 
-### 9. Backend & Authentication
+## Skill yang Paling Sering Relevan
 
-| Skill                                   | Deskripsi                                                                                                                                                                                                                                                                                                                                                                                             |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Better Auth Security Best Practices** | Panduan keamanan Better Auth: secret management (min 32 char), rate limiting (default 100 req/10s, 3 req/10s untuk endpoint sensitif), CSRF protection (multi-layer), trusted origins (wildcard support), session security (expiry, cookie cache strategies: compact/JWT/JWE), OAuth token encryption (AES-256-GCM), IP tracking, database hooks untuk audit logging, account enumeration prevention. |
+Berdasarkan pekerjaan dua bulan terakhir:
 
-### 10. Testing
+| Tugas                         | Skill yang dipakai / dimuat                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| Refresh konten & tooling wiki | `security-trust`, `golang-security`, `better-auth-security-best-practices`, `find-skills`        |
+| Debugging Go                  | `golang-troubleshooting`, `golang-safety`, `golang-testing`                                      |
+| Review kualitas UI/konten     | `antislop`, `antislop-ui`, `semantic-html-and-seo`, `content-semantics`                          |
+| Auth/OIDC & keamanan          | `security-trust`, `golang-security`, `better-auth-*`, `two-factor-authentication-best-practices` |
+| Perencanaan & workflow agent  | `grilling`, `ask-matt`, `wayfinder`, `caveman`                                                   |
+| Mencari/install skill baru    | `find-skills`                                                                                    |
 
-| Skill                       | Deskripsi                                                                                                                                                                                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Test-Driven Development** | Iron law: **tidak ada kode produksi tanpa test gagal terlebih dahulu**. Siklus Red-Green-Refactor: tulis test → pastikan gagal → tulis kode minimal → pastikan pass → refactor. Dilengkapi daftar rationalization umum dan anti-pattern testing. |
+## Install dan Update
 
-### 11. DevOps & CI/CD
-
-| Skill                        | Deskripsi                                                                                                                                                                                                                                                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **GitHub Actions Templates** | Template production-ready untuk GitHub Actions: test workflow (matrix build Node.js), build & push Docker image (ghcr.io), deploy ke Kubernetes (EKS), matrix build (multi-OS, multi-version), security scanning (Trivy, Snyk, CodeQL), reusable workflows, deployment dengan approval gates, notifikasi Slack. |
-| **Multi-Stage Dockerfile**   | Membantu membuat Dockerfile multi-stage yang efisien: builder stage terpisah dari runtime, base image minimal (Alpine/distroless), layer caching optimal, praktik keamanan (non-root user, hapus build tools), `.dockerignore`, dan `HEALTHCHECK`.                                                              |
-
-### 12. Analisis Kode
-
-| Skill      | Deskripsi                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Fallow** | Codebase intelligence untuk TypeScript/JavaScript. Analisis statis: dead code (unused exports, files, types, dependencies), duplikasi, circular dependencies, complexity hotspots, architecture boundary violations, CSS token drift, feature flags, security candidates (tainted-sink, hardcoded-secret). 123 framework plugins, zero config, sub-second. CLI: `fallow dead-code`, `fallow audit`, `fallow health`, `fallow dupes`, `fallow security`, `fallow fix`. |
-
-### 13. Arsitektur
-
-| Skill                             | Deskripsi                                                                                                                                                                                                                                                                                                                                                                                                        |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Improve Codebase Architecture** | Menganalisis _architectural friction_ dan mengusulkan _deepening opportunities_: refactor yang mengubah modul dangkal menjadi dalam. Proses: Explore (scope hot spots via commit history), present candidates sebagai HTML report (Tailwind + Mermaid CDN) dengan before/after visualization, grilling loop untuk decision tree. Menggunakan kosakata desain: module, interface, depth, seam, adapter, locality. |
-
-### 14. Dokumentasi
-
-| Skill             | Deskripsi                                                                                                                                                                                                       |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Create README** | Membuat README.md komprehensif dan well-structured. Mengacu pada template dari Azure Samples dan open source projects. Menggunakan GFM (GitHub Flavored Markdown), GitHub admonition syntax, dan minimal emoji. |
-
-### 15. Diagram & Visualisasi
-
-| Skill                            | Deskripsi                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Excalidraw Diagram Generator** | Generate diagram Excalidraw dari deskripsi bahasa alami. Dukungan 9 tipe diagram: flowchart, relationship diagram, mind map, architecture diagram, data flow diagram (DFD), business flow (swimlane), class diagram, sequence diagram, ER diagram. Output `.excalidraw` JSON yang bisa dibuka langsung di excalidraw.com. Fitur opsional: integrasi icon library (AWS/GCP via Python scripts `add-icon-to-diagram.py` + `add-arrow.py`). |
-
----
-
-## Cara Instalasi Skills
-
-Melalui terminal dengan `npx skills`:
+Gunakan `bunx skills` (CLI skills.sh) agar selaras dengan toolchain Bun:
 
 ```bash
 # Cari skill
-npx skills find "react performance"
+bunx skills find cloudflare
+bunx skills find "react performance"
 
-# Install skill spesifik
-npx skills add vercel-labs/agent-skills@vercel-react-best-practices -g -y
+# Install global (-g) tanpa konfirmasi (-y)
+bunx skills add vercel-labs/agent-skills@vercel-react-best-practices -g -y
+bunx skills add cloudflare/skills@cloudflare -g -y
 
 # Install semua skill dari satu repo
-npx skills add https://github.com/samber/cc-skills-golang --all -g -y
+bunx skills add https://github.com/samber/cc-skills-golang --all -g -y
 
-# Cek update
-npx skills check
-
-# Update semua
-npx skills update
+# Cek dan update
+bunx skills check
+bunx skills update
 ```
 
-Atau minta langsung ke Agent (Zed/AGY):
+Atau minta langsung ke agent: "install skill shadcn dan svelte5-best-practices dari skills.sh".
 
-```
-"Tolong install skill shadcn dan svelte5-best-practices dari skills.sh"
-```
+## Aturan
+
+- **Verifikasi sebelum pasang**: cek sumber (repo resmi/komunitas terpercaya), jumlah install, lisensi, dan isi `SKILL.md`/script; jangan pasang skill yang menjalankan perintah berisiko tanpa review.
+- **Skill adalah instruksi, bukan izin**: tetap ikuti `AGENTS.md` proyek, guardrail keamanan, dan izin pengguna.
+- **Jangan simpan secret** di skill/kustomisasi; skill dibagikan/di-commit.
+- **Satu topik satu skill**: pilih skill yang relevan dengan tugas; jangan memuat semua skill ke konteks.
+- **Update berkala** dengan `bunx skills update` dan catat skill baru yang penting di catatan ini saat mengubah alur kerja.
+
+Lihat [[agents/overview|AI Agents]], [[agents/mcp|MCP Servers]], dan [[agents/agents-md|AGENTS.md & Dokumentasi Proyek]].

@@ -28,23 +28,27 @@ A curated wiki documenting software development standards, architecture decision
 
 ```text
 src/content/wiki/
-├── getting-started/          # Local env setup, tooling config
+├── getting-started/          # Local environment, git hooks, lint/format, commit, editor
 ├── standards/                # Naming, project structure, API design
-├── git/                      # Branching, workflow, collaboration
-├── architecture/             # Clean architecture, DI, database, caching
-├── stacks/                   # Per-tech guidelines
-│   ├── golang/
-│   ├── laravel/
-│   ├── svelte/
-│   ├── react-next/
-│   ├── astro/
-│   ├── bun-hono/
-│   ├── flutter/
-│   └── nestjs/
-├── guides/                   # Testing, deployment, CI/CD, design system
-├── notes/                    # Performance, security, troubleshooting
-└── agents/                   # AI agents and skills reference
+├── git/                      # Branching and collaboration workflow
+├── architecture/             # Auth/SSO, RBAC, clean architecture, DI, database, caching, file storage
+├── stacks/                   # Per-stack standards + stack-specific guides
+│   ├── golang/               # lint, testing, CI/CD, structure, security, troubleshooting
+│   ├── svelte/               # lint, testing, CI/CD, structure
+│   ├── astro/                # lint, testing, CI/CD, structure
+│   ├── react-router/         # lint, testing, CI/CD, structure
+│   ├── bun-elysia/           # lint, CI/CD
+│   ├── react-next/           # reference
+│   ├── laravel/              # reference: local env, lint, CI/CD, structure
+│   ├── bun-hono/             # reference
+│   ├── nestjs/               # reference
+│   └── flutter/              # reference
+├── agents/                   # AI agents, skills, MCP servers, AGENTS.md & docs conventions
+├── guides/                   # Onboarding, testing, CI/CD, deployment, Docker, design system, Excel, offline-first, filterable tables
+└── notes/                    # Security, performance, troubleshooting, analytics & monitoring
 ```
+
+Stack-specific how-tos live inside their stack folder; shared tool references (for example Biome) and cross-stack guides stay at the top level. Agents and MCP servers are documented in `agents/` (see `agents/agents-md.mdx` for the `AGENTS.md`/`docs/` conventions).
 
 Notes use `.md` or `.mdx` frontmatter with `title`, `description`, `createdAt`, `updatedAt`, `tags`, `isPinned`, and `growthStage`. Optional fields include `draft`, `aliases`, `slug`, and `redirectFrom`. See [`docs/writing-guide.md`](./docs/writing-guide.md) for authoring conventions.
 

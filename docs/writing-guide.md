@@ -7,7 +7,7 @@ This guide covers how to write and organize notes in `src/content/wiki/`. Use it
 - Write with a quiet, document-first voice: clear, concrete, and practical. Lead with what the note covers and why it matters, then give details.
 - Use active voice, short paragraphs, and specific examples. Prefer explaining a decision and its trade-offs over restating definitions.
 - Keep one main idea per note. If a note starts covering two unrelated topics, split it and link the notes to each other.
-- Pick one language per garden and stay consistent. The repository docs, code comments, and sample notes are in English. Keep code identifiers, comments, and commit messages in English.
+- Pick one language per garden and stay consistent. Notes under `src/content/wiki/` are written in Indonesian; repository docs, code identifiers, comments, and commit messages stay in English.
 - Avoid filler introductions, marketing copy, and repeated summaries. A reader arriving from search should understand the first screen without scrolling.
 - Use sentence-style or title case consistently for titles; keep titles specific and short enough to scan in the sidebar and cards.
 - Update `updatedAt` whenever the content changes. It drives recently updated sections, changelog ordering, and related-note tie-breakers.
@@ -63,12 +63,17 @@ Folders under `src/content/wiki/` are the URL and navigation structure. There is
 Recommended folder habits:
 
 - Use lowercase kebab-case folder names and keep the tree shallow: one or two levels is usually enough for a personal garden.
-- Pick a small top-level taxonomy and reuse it. The sample garden uses:
-  - `projects/` for project overviews, scope, status, and specifications.
-  - `architecture/` for system design, data flow, decisions, and infrastructure.
-  - `guides/` for onboarding, how-to, runbooks, and operating procedures.
-  - `notes/` for general practices, patterns, troubleshooting, and shorter essays.
-  - `api/` for endpoint references and integration contracts.
+- Keep the tree shallow: two levels under `src/content/wiki/` are enough for this garden.
+- Reuse these top-level folders:
+  - `getting-started/` for local environment setup, git hooks, linting/formatting, commit convention, and editor config.
+  - `standards/` for cross-stack conventions: naming, project structure, and API design.
+  - `git/` for branching and collaboration workflow.
+  - `architecture/` for auth/SSO, RBAC, clean architecture, dependency injection, database, caching, and file storage.
+  - `stacks/` for per-technology standards. Keep stack-specific guides (linting, testing, CI/CD, structure, security, troubleshooting) inside that stack's folder, for example `stacks/golang/testing-guide.mdx`. Inactive stacks such as `react-next/`, `laravel/`, `bun-hono/`, `nestjs/`, and `flutter/` are kept as references.
+  - `agents/` for AI agents, skills inventory, MCP servers, and `AGENTS.md`/docs conventions.
+  - `guides/` for practical how-tos: onboarding, testing overview, CI/CD overview, deployment, Docker, design system, Excel import/export, offline-first backup, and filterable tables.
+  - `notes/` for security, performance, troubleshooting, and analytics/monitoring.
+- Shared tool references used by several stacks (for example Biome) and cross-stack overview notes stay at `getting-started/` or `guides/`; those notes link to the stack-specific notes instead of duplicating them.
 - Add a new top-level folder only when a new domain is clearly distinct; avoid creating near-duplicate sections such as both `guide/` and `guides/`.
 - Moving a published file changes its URL. Add the old path to `redirectFrom` and update wiki links in the same change.
 
