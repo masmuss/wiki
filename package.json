@@ -34,7 +34,7 @@
     "format:check": "bun fmt --check --no-script",
     "commitlint": "commitlint",
     "release": "semantic-release",
-    "prepare": "bun scripts/install-hooks.mjs"
+    "prepare": "node scripts/install-hooks.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.1",
