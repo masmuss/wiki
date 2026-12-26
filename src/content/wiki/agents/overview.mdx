@@ -2,7 +2,7 @@
 title: "AI Agents"
 description: "Agent yang dipakai sehari-hari (OpenCode, Zed, Claude Code, Codex, Cursor) dan pola kerjanya: plan, subagent, graph-first, skills, MCP, serta guardrail-nya."
 createdAt: 2026-07-11
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["ai", "agents", "tools"]
 isPinned: false
 growthStage: "evergreen"
@@ -50,7 +50,7 @@ Tool pendukung yang sesekali dipakai: **Antigravity (AGY)** untuk eksperimen age
 - Ketiganya terhubung ke MCP `codebase-memory-mcp`; Codex juga menambahkan hook `hook-augment` pada `SessionStart` dan `SubagentStart` agar graph diperbarui otomatis.
 - Dipakai bergantian saat butuh model/agent berbeda atau saat membandingkan hasil review; aturan konteks tetap membaca `AGENTS.md`/docs proyek.
 
-## Pola Kerja yang Terbukti
+## Pola Kerja yang Disepakati
 
 1. **Baca konteks dulu**: `AGENTS.md` proyek → `docs/index.md` → dokumen relevan (`architecture`, `design-system`, `writing-guide`, `testing-ci`) → baru bertindak. Lihat [[agents/agents-md|AGENTS.md & Dokumentasi Proyek]].
 2. **Plan sebelum eksekusi**: untuk perubahan besar (restrukturisasi konten, migrasi arsitektur), tulis rencana, bagi per batch, minta keputusan di titik ambigu, baru implementasi.
@@ -70,6 +70,7 @@ Tool pendukung yang sesekali dipakai: **Antigravity (AGY)** untuk eksperimen age
 
 ## Referensi Internal
 
-- [[agents/skills|Agent Skills]] — inventaris skill terpasang, kategori, dan cara install/update.
-- [[agents/mcp|MCP Servers]] — daftar MCP yang dipakai, lokasi konfigurasi, dan aturan pemakaian.
-- [[agents/agents-md|AGENTS.md & Dokumentasi Proyek]] — format file konteks, docs map, ADR/runbook, dan aturan update.
+- [[agents/skills|Agent Skills]] — konsep skill, kategori, cara install/update, dan aturan keamanan.
+- [[agents/mcp|MCP Servers]] — fungsi MCP, konfigurasi, graph-first, dan aturan pemakaian.
+- [[agents/agents-md|AGENTS.md & Dokumentasi Proyek]] — isi wajib file konteks, docs proyek, ADR/runbook, dan aturan update.
+- [[projects/personal-agent-setup-2026-12|Studi Kasus: Setup Agent & Skill (Des 2026)]] — inventaris terpasang, konfigurasi pribadi, dan contoh nyata.

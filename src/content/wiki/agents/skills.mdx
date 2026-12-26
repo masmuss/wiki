@@ -1,8 +1,8 @@
 ---
 title: "Agent Skills"
-description: "Inventaris 152 skill di ~/.agents/skills: Go, Astro, auth, security, UI, aksesibilitas, copywriting, dan workflow agent; plus cara pasang dan update."
+description: "Panduan Agent Skills: apa itu skill, lokasi pemasangan, kategori skill yang berguna, cara memilih, install/update dengan bunx skills, dan aturan keamanannya."
 createdAt: 2026-07-11
-updatedAt: 2026-12-26
+updatedAt: 2026-12-27
 tags: ["ai", "agents", "skills"]
 isPinned: false
 growthStage: "evergreen"
@@ -18,81 +18,31 @@ growthStage: "evergreen"
 
 **Agent Skills** adalah paket instruksi (`SKILL.md` + `references/`/`scripts/` opsional) yang membuat agent bertindak sesuai praktik terbaru untuk teknologi atau tugas tertentu. Skill dimuat sesuai konteks, bukan semuanya sekaligus.
 
-## Lokasi dan Jumlah (Snapshot Desember 2026)
+## Lokasi Pemasangan
 
-| Lokasi                       | Jumlah   | Keterangan                                                                                          |
-| ---------------------------- | -------- | --------------------------------------------------------------------------------------------------- |
-| `~/.agents/skills/`          | **152**  | Sumber utama skill global; dibaca OpenCode, Claude Code, dan Codex                                  |
-| `~/.config/opencode/skills/` | 9        | Subset: `antislop*` (6), `ardia`, `codebase-memory`, `cua-driver`                                   |
-| `~/.claude/skills/`          | 63       | Subset global (Go, antislop, auth, codebase-memory, shadcn, dll.)                                   |
-| `~/.codex/skills/`           | 7        | Subset antislop + `codebase-memory`                                                                 |
-| Skills lokal proyek          | variatif | Folder `.github/skills/` / `vendor/.../boost/skills/` di proyek Laravel tertentu; tidak ikut global |
+| Lokasi                                            | Keterangan                                                  |
+| ------------------------------------------------- | ----------------------------------------------------------- |
+| `~/.agents/skills/`                               | Direktori skill global lintas agent                         |
+| `~/.config/opencode/skills/`                      | Skill khusus OpenCode (bisa subset dari global)             |
+| `~/.claude/skills/`                               | Skill untuk Claude Code                                     |
+| `~/.codex/skills/`                                | Skill untuk Codex CLI                                       |
+| `.github/skills/` atau `vendor/.../boost/skills/` | Skill lokal proyek (mis. proyek Laravel); tidak ikut global |
 
-Daftar aktual selalu bisa dicek dengan:
+Cek isi direktori dengan `ls ~/.agents/skills` dan `ls ~/.config/opencode/skills`. Jumlah dan inventaris terbaru ada di [[projects/personal-agent-setup-2026-12|Studi Kasus: Setup Agent & Skill (Des 2026)]] agar panduan ini tidak cepat basi.
 
-```bash
-ls ~/.agents/skills
-ls ~/.config/opencode/skills
-```
+## Kategori Skill yang Berguna
 
-Di luar folder lokal, harness/plugin bisa menampilkan skill bawaan tambahan; folder di atas adalah sumber untuk skill yang di-install manual.
+| Kategori                          | Contoh skill                                                                                                                                                                                                          | Kapan dimuat                                   |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| **Bahasa & stack**                | `golang-*` (how-to, style, error-handling, testing, security, observability, refactoring), `astro*`, `svelte5-best-practices`, `elysiajs`, `typescript-pro`                                                           | Saat menulis/mereview kode stack tersebut      |
+| **Auth & keamanan**               | `security-trust`, `golang-security`, `better-auth-best-practices`, `better-auth-security-best-practices`, `two-factor-authentication-best-practices`                                                                  | Saat menyentuh auth, header, secret, OIDC      |
+| **Clean code & kualitas**         | `clean-code`, `clean-functions`, `clean-names`, `clean-tests`, `code-review`, `fallow`, `diagnosing-bugs`, `tdd`                                                                                                      | Saat refactor, review, debugging, menulis test |
+| **UI, aksesibilitas, konten web** | `antislop*`, `frontend-design`, `design-taste-frontend`, `ui-ux-pro-max`, `semantic-html-and-seo`, `content-semantics`, `structured-data`, `ai-content-discovery`                                                     | Saat membuat UI, landing page, konten web      |
+| **Copywriting & penulisan**       | `blog-post`, `blog-writing-guide`, `writing-for-agents`, `writing-beats`, `linkedin-profile-optimizer`                                                                                                                | Saat menulis artikel, dokumen, atau copy       |
+| **Workflow & tools**              | `find-skills`, `jira-integration`, `research`, `web-search`, `pdf`, `excalidraw-diagram-generator`, `setup-pre-commit`, `multi-stage-dockerfile`, `github-actions-templates`, `caveman`, `handoff`, `retro`, `wizard` | Sesuai tugas (riset, Jira, deploy, diagram)    |
+| **Otomasi browser/desktop**       | `playwright-explore-website`, `ardia`, `cua-driver`, `computer-use`, `orca-cli`                                                                                                                                       | Saat perlu mengoperasikan browser/aplikasi     |
 
-## Sorotan Kategori
-
-### Go (48 skill)
-
-`golang-*` + `cc-skills`, `cc-skills-golang`: `golang-how-to` (orchestrator), `golang-code-style`, `golang-naming`, `golang-error-handling`, `golang-safety`, `golang-concurrency`, `golang-context`, `golang-testing`, `golang-stretchr-testify`, `golang-lint`, `golang-continuous-integration`, `golang-dependency-management`, `golang-dependency-injection`, `golang-database`, `golang-project-layout`, `golang-gopls`, `golang-modernize`, `golang-refactoring`, `golang-security`, `golang-troubleshooting`, `golang-observability`, `golang-performance`, `golang-pkg-go-dev`, `golang-swagger`, `golang-graphql`, `golang-grpc`, `golang-uber-fx`, `golang-uber-dig`, `golang-samber-*`, `golang-spf13-cobra`, `golang-spf13-viper`, `golang-stay-updated`, dan lainnya.
-
-### Antislop (6 skill)
-
-`antislop`, `antislop-code`, `antislop-copywriting`, `antislop-human`, `antislop-layoutmobile`, `antislop-ui` — aturan anti-slop untuk kode, copy, layout mobile, dan UI.
-
-### Stack Web
-
-- **Astro (3)**: `astro`, `astro-expert`, `astro-framework-agents`.
-- **Svelte (2)**: `svelte5-best-practices`, `shadcn-svelte` (plus `shadcn` untuk React).
-- **Next.js (3)**: `next-cache-components-adoption`, `next-cache-components-optimizer`, `next-dev-loop` — referensi; stack React aktif adalah React Router.
-- **React/TS**: `vercel-react-best-practices`, `typescript-pro`, `typescript-clean-code`.
-- **Backend**: `elysiajs`.
-- **UI/Design**: `shadcn`, `shadcn-svelte`, `frontend-design`, `design-taste-frontend`, `ui-ux-pro-max`, `minimalist-ui`.
-
-### Auth dan Keamanan
-
-`better-auth-best-practices`, `better-auth-security-best-practices`, `create-auth`, `email-and-password-best-practices`, `two-factor-authentication-best-practices`, `organization-best-practices`, `security-trust`.
-
-### Clean Code (6 skill)
-
-`clean-code`, `clean-comments`, `clean-functions`, `clean-general`, `clean-names`, `clean-tests`.
-
-### Web, SEO, dan Discovery (11 skill)
-
-`agent-protocols`, `ai-content-discovery`, `codebase-design`, `content-semantics`, `design-taste-frontend`, `frontend-design`, `minimalist-ui`, `security-trust`, `semantic-html-and-seo`, `structured-data`, `ui-ux-pro-max`.
-
-### Copywriting dan Penulisan (7 skill)
-
-`blog-post`, `blog-writing-guide`, `linkedin-profile-optimizer`, `writing-beats`, `writing-for-agents`, `writing-fragments`, `writing-shape`.
-
-### Workflow dan Tools
-
-- **Perencanaan/eksekusi**: `grilling`, `grill-me`, `grill-with-docs`, `wayfinder`, `implement`, `implement-spec`, `to-spec`, `to-tickets`, `to-questionnaire`, `wizard`, `prototype`, `loop-me`.
-- **Kualitas**: `code-review`, `diagnosing-bugs`, `tdd`, `test-driven-development`, `fallow`, `boy-scout`, `codebase-memory`, `improve-codebase-architecture`, `domain-modeling`.
-- **Riset/dokumen**: `research`, `web-search`, `pdf`, `excalidraw-diagram-generator`, `jira-integration`, `notion-api`.
-- **DevOps**: `github-actions-templates`, `multi-stage-dockerfile`, `setup-pre-commit`, `git-guardrails-claude-code`.
-- **Otomasi/browser**: `playwright-explore-website`, `ardia`, `cua-driver`, `computer-use`, `orca-cli`, `orca-computer-use`, `rex`.
-- **Komunikasi/kolaborasi**: `caveman`, `handoff`, `claude-handoff`, `retro`, `triage`, `resolving-merge-conflicts`.
-
-## Skill yang Paling Sering Relevan
-
-Berdasarkan pekerjaan dua bulan terakhir:
-
-| Tugas                         | Skill yang dipakai / dimuat                                                                      |
-| ----------------------------- | ------------------------------------------------------------------------------------------------ |
-| Refresh konten & tooling wiki | `security-trust`, `golang-security`, `better-auth-security-best-practices`, `find-skills`        |
-| Debugging Go                  | `golang-troubleshooting`, `golang-safety`, `golang-testing`                                      |
-| Review kualitas UI/konten     | `antislop`, `antislop-ui`, `semantic-html-and-seo`, `content-semantics`                          |
-| Auth/OIDC & keamanan          | `security-trust`, `golang-security`, `better-auth-*`, `two-factor-authentication-best-practices` |
-| Perencanaan & workflow agent  | `grilling`, `ask-matt`, `wayfinder`, `caveman`                                                   |
-| Mencari/install skill baru    | `find-skills`                                                                                    |
+Pilih skill yang **spesifik dengan tugas**; jangan memuat semua skill ke konteks.
 
 ## Install dan Update
 
@@ -122,7 +72,7 @@ Atau minta langsung ke agent: "install skill shadcn dan svelte5-best-practices d
 - **Verifikasi sebelum pasang**: cek sumber (repo resmi/komunitas terpercaya), jumlah install, lisensi, dan isi `SKILL.md`/script; jangan pasang skill yang menjalankan perintah berisiko tanpa review.
 - **Skill adalah instruksi, bukan izin**: tetap ikuti `AGENTS.md` proyek, guardrail keamanan, dan izin pengguna.
 - **Jangan simpan secret** di skill/kustomisasi; skill dibagikan/di-commit.
-- **Satu topik satu skill**: pilih skill yang relevan dengan tugas; jangan memuat semua skill ke konteks.
-- **Update berkala** dengan `bunx skills update` dan catat skill baru yang penting di catatan ini saat mengubah alur kerja.
+- **Satu topik satu skill**: pilih skill yang relevan dengan tugas.
+- **Update berkala** dengan `bunx skills update`; catat skill baru yang penting di studi kasus bertanggal, bukan di panduan umum.
 
 Lihat [[agents/overview|AI Agents]], [[agents/mcp|MCP Servers]], dan [[agents/agents-md|AGENTS.md & Dokumentasi Proyek]].
