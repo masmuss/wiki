@@ -10,7 +10,7 @@ Please do not report security vulnerabilities through public GitHub issues.
 
 Use GitHub's private vulnerability reporting form instead:
 
-https://github.com/masmuss/veka/security/advisories/new
+https://github.com/masmuss/wiki/security/advisories/new
 
 Include a description of the issue, steps to reproduce it, the affected version or commit, and any potential impact. Avoid including real secrets or personal data in the report.
 
