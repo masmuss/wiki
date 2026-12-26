@@ -1,8 +1,8 @@
 ---
 title: "Go Development Standards"
-description: "Standar development untuk Go: layout, DI, testing, dan patterns."
+description: "Standar Go yang dipakai hmdc-be dan gokit-starter: modul manual wiring, Chi, GORM, goose, slog, apperr, validator, OpenAPI, dan testing."
 createdAt: 2026-07-09
-updatedAt: 2026-07-09
+updatedAt: 2026-12-26
 tags: ["go", "golang", "backend"]
 isPinned: false
 growthStage: "evergreen"
@@ -12,124 +12,185 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 ## Official Documentation
 
-Untuk dokumentasi lengkap, kunjungi:
-
 - [Go Documentation](https://go.dev/doc/)
+- [Effective Go](https://go.dev/doc/effective_go)
+- [Go Modules Reference](https://go.dev/ref/mod)
+- [Chi Router](https://go-chi.io/)
+- [GORM](https://gorm.io/docs/)
+- [pgx](https://github.com/jackc/pgx)
+- [Goose Migrations](https://pressly.github.io/goose/)
+- [go-playground/validator](https://github.com/go-playground/validator)
+- [Viper](https://github.com/spf13/viper)
+- [slog](https://pkg.go.dev/log/slog)
+- [swaggest/openapi-go](https://github.com/swaggest/openapi-go)
+- [Scalar API Docs](https://scalar.com/)
+- [Testify](https://pkg.go.dev/github.com/stretchr/testify)
+- [Mockery](https://vektra.github.io/mockery/)
+- [golangci-lint](https://golangci-lint.run/)
+- [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck)
+
+## Stack Standar
+
+| Kebutuhan          | Pilihan                                                       |
+| ------------------ | ------------------------------------------------------------- |
+| Router             | `go-chi/chi/v5` + middleware (`cors`, `httprate`, `secure`)   |
+| ORM / query        | GORM + driver `pgx/v5` (PostgreSQL); SQLite untuk test lokal  |
+| Migrasi            | `pressly/goose/v3` di `internal/outbound/database/migrations` |
+| Config             | Viper + `.env` (`godotenv`), validasi saat startup            |
+| Logging            | `log/slog` struktur + `request_id`                            |
+| Validasi           | `go-playground/validator/v10`                                 |
+| Auth               | `golang-jwt/jwt/v5` access + refresh token; bcrypt            |
+| Dokumentasi API    | `swaggest/openapi-go` + Scalar UI di `/docs`                  |
+| Cache / rate limit | `go-redis/v9` (fallback NullCache), `go-chi/httprate`         |
+| Testing            | `testing` + `testify` + Mockery + `-race`                     |
+| Lint / keamanan    | `golangci-lint` v2, `staticcheck`, `gosec`, `govulncheck`     |
+| Task runner        | Task (`Taskfile.yml`) + Lefthook                              |
+
+Go yang dipakai adalah **Go 1.27**: manfaatkan stdlib terbaru seperti `sync.WaitGroup.Go`, `uuid` bawaan (menggantikan `google/uuid`), dan `os.Root` untuk akses file terbatas. Tool seperti `air`, `lefthook`, `mockery`, dan `staticcheck` dipin lewat direktif `tool` di `go.mod`.
 
 ## Project Layout
 
 <FileTree>
 
 - project/
-  - cmd/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Entry point per binary</span>
-    - server/
-      - main.go
-  - internal/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Private code</span>
-    - domain/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Entity, use case interface</span>
-    - application/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Service, DTO</span>
-    - infrastructure/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Handler, repo, middleware</span>
-    - config/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Config loader</span>
-  - pkg/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Shared, reusable code</span>
-  - migrations/ <span class="text-muted-foreground ml-2 text-xs font-sans"># DB migrations (atlas, goose)</span>
-  - tests/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Integration tests</span>
-  - Makefile
-  - go.mod
-  - go.sum
+  - cmd/server/main.go <span class="text-muted-foreground ml-2 text-xs font-sans"># composition root</span>
+  - internal/
+    - modules/[name]/
+      - domain/ <span class="text-muted-foreground ml-2 text-xs font-sans"># model, error, konstanta</span>
+      - app/ <span class="text-muted-foreground ml-2 text-xs font-sans"># service, interface Repository</span>
+      - handler/ <span class="text-muted-foreground ml-2 text-xs font-sans"># HTTP handler + DTO</span>
+      - repository/ <span class="text-muted-foreground ml-2 text-xs font-sans"># implementasi GORM</span>
+      - wire.go <span class="text-muted-foreground ml-2 text-xs font-sans"># Dependencies -> Module</span>
+    - database/model/ <span class="text-muted-foreground ml-2 text-xs font-sans"># GORM model bersama</span>
+    - inbound/ <span class="text-muted-foreground ml-2 text-xs font-sans"># RouteRegistrar, middleware, response</span>
+    - outbound/ <span class="text-muted-foreground ml-2 text-xs font-sans"># database, cache, authtoken</span>
+    - pkg/ <span class="text-muted-foreground ml-2 text-xs font-sans"># apperr, logger, validate, pagination</span>
+  - test/mocks/ <span class="text-muted-foreground ml-2 text-xs font-sans"># generated mockery</span>
+  - docs/
+  - taskfile.yml
+  - lefthook.yml
+  - .golangci.yml
 
 </FileTree>
 
+Arsitektur lengkap dan aturan layer ada di [[standards/project-structure/golang|Layout Modul Go]]; setup lokal ada di [[golang-local-env|Go Local Environment Setup]].
+
 ## Dependency Injection
 
-Gunakan **uber-go/fx** untuk wiring otomatis.
+Tidak memakai `fx` atau framework DI lain. Setiap modul mengekspor `Dependencies` dan `Wire()`; composition root di `cmd/server/main.go` merakit modul.
 
 ```go
-func main() {
-    fx.New(
-        config.Module,
-        database.Module,
-        modules.UserModule,
-        fx.Invoke(func(*server.Server) {}),
-    ).Run()
+// internal/modules/auth/wire.go
+type Dependencies struct {
+    DB             *database.DB
+    PasswordHasher authtoken.PasswordHasher
+    JWTManager     authtoken.JWTManager
+    Log            *slog.Logger
+}
+
+type Module struct {
+    Registrar inbound.RouteRegistrar
+}
+
+func Wire(deps Dependencies) Module {
+    repo := repository.New(deps.DB)
+    svc := app.NewService(repo, deps.PasswordHasher, deps.JWTManager, deps.Log)
+    return Module{Registrar: handler.New(svc, deps.Log)}
 }
 ```
 
-## API Handler (Chi)
+Interface didefinisikan di paket `app` (pemakai), implementasi di `repository` atau `outbound`.
+
+## Handler, Validasi, dan Error
+
+Handler memakai `chi.Router` dan mendaftarkan route lewat `RouteRegistrar`. Decode dan validasi request memakai validator; error dikembalikan lewat `apperr` agar envelope JSON konsisten.
 
 ```go
 func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) {
     var req CreateUserRequest
-    if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-        respond.Error(w, http.StatusBadRequest, "invalid body")
+    if err := validate.DecodeAndValidate(h.validator, r, &req); err != nil {
+        response.WriteAppError(w, r, err)
         return
     }
 
     user, err := h.service.Create(r.Context(), req)
     if err != nil {
-        respond.Error(w, http.StatusInternalServerError, err.Error())
+        response.WriteAppError(w, r, err)
         return
     }
 
-    respond.OK(w, user)
+    response.WriteJSON(w, http.StatusCreated, user)
 }
 ```
 
-## Error Handling
-
-```go
-// Return early
-if err != nil {
-    return fmt.Errorf("failed to create user: %w", err)
-}
-
-// Wrap context
-return fmt.Errorf("user %s: %w", userID, ErrNotFound)
-```
-
-## Testing
-
-- Unit test: `go test ./internal/...`
-- Integration test: `go test ./tests/... -tags integration`
-- Coverage target: **> 70%**
-
-```go
-func TestCreateUser(t *testing.T) {
-    repo := newMockUserRepo()
-    svc := NewUserService(repo)
-
-    user, err := svc.Create(ctx, CreateUserRequest{Name: "Khoirul"})
-    assert.NoError(t, err)
-    assert.Equal(t, "Khoirul", user.Name)
-}
-```
-
-## Local Environment Setup
-
-Setup lengkap environment development Go (Taskfile, golangci-lint, Air, Lefthook, Mockery, Docker Compose) → [[golang-local-env|Go Local Environment Setup]]
-
-## Tools
-
-| Tool          | Command                   | Fungsi             |
-| ------------- | ------------------------- | ------------------ |
-| Air           | `air`                     | Hot reload         |
-| Delve         | `dlv debug`               | Debugger           |
-| golangci-lint | `golangci-lint run ./...` | Comprehensive lint |
-| goimports     | `goimports -w .`          | Auto import sort   |
-
-## Orm / Query Builder
-
-- **Ent** (Facebook): Type-safe, generated code
-- **GORM**: Prototyping dan rapid dev
-- **SQLx**: Raw SQL dengan scanning
-- **Raw SQL**: Untuk query kompleks / performance critical
+- **Error domain**: `var ErrNotFound = errors.New(...)` di `domain/errors.go`.
+- **Error HTTP**: helper `apperr.NotFound`, `apperr.BadRequest`, `apperr.Forbidden`, dst.
+- **Envelope error**: `{ "error": { "code", "message", "request_id" } }`; detail internal hanya di log.
+- **Context**: teruskan `r.Context()` ke service/repository; jangan `context.Background()` di handler. Untuk pekerjaan latar gunakan `context.WithoutCancel(r.Context())` atau context sendiri.
+- **Panic**: jangan `log.Fatal`/`os.Exit` di handler/goroutine.
 
 ## Config
 
-Gunakan struct tag + environment variables:
+Gunakan Viper + `.env` (`godotenv`) dan validasi saat startup:
 
 ```go
 type Config struct {
-    Port     int    `env:"PORT,default=8080"`
-    DBHost   string `env:"DB_HOST,required"`
-    LogLevel string `env:"LOG_LEVEL,default=info"`
+    AppName  string `mapstructure:"APP_NAME"`
+    AppEnv   string `mapstructure:"APP_ENV"`
+    AppPort  int    `mapstructure:"APP_PORT"`
+    DBHost   string `mapstructure:"DB_HOST"`
+    DBPort   int    `mapstructure:"DB_PORT"`
+    DBName   string `mapstructure:"DB_DATABASE"`
+    DBUser   string `mapstructure:"DB_USERNAME"`
+    DBPass   string `mapstructure:"DB_PASSWORD"`
+    JWTSecret string `mapstructure:"AUTH_JWT_SECRET"`
+    JWTTTL    int    `mapstructure:"AUTH_JWT_TTL"`
+    JWTRefreshTTL int `mapstructure:"AUTH_JWT_REFRESH_TTL"`
+}
+
+func (c *Config) validate() error {
+    if c.AppEnv != "local" && c.AppEnv != "production" {
+        return fmt.Errorf("APP_ENV must be local or production")
+    }
+    if len(c.JWTSecret) < 32 {
+        return fmt.Errorf("AUTH_JWT_SECRET must be at least 32 characters")
+    }
+    if c.AppPort < 1 || c.AppPort > 65535 {
+        return fmt.Errorf("APP_PORT must be between 1 and 65535")
+    }
+    return nil
 }
 ```
+
+Aturan: env divalidasi saat boot, gagal cepat dengan pesan jelas; secret tidak pernah diberi default produksi.
+
+## Database
+
+- **PostgreSQL** produksi lewat GORM (`pgx/v5` driver); SQLite in-memory saat test lokal yang tidak butuh fitur Postgres.
+- **Migrasi dengan goose** (`goose up/down/create` atau `task migrate`), bukan AutoMigrate di produksi. `gokit-starter` sudah memakai goose; `hmdc-be` masih mencampur AutoMigrate untuk kompatibilitas — standar baru memakai goose.
+- **Schema**: tabel relasional, foreign key, index untuk kolom filter/sort; soft delete hanya jika kebutuhan produk jelas.
+- **Connection pool**: atur `MaxOpenConns`, `MaxIdleConns`, `ConnMaxLifetime` dari config.
+
+## Observability
+
+- **slog**: logger JSON terstruktur, atribut konsisten (`request_id`, `user_id`, `route`, `method`, `status`, `latency_ms`); jangan log PII/secret.
+- **Request ID**: middleware membuat/meneruskan `X-Request-ID`; masukkan ke konteks dan envelope error.
+- **Metrics**: Prometheus (`promhttp`) untuk HTTP latency dan error rate; health/readiness endpoint (`/healthz`, `/readyz`) untuk CI/deploy.
+- **Audit log**: catat aksi sensitif (login, ubah role, hapus data) lewat logger audit; jangan mencampur dengan log debug.
+
+## Dokumentasi API
+
+- Spesifikasi OpenAPI dibangun programatik dengan `swaggest/openapi-go`; UI Scalar tersedia di `/docs`.
+- DTO request/response memakai struct tag JSON + `validate`; dokumentasikan status error yang mungkin.
+- Kontrak API lintas repo (mis. `hmdc-fe` → `hmdc-be`) disimpan sebagai snapshot `openapi.json` di package klien.
+
+## Testing dan Tools
+
+- Unit test: `go test ./...`; integration: `-tags=integration`; race: `-race`; coverage gate di `task test:ci` (contoh `hmdc-be` 40% tanpa mock).
+- Detail teknik (table test, subtest, mockery, miniredis) ada di [[guides/testing/golang|Testing Go]].
+- Perintah harian: `task server`, `task lint`, `task test:push`, `task mocks`, `task build:server`, `task migrate`.
+- Lint: `golangci-lint run` (config `.golangci.yml` v2), `staticcheck`, `govulncheck` terjadwal di CI. Detail di [[getting-started/linting-formatting/golang|Linting Go]].
+
+## Local Environment Setup
+
+Setup lengkap environment development Go (Taskfile, golangci-lint, Air, Lefthook, Mockery, goose, Docker Compose) → [[golang-local-env|Go Local Environment Setup]].

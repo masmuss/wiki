@@ -1,6 +1,6 @@
 ---
 title: "Dependency Injection"
-description: "Pattern DI untuk Go, Laravel, dan NestJS."
+description: "Pola DI yang dipakai: wiring manual per modul di Go dengan wire.go, service container Laravel, dan provider NestJS, plus alasan tidak memakai fx."
 createdAt: 2026-07-09
 updatedAt: 2026-12-26
 tags: ["architecture", "di", "dependency-injection"]
@@ -15,44 +15,77 @@ growthStage: "evergreen"
 - [Laravel Service Container](https://laravel.com/docs/container)
 - [NestJS Providers](https://docs.nestjs.com/providers)
 
-Dependency Injection (DI) memudahkan testing, maintenance, dan decoupling antar layer.
+Dependency Injection (DI) memudahkan testing, maintenance, dan decoupling antar layer: depend ke interface, bukan implementasi konkret. Cara menerapkannya berbeda per stack.
 
-## Go
+## Go: Wiring Manual per Modul
 
-Gunakan **uber-go/fx** atau **samber/do**.
-
-### fx Pattern
+Proyek Go aktif (`hmdc-be`, `gokit-starter`) **tidak memakai framework DI** seperti `uber-go/fx` atau `samber/do`. Wiring dilakukan eksplisit di composition root dan file `wire.go` tiap modul.
 
 ```go
-// Module definition
-var UserModule = fx.Module("user",
-    fx.Provide(NewUserRepository),
-    fx.Provide(NewUserService),
-    fx.Provide(NewUserHandler),
-)
+// internal/modules/auth/wire.go
+type Dependencies struct {
+    DB             *database.DB
+    CacheStore     cache.Store
+    PasswordHasher authtoken.PasswordHasher
+    JWTManager     authtoken.JWTManager
+    Log            *slog.Logger
+    Audit          *audit.Logger
+    Validator      *validate.Validator
+}
 
-// Provide (constructor injection)
-func NewUserService(repo UserRepository) *UserService {
-    return &UserService{repo: repo}
+type Module struct {
+    Registrar inbound.RouteRegistrar
+}
+
+func Wire(deps Dependencies) Module {
+    repo := repository.New(deps.DB)
+    svc := app.NewService(repo, deps.PasswordHasher, deps.JWTManager, deps.Log, deps.Audit)
+    h := handler.New(svc, deps.Validator, deps.Log)
+    return Module{Registrar: h}
 }
 ```
 
-### fx Module
+```go
+// cmd/server/main.go (composition root)
+func main() {
+    cfg, err := config.LoadConfig()
+    if err != nil { /* log + exit */ }
 
-Group module ke dalam `internal/modules/` atau `internal/domain/`.
+    db, _ := database.New(ctx, cfg)
+    cacheStore := cache.NewRedis(cfg.Redis)
+    authMod := authmodule.Wire(authmodule.Dependencies{
+        DB:             db,
+        CacheStore:     cacheStore,
+        PasswordHasher: authtoken.NewBcryptHasherFromConfig(cfg),
+        JWTManager:     authtoken.NewJWTManagerFromConfig(cfg),
+        Log:            log,
+    })
+
+    srv := inbound.NewServer(cfg, log, inbound.ServerOptions{
+        APIRegistrars: []inbound.RouteRegistrar{authMod.Registrar},
+    })
+    // graceful shutdown
+}
+```
+
+### Aturan di Go
+
+- **Interface milik pemakai.** Paket `app` mendefinisikan `Repository`, `PasswordHasher`, `TokenVerifier`; implementasi ada di `repository/` atau `internal/outbound/`.
+- **Constructor menerima dependensi.** `func NewService(repo Repository, hasher PasswordHasher) *Service`; tidak ada service locator atau global state.
+- **Wiring di `wire.go`, bukan di handler.** Composition root (`cmd/server/main.go`) satu-satunya tempat merakit modul.
+- **Modul mandiri.** Setiap modul mengekspor `Dependencies` (yang dibutuhkan) dan `Module` (yang disediakan). Menambah modul baru = menambah `Wire(...)` di `main.go`.
+- **Alasan tanpa framework.** Wiring eksplisit mudah dilacak dengan go-to-definition, tidak butuh reflection/codegen, dan startup lebih sederhana. `fx`/`samber/do` tetap boleh dipertimbangkan untuk grafik dependensi yang sangat besar, tetapi bukan default.
 
 ## Laravel
 
-Gunakan service container bawaan.
+Gunakan service container bawaan; bind interface ke implementasi di service provider.
 
 ```php
-// Bind interface ke implementation
 $this->app->bind(
     UserRepositoryInterface::class,
     EloquentUserRepository::class
 );
 
-// Inject via constructor
 class UserController extends Controller
 {
     public function __construct(
@@ -63,7 +96,7 @@ class UserController extends Controller
 
 ## NestJS
 
-Gunakan module + decorator `@Injectable()`.
+Gunakan module + decorator `@Injectable()`:
 
 ```typescript
 @Module({
@@ -78,8 +111,11 @@ export class UserService {
 }
 ```
 
-## Aturan
+## Aturan Umum
 
-1. **Interface ke implementation**: Kode depend ke interface, bukan class konkret.
-2. **Constructor injection**: Jangan pakai property injection / setter injection.
-3. **No global state**: Gak boleh pakai singleton / global variable kecuali via DI container.
+1. **Interface ke implementation**: kode bergantung pada abstraksi yang dimilikinya, bukan detail database/HTTP.
+2. **Constructor injection**: hindari property injection atau setter injection.
+3. **No global state**: jangan memakai singleton/global variable di luar composition root.
+4. **Uji dengan implementasi palsu**: viewmodel/use case menerima repository palsu; wiring framework tidak perlu diuji.
+
+Lihat [[standards/project-structure/golang|Layout Modul Go]] untuk susunan modul dan [[stacks/golang/overview|Go Development Standards]] untuk stack lengkapnya.
