@@ -1,0 +1,112 @@
+---
+title: "Testing Svelte dengan Vitest Browser"
+description: "Setup Vitest browser mode untuk SvelteKit: proyek client dan server, viewmodel dengan repository terinjeksi, coverage threshold, dan playwright."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["testing", "svelte", "vitest", "playwright"]
+isPinned: false
+order: 50
+growthStage: "evergreen"
+aliases: ["guides/testing/svelte-vitest"]
+redirectFrom: ["guides/testing/svelte-vitest"]
+---
+
+## Official Documentation
+
+- [Vitest Browser Mode](https://vitest.dev/guide/browser/)
+- [Vitest Coverage](https://vitest.dev/guide/coverage)
+- [Vitest Documentation](https://vitest.dev/guide/)
+- [Playwright](https://playwright.dev/docs/intro)
+
+Aplikasi lokal-first dan boilerplate SaaS memakai **Vitest browser mode** untuk test komponen Svelte dan **project server** untuk logika Node.
+
+## Konfigurasi Vitest
+
+```ts
+import { playwright } from "@vitest/browser-playwright";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    expect: { requireAssertions: true },
+    coverage: {
+      provider: "v8",
+      include: ["src/lib/**/*.{ts,svelte}"],
+      exclude: [
+        "src/lib/components/ui/**",
+        "src/lib/domain/backup/fixtures/**",
+        "src/lib/testing/**",
+      ],
+      thresholds: { lines: 61, functions: 63, branches: 43, statements: 60 },
+    },
+    projects: [
+      {
+        test: {
+          name: "client",
+          browser: {
+            enabled: true,
+            provider: playwright(),
+            instances: [{ browser: "chromium", headless: true }],
+          },
+          include: ["src/**/*.svelte.{test,spec}.ts"],
+          exclude: ["src/lib/server/**"],
+        },
+      },
+      {
+        test: {
+          name: "server",
+          environment: "node",
+          include: ["src/**/*.{test,spec}.{js,ts}"],
+          exclude: ["src/**/*.svelte.{test,spec}.{js,ts}"],
+        },
+      },
+    ],
+  },
+});
+```
+
+- `expect.requireAssertions: true` mencegah test tanpa assertion dianggap lolos.
+- Threshold coverage mengikuti repo; sesuaikan saat coverage naik, jangan diturunkan untuk meloloskan PR.
+- Komponen `ui` hasil generate shadcn-svelte dikecualikan dari coverage; test tetap boleh menargetkannya bila perlu.
+
+## Menguji Viewmodel, Bukan Detail Komponen
+
+Logika bisnis diletakkan di viewmodel/domain dengan repository yang diinjeksi:
+
+```ts
+import { describe, expect, it } from "vitest";
+import { createBackupViewModel } from "./backup-viewmodel";
+
+describe("backup viewmodel", () => {
+  it("rejects an invalid backup", () => {
+    const viewModel = createBackupViewModel({
+      repository: createFakeRepository(),
+    });
+    const result = viewModel.importBackup("{not-json}");
+
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/backup/i);
+  });
+});
+```
+
+- Test domain/viewmodel berjalan di project `server` (Node) — cepat dan tanpa DOM.
+- Test komponen `.svelte.test.ts` berjalan di project `client` dengan Chromium headless.
+- Untuk komponen yang memanggil server action, mock batas server atau uji fungsi murninya langsung.
+
+## Integration Test di boilerplate SaaS
+
+- Folder `tests/integration/` berisi test untuk alur Better Auth email, rate limit, database, dan driver DB.
+- Test integrasi memakai PostgreSQL dari `compose.yaml` (port 5433) dan mock `getRequestEvent` untuk konteks SvelteKit.
+- Test server dijalankan dengan paralelisme dibatasi agar database test tidak saling mengganggu; test khusus yang mengubah state bersama tetap serial.
+
+## Menjalankan
+
+```bash
+bun run test          # seluruh unit/component test
+bun run test:watch    # mode watch
+bun run test -- --coverage
+bunx playwright install chromium   # sekali, untuk browser test client
+```
+
+Lihat [[guides/testing/e2e-playwright|E2E Playwright]] untuk alur browser penuh dan [[guides/testing/overview|Testing Standards]] untuk perbandingan stack.

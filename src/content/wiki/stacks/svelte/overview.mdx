@@ -1,10 +1,11 @@
 ---
 title: "Svelte Development Standards"
-description: "Standar development untuk SvelteKit dan Svelte 5."
+description: "Standar SvelteKit 3 dan Svelte 5: runes, komponen, data loading, form, auth, offline-first, dan deployment untuk aplikasi lokal-first maupun SaaS."
 createdAt: 2026-07-09
-updatedAt: 2026-07-09
+updatedAt: 2026-12-27
 tags: ["svelte", "sveltekit", "frontend"]
 isPinned: false
+order: 10
 growthStage: "evergreen"
 ---
 
@@ -12,195 +13,146 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 ## Official Documentation
 
-Untuk dokumentasi lengkap, kunjungi:
+- [Svelte Documentation](https://svelte.dev/docs/svelte/overview)
+- [SvelteKit Documentation](https://svelte.dev/docs/kit/introduction)
+- [SvelteKit Project Structure](https://svelte.dev/docs/kit/project-structure)
+- [Tailwind CSS](https://tailwindcss.com/docs)
+- [shadcn-svelte](https://shadcn-svelte.com/docs)
+- [Bits UI](https://bits-ui.com/docs)
+- [Drizzle ORM](https://orm.drizzle.team/docs/overview)
+- [Better Auth](https://www.better-auth.com/docs)
+- [Vitest](https://vitest.dev/guide/)
+- [Playwright](https://playwright.dev/docs/intro)
+- [Jake Archibald: idb](https://github.com/jakearchibald/idb)
 
-- [Svelte Documentation](https://svelte.dev/docs)
-- [SvelteKit Documentation](https://kit.svelte.dev/docs)
+## Dua Varian Proyek
 
-## Local Environment Setup
+Stack Svelte di proyek aktif berjalan di **SvelteKit 3** dan **Svelte 5** dengan dua bentuk:
 
-Setup lengkap environment development SvelteKit monorepo (Turborepo, pnpm, Svelte 5 runes, shadcn-svelte, Drizzle, Better Auth) → [[svelte-local-env|SvelteKit Local Environment Setup]]
+| Varian                   | Proyek               | Ciri utama                                                                                                      |
+| ------------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Aplikasi lokal-first** | aplikasi lokal-first | Adapter Cloudflare, data di IndexedDB (`idb`), backup/restore JSON, filter tabel di URL, tanpa backend database |
+| **SaaS boilerplate**     | boilerplate SaaS     | Adapter Bun, Better Auth + organization, Drizzle + PostgreSQL (Bun SQL), Redis rate limit, email worker         |
+
+Keduanya memakai Bun, Tailwind v4, shadcn-svelte + Bits UI, Phosphor icons, formsnap + superforms + Zod, Vitest browser mode, Playwright, oxlint + ESLint, `bun fmt`, dan Lefthook.
+
+## Panduan Stack
+
+- [[stacks/svelte/svelte-local-env|Local Environment Setup]] — Bun, SvelteKit 3 config, shadcn-svelte, Drizzle/Better Auth/IndexedDB.
+- [[stacks/svelte/lint-format|Linting & Formatting Svelte]] — oxlint + ESLint 10 + `bun fmt`.
+- [[stacks/svelte/testing-guide|Testing Svelte]] — Vitest browser mode, viewmodel, integration boilerplate.
+- [[stacks/svelte/ci-cd-pipeline|CI/CD SvelteKit]] — budget CI, Postgres/Redis integration, system Chrome.
+- [[stacks/svelte/structure|Struktur Aplikasi SvelteKit]] — feature per domain, boundary layer, tests.
 
 ## Project Layout
 
 <FileTree>
 
-- project/
-  - src/
-    - lib/
-      - components/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Reusable UI</span>
-      - stores/ <span class="text-muted-foreground ml-2 text-xs font-sans"># State management</span>
-      - utils/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Helpers</span>
-    - routes/ <span class="text-muted-foreground ml-2 text-xs font-sans"># SvelteKit routing</span>
-    - app.html
-    - app.css
-  - static/
-  - tests/
-  - package.json
-  - vite.config.ts
+- src/
+  - routes/ <span class="text-muted-foreground ml-2 text-xs font-sans"># +page.svelte, +page.ts, +page.server.ts</span>
+  - lib/
+    - features/ <span class="text-muted-foreground ml-2 text-xs font-sans"># fitur per domain + viewmodel</span>
+    - components/ui/ <span class="text-muted-foreground ml-2 text-xs font-sans"># komponen shadcn-svelte</span>
+    - server/ <span class="text-muted-foreground ml-2 text-xs font-sans"># auth, db, email, security</span>
+    - hooks/ dan utils/
+- e2e/ dan tests/
+- docs/ <span class="text-muted-foreground ml-2 text-xs font-sans"># architecture, runbook, ci-budget</span>
 
 </FileTree>
 
-## Svelte 5 Runes
+Layout lengkap dan aturan batas layer ada di [[stacks/svelte/structure|Struktur Aplikasi SvelteKit]].
 
-Gunakan runes untuk reactivity:
+## Konfigurasi SvelteKit 3
 
-```svelte
-<script>
-    let count = $state(0);
-    let doubled = $derived(count * 2);
-
-    $effect(() => {
-        console.log(`Count is now ${count}`);
-    });
-</script>
-
-<button onclick={() => count++}>
-    Clicks: {count} (doubled: {doubled})
-</button>
-```
-
-## Component Patterns
-
-- **Props**: Jangan pakai spread props kecuali perlu.
-- **Events**: Gunakan callback props, bukan `createEventDispatcher`.
-- **Snippets**: Gunakan snippets (Svelte 5) untuk komposisi:
-
-```svelte
-{#snippet icon()}
-    <Icon name="check" />
-{/snippet}
-
-<Button>{@render icon()}</Button>
-```
-
-## State Management
-
-Gunakan **Svelte stores** untuk global state, **$state** untuk local.
+SvelteKit 3 dikonfigurasi lewat plugin `sveltekit()` di `vite.config.ts` (bukan `svelte.config.js`):
 
 ```ts
-// stores/auth.ts
-import { writable } from 'svelte/store';
+import tailwindcss from "@tailwindcss/vite";
+import adapter from "@sveltejs/adapter-cloudflare"; // atau @sveltejs/adapter-bun
+import { sveltekit } from "@sveltejs/kit/vite";
+import { defineConfig } from "vitest/config";
 
-export const user = writable<User | null>(null);
-
-// Component
-<script>
-    import { user } from '$lib/stores/auth';
-</script>
-
-<p>Hello {$user?.name}</p>
-```
-
-## Testing
-
-Gunakan **Vitest** untuk unit test, **Playwright** untuk E2E.
-
-```ts
-// Component test
-import { render, screen } from "@testing-library/svelte";
-import Counter from "./Counter.svelte";
-
-test("increment button", async () => {
-  render(Counter);
-  const button = screen.getByRole("button");
-  await fireEvent.click(button);
-  expect(button).toHaveTextContent("1");
+export default defineConfig({
+  plugins: [
+    tailwindcss(),
+    sveltekit({
+      compilerOptions: {
+        runes: ({ filename }) =>
+          filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
+      },
+      csp: { mode: "auto" },
+      adapter: adapter(),
+    }),
+  ],
 });
 ```
 
-## Tailwind
+- Aplikasi lokal-first memakai `@sveltejs/adapter-cloudflare` (Cloudflare Pages/Workers).
+- Boilerplate SaaS memakai `@sveltejs/adapter-bun` (standalone Bun server di `build/`).
+- Environment diakses lewat modul `$app/env/private` / `$app/env/public` (boilerplate SaaS), bukan `$env/static/*` versi lama.
 
-SvelteKit + Tailwind CSS setup:
+## Runes dan Reaktivitas
 
-```css
-/* app.css */
-@import "tailwindcss";
-```
-
-Utility-first, jangan bikin custom CSS kecuali perlu.
-
-## API Loading
-
-Gunakan **TanStack Query** (atau SvelteKit `+page.server.ts` + `+page.ts`):
-
-```ts
-// +page.ts
-export const load = async ({ fetch }) => {
-  const res = await fetch("/api/users");
-  return { users: await res.json() };
-};
-```
-
-## Form Actions
-
-SvelteKit menggunakan Form Actions untuk mutasi data tanpa JS (Progressive Enhancement):
+Gunakan runes Svelte 5 secara konsisten:
 
 ```svelte
-<!-- +page.svelte -->
-<form method="POST" action="?/login">
-    <input name="email" type="email" />
-    <input name="password" type="password" />
-    <button type="submit">Login</button>
-</form>
+<script lang="ts">
+  let count = $state(0);
+  let doubled = $derived(count * 2);
+
+  $effect(() => {
+    console.log(`count: ${count}`);
+  });
+
+  function increment() {
+    count++;
+  }
+</script>
+
+<button onclick={increment}>Clicks: {count} (x2: {doubled})</button>
 ```
 
-```ts
-// +page.server.ts
-export const actions = {
-  login: async ({ request }) => {
-    const data = await request.formData();
-    const email = data.get("email");
-    // validasi dan auth
-    return { success: true };
-  },
-};
-```
+- `$state` untuk state lokal; `$derived` untuk nilai turunan; `$effect` hanya untuk sinkronisasi ke dunia luar (DOM, storage, timer).
+- `$props()` untuk props; jangan spread props tanpa kebutuhan.
+- Callback props untuk event (bukan `createEventDispatcher`); snippets untuk komposisi.
+- Logika yang bisa diuji dipindahkan ke viewmodel/domain (`src/lib/features/<domain>`), komponen tetap tipis.
 
-## Environment Variables
+## State dan Data Loading
 
-SvelteKit memisahkan env vars menjadi statis/dinamis dan public/private:
+- **Local-first (aplikasi lokal-first)**: data persisten di IndexedDB (`idb`); repository adalah satu-satunya layer yang menyentuh IndexedDB. Viewmodel menerima repository lewat argumen agar bisa diuji dengan implementasi palsu. Backup/restore berupa JSON dengan validasi skema.
+- **SaaS (boilerplate SaaS)**: data di PostgreSQL lewat Drizzle; runtime memakai driver Bun SQL, sedangkan `postgres` hanya untuk Drizzle Kit saat migrasi. Cache/rate limit memakai Redis (Bun Redis).
+- **Load data**: gunakan `+page.ts` / `+page.server.ts` / `+layout.server.ts` dengan `load` yang mengembalikan data minimal; jangan menaruh akses database langsung di komponen.
+- **Filter dan tab di URL**: state yang layak di-bookmark (filter status, pencarian, tab) disimpan di query string dan dibaca lewat `url.searchParams`, bukan state global.
+- **Form**: `formsnap` + `sveltekit-superforms` + skema Zod untuk form server/client; pesan error per field.
 
-```ts
-// Private (Hanya bisa diakses di server)
-import { DATABASE_URL } from "$env/static/private";
-import { env } from "$env/dynamic/private";
+## Komponen dan Styling
 
-// Public (Bisa diakses di client & server)
-import { PUBLIC_API_URL } from "$env/static/public";
-import { env } from "$env/dynamic/public";
-```
+- **shadcn-svelte** (`style: rhea` di aplikasi lokal-first, `vega` di boilerplate) + **Bits UI** untuk primitif; ikon dari **phosphor-svelte** (impor sufiks seperti `@phosphor-icons/svelte`/`phosphor-svelte/lib/...` sesuai repo).
+- **Tailwind CSS v4** lewat plugin `@tailwindcss/vite`; token tema di `src/routes/layout.css` (variabel CSS) dan `components.json`.
+- **Dark mode** dengan `mode-watcher`; notifikasi dengan `svelte-sonner`.
+- Tabel data memakai `@tanstack/svelte-table` (boilerplate) atau komponen tabel kustom (aplikasi lokal-first); sorting/filter tetap dapat diakses (label `aria-sort`).
+- `DESIGN.md` di root proyek menjadi kontrak tampilan (warna, density, navigasi); jangan menyimpang tanpa memperbarui dokumen.
 
-Selalu prioritaskan `$env/static` kecuali nilainya berubah saat runtime (misal: Docker deployment).
+## Data Layer dan Auth
 
-## SSR & SSG (Rendering)
+- **Drizzle**: schema di `src/lib/server/db/schema.ts`, migrasi di `drizzle/` (SQL + metadata), konfigurasi `drizzle.config.ts`. Jangan memakai `db:push` di produksi; gunakan `db:migrate`.
+- **Bun SQL** untuk runtime/test di boilerplate (`drizzle-orm/bun-sql`); `postgres` hanya dev dependency untuk Drizzle Kit.
+- **Better Auth** di `src/lib/server/auth.ts`: email + password dengan verifikasi email, organization plugin dengan RBAC dinamis, sesi di `event.locals` lewat `hooks.server.ts`, cookie diatur `sveltekitCookies`. Rate limit dikonfigurasi di Better Auth dengan store Redis untuk beberapa instance.
+- **Email**: dikirim lewat outbox database dan worker terpisah (`bun run email:worker`) dengan provider console/Resend; idempotent key untuk delivery.
+- **Security headers** dipasang di `hooks.server.ts` (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS di produksi) dan CSP lewat konfigurasi SvelteKit.
 
-SvelteKit me-render SSR secara default. Untuk mengubah konfigurasi per-halaman:
+## Testing
 
-```ts
-// +page.ts atau +layout.ts
-export const ssr = true; // false untuk SPA mode
-export const prerender = true; // true untuk SSG (Static Site Generation)
-export const csr = true; // false untuk disable client-side JS
-```
+- **Unit/component**: Vitest browser mode (Chromium headless via `@vitest/browser-playwright`) untuk file `.svelte.test.ts`, dan project server Node untuk file `.ts`. `expect.requireAssertions: true`.
+- **Integration**: `tests/integration/*.spec.ts` di boilerplate (Better Auth, rate limit, database); file paralelisme dimatikan karena berbagi database.
+- **E2E**: Playwright tanpa retry; aplikasi lokal-first menjalankan Chromium, Firefox, WebKit, dan project mobile terpisah. Lihat [[stacks/svelte/testing-guide|Testing Svelte]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
 
-## Deployment (Adapters)
+## Deployment
 
-Gunakan _adapters_ untuk men-deploy aplikasi SvelteKit.
-Untuk Node.js / Docker (VPS):
+- **Cloudflare** (aplikasi lokal-first): `@sveltejs/adapter-cloudflare`; header keamanan bisa diatur di `hooks.server.ts` dan `_headers`; deploy via Wrangler/Cloudflare Pages.
+- **Bun server** (boilerplate SaaS): `@sveltejs/adapter-bun` menghasilkan `build/`; Dockerfile menjalankan Bun sebagai user non-root, healthcheck `/health`, dan menjalankan email worker sebagai proses terpisah.
+- Build dan typecheck di CI: `bun --bun vite build`, `svelte-check --tsgo`, Vitest, Playwright; detail di [[stacks/svelte/ci-cd-pipeline|CI/CD SvelteKit]].
 
-```bash
-pnpm add -D @sveltejs/adapter-node
-```
+## Local Environment Setup
 
-Ubah di `svelte.config.js`:
-
-```js
-import adapter from "@sveltejs/adapter-node";
-
-export default {
-  kit: {
-    adapter: adapter(),
-  },
-};
-```
+Setup lengkap environment development SvelteKit (Bun, Tailwind v4, shadcn-svelte, Drizzle, Better Auth, IndexedDB, Vitest browser, Playwright, Lefthook) → [[svelte-local-env|SvelteKit Local Environment Setup]].

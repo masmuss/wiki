@@ -1,0 +1,81 @@
+---
+title: "Headers, CSP, dan CORS"
+description: "Header keamanan yang dicek: HTTPS, HSTS, CSP, X-Content-Type-Options, frame protection, Referrer-Policy, CORS, dan konfigurasi Cloudflare."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["security", "csp", "cors", "cloudflare"]
+isPinned: false
+order: 40
+growthStage: "evergreen"
+---
+
+## Official Documentation
+
+- [MDN HTTP Headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers)
+- [MDN Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy)
+- [W3C CSP Level 3](https://www.w3.org/TR/CSP3/)
+- [OWASP CSP Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html)
+- [MDN CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
+- [Cloudflare Pages Headers](https://developers.cloudflare.com/pages/configuration/headers/)
+- [HSTS Preload](https://hstspreload.org/)
+
+Header keamanan adalah lapisan yang bisa diverifikasi otomatis oleh scanner dan agen. Pasang semuanya sekaligus, lalu cek dengan:
+
+```bash
+curl -sI https://example.com/ | grep -iE '(strict-transport|content-security|x-content-type|x-frame|access-control|referrer-policy)'
+```
+
+## Daftar Header Minimum
+
+| Header                      | Nilai yang benar                                                                                                                                                            | Catatan                                           |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains; preload`                                                                                                                              | `max-age` >= 1 tahun; `includeSubDomains` penting |
+| `Content-Security-Policy`   | minimal `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'` | Bukan hanya `upgrade-insecure-requests`           |
+| `X-Content-Type-Options`    | `nosniff`                                                                                                                                                                   | Harus persis `nosniff`                            |
+| `X-Frame-Options`           | `DENY` atau `SAMEORIGIN`                                                                                                                                                    | Bisa diganti/dilengkapi `frame-ancestors` di CSP  |
+| `Referrer-Policy`           | `strict-origin-when-cross-origin`                                                                                                                                           | Jangan `unsafe-url`                               |
+| `Permissions-Policy`        | `camera=(), microphone=(), geolocation=()`                                                                                                                                  | Sesuaikan fitur yang dipakai                      |
+
+- **HTTPS wajib** untuk produksi; redirect HTTP ke HTTPS.
+- **Jangan pakai `X-Frame-Options: ALLOW-FROM`** (deprecated); gunakan CSP `frame-ancestors`.
+- Saat menambah header lewat Nginx, gunakan `add_header ... always` agar header tetap terkirim pada respons 3xx/4xx/5xx.
+
+## Cloudflare Pages / Workers (`public/_headers`)
+
+Repo ini memasang header di `public/_headers`:
+
+```
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+```
+
+Referensi blog menyesuaikan CSP untuk Cloudflare Insights (`script-src`, `connect-src`) dan Worker (`worker-src 'self' blob:`) serta menambahkan HSTS `preload`. boilerplate SaaS menambahkan `frame-ancestors 'none'` dan `X-Frame-Options: DENY`.
+
+- Untuk Cloudflare Workers yang merespons dinamis, set header di `Response` atau middleware; jangan hanya mengandalkan `_headers` (yang berlaku untuk aset statis).
+- CORS dan header keamanan Cloudflare bisa dipelajari lewat skill resmi `cloudflare/skills@cloudflare` (199K+ instal) dan `cloudflare/skills@wrangler`; instal dengan `bunx skills add cloudflare/skills@cloudflare -g -y`.
+
+## CORS
+
+- Jangan `Access-Control-Allow-Origin: *` pada endpoint yang memakai cookie/kredensial; whitelist origin secara eksplisit.
+- Di Go layanan Go, origin dibaca dari `CORS_ALLOW` lalu diparsing; method dan header dibatasi, `MaxAge: 300`.
+- Di situs statis yang tidak punya API lintas origin, tidak mengirim header CORS adalah default yang aman.
+
+```go
+r.Use(cors.Handler(cors.Options{
+    AllowedOrigins: parseCORSOrigins(cfg.App.CORSAllow),
+    AllowedMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE"},
+    AllowedHeaders: []string{"Authorization", "Content-Type"},
+    MaxAge:         300,
+}))
+```
+
+- Perubahan origin FE setelah deploy (staging, VPS, domain baru) adalah penyebab umum CORS error; lihat [[notes/troubleshooting/git-ci|Troubleshooting Git & CI]].
+
+Lihat [[notes/security/overview|Security Standards]] untuk checklist lengkap.

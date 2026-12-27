@@ -1,0 +1,60 @@
+---
+title: "Troubleshooting Guide"
+description: "Panduan debugging per area: alur triase, Go, Bun/Node, Docker dan database, git/CI, serta editor Zed dengan tautan ke detailnya."
+createdAt: 2026-07-09
+updatedAt: 2026-12-26
+tags: ["troubleshooting", "debugging"]
+isPinned: false
+order: 10
+growthStage: "budding"
+aliases: ["troubleshooting"]
+---
+
+## Official Documentation
+
+- [Go Documentation](https://go.dev/doc/)
+- [Bun Documentation](https://bun.sh/docs)
+- [Docker Documentation](https://docs.docker.com/)
+- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+- [Zed Documentation](https://zed.dev/docs/)
+- [Playwright Documentation](https://playwright.dev/docs/intro)
+
+## Alur Triase
+
+```mermaid
+flowchart TD
+  A["Masalah muncul"] --> B{"Baca error lengkap"}
+  B --> C["Reproduksi deterministik"]
+  C --> D{"Area?"}
+  D -- "Go / backend" --> G["notes/troubleshooting/golang"]
+  D -- "Bun / Node / TS" --> B1["notes/troubleshooting/bun-node"]
+  D -- "Docker / DB" --> D1["notes/troubleshooting/docker-database"]
+  D -- "Git / CI / E2E" --> C1["notes/troubleshooting/git-ci"]
+  D -- "Editor" --> E["notes/troubleshooting/editor-zed"]
+  G --> F["Ubah satu hal, ukur ulang"]
+  B1 --> F
+  D1 --> F
+  C1 --> F
+  E --> F
+  F --> H{"Root cause jelas?"}
+  H -- "Belum" --> C
+  H -- "Ya" --> I["Perbaiki + test regresi"]
+```
+
+## Prinsip
+
+- **Baca pesan error dulu.** File, baris, tipe yang diharapkan, dan error chain sering menunjuk langsung ke penyebab.
+- **Reproduksi sebelum memperbaiki.** Tulis test gagal atau langkah minimal yang deterministik.
+- **Satu hipotesis satu waktu.** Jangan mengubah tiga hal sekaligus.
+- **Ukur, jangan menebak.** Race detector, `-count=10`, pprof, log terstruktur, `curl -I`.
+- **Perbaiki root cause.** Jangan menambah retry atau menelan error untuk membuat gejala hilang.
+
+## Area
+
+- [[stacks/golang/troubleshooting-guide|Go]] — unit/table test, build, panic, race, deadlock, pprof, Delve, GODEBUG, swap di laptop.
+- [[notes/troubleshooting/bun-node|Bun dan Node.js]] — lockfile, port, format editor vs `bun fmt`, error TypeScript setelah upgrade.
+- [[notes/troubleshooting/docker-database|Docker dan Database]] — container, permission volume, migrasi goose/Drizzle/Laravel, connection refused, import Excel 422.
+- [[notes/troubleshooting/git-ci|Git, Hooks, CI, dan E2E]] — merge conflict, hook tertahan, CORS setelah deploy, Playwright, helper E2E, `make clean`.
+- [[notes/troubleshooting/editor-zed|Editor Zed]] — LSP dan format on save.
+
+Jika masalah terkait keamanan (secret bocor, injection, header hilang), lihat juga [[notes/security/overview|Security Standards]].

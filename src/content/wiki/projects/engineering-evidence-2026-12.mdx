@@ -1,0 +1,77 @@
+---
+title: "Studi Kasus: Bukti Kinerja & CI (Des 2026)"
+description: "Bukti kuantitatif di balik playbook performa dan CI: median CI 144,5s ke 39,5s, query profiling 5,3ms ke 0,16ms, bundle splitting, dan Bun SQL."
+createdAt: 2026-12-27
+updatedAt: 2026-12-27
+tags: ["projects", "case-study", "performance", "ci-cd"]
+isPinned: false
+order: 10
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Vite Performance](https://vite.dev/guide/performance)
+- [web.dev Performance](https://web.dev/learn/performance)
+- [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview)
+- [PostgreSQL EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html)
+- [Playwright CI](https://playwright.dev/docs/ci)
+- [Bun Documentation](https://bun.sh/docs)
+
+## Ringkasan
+
+Halaman ini menyimpan angka, commit, dan pengukuran teknis yang mendasari [[guides/ci-cd/overview|CI/CD Pipeline]], [[notes/performance|Performance Optimization]], dan [[architecture/database-design|Database Design]]. Angka adalah potret saat pengukuran (Des 2026), bukan target universal. Aturan umumnya ada di playbook masing-masing.
+
+## CI: Budget Sebelum dan Sesudah
+
+Repo boilerplate SaaS, workflow `ci.yml`, audit 60 run terakhir via GitHub Actions API (dokumen budget CI internal):
+
+| Bucket    | Sebelum p50 | Sebelum p95 |      Sesudah (median PR) |
+| --------- | ----------: | ----------: | -----------------------: |
+| waiting   |        2,0s |        2,0s |                        — |
+| setup     |       49,0s |       66,0s |                        — |
+| running   |       88,0s |      127,2s |                        — |
+| **total** |  **144,5s** |  **181,1s** | **39,5s** (range 35–40s) |
+
+Full suite pada push ke `main` selesai dalam **32s** setelah perubahan. Tidak ada retry otomatis.
+
+Perubahan yang menurunkan median:
+
+1. Satu job serial dipecah menjadi job `lint`, `typecheck`, `verify` paralel.
+2. PostgreSQL native di runner menggantikan service container (container init ~22–26s).
+3. Chrome sistem (`channel: 'chrome'`) menggantikan unduhan browser Playwright (~26s).
+4. E2E memakai 4 worker yang independen.
+5. Timeout per step (`timeout 15s`, `timeout 20s`) agar kegagalan cepat terlihat.
+
+## Database: Query Profiling
+
+Repo boilerplate SaaS, dokumen profiling internal, PostgreSQL 16, data sintetis: 200.000 notifikasi, 50.000 project, 100.000 usage record, 50.000 email message, 5.001 membership. Diukur dengan `EXPLAIN (ANALYZE, BUFFERS)`.
+
+| Query                          |   Sebelum |   Sesudah |
+| ------------------------------ | --------: | --------: |
+| Riwayat usage satu organisasi  |  5,342 ms |  0,163 ms |
+| Daftar notifikasi satu user    | 31,622 ms | 12,393 ms |
+| Jumlah notifikasi belum dibaca |  7,580 ms |  1,053 ms |
+
+Index yang ditambahkan: partial `(user_id, created_at DESC)` untuk notifikasi user, partial `(created_at DESC)` untuk notifikasi platform, `(organization_id, period)` untuk usage, `(user_id, organization_id)` untuk membership, `(organization_id, role)` untuk `organizationRole`, dan `(provider_id, account_id)` untuk account.
+
+Tidak ditambahkan: composite index untuk daftar project, karena `listProjects()` mengembalikan semua project per organisasi dan belum ada pagination keyset; index baru relevan setelah query dibatasi.
+
+## Bundle dan Interaksi
+
+Commit `perf: reduce initial client bundle` pada repo boilerplate SaaS:
+
+- Impor ikon Phosphor dari subpath (`phosphor-svelte/lib/<Nama>`) alih-alih barrel root.
+- Hindari feature barrel di komponen shared yang sering dipakai.
+- Lazy-load Better Auth client untuk organization switching.
+- Dokumentasikan aturan impor yang membawa bundle ke `AGENTS.md`.
+
+Pola pencarian: referensi blog menyusun resource pencarian di server saat build dan memperbarui item aktif berdasarkan index tanpa re-render seluruh daftar. Repo `wiki` menjalankan `bun run test:scale` untuk 500–1000 catatan sintetis dalam direktori sementara (default 1000, budget default 120s).
+
+## Driver Database dan Rate Limit
+
+- Boilerplate SaaS memigrasikan runtime Drizzle dari driver `postgres` ke **Bun SQL** (`drizzle-orm/bun-sql`); package `postgres` tinggal dev dependency untuk Drizzle Kit. Test integrasi driver database menjaga keputusan ini.
+- Rate limiter dipindah ke **Bun Redis** (`perf(security): migrate rate limiter to Bun Redis`) agar hitungan shared antar instance; test integrasi memeriksa perilaku Redis/batas.
+- Layanan Go memakai `miniredis` untuk test cache Redis in-process tanpa cgo.
+
+Lihat [[notes/performance|Performance Optimization]], [[guides/ci-cd/overview|CI/CD Pipeline]], dan [[architecture/database-design|Database Design]] untuk aturan yang diturunkan dari bukti ini.

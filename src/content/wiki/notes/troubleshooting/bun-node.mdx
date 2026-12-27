@@ -1,0 +1,66 @@
+---
+title: "Troubleshooting Bun dan Node.js"
+description: "Solusi masalah Bun/Node: lockfile tidak sinkron, port terpakai, bun fmt berbeda dari editor, error TypeScript setelah upgrade package."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["troubleshooting", "bun", "nodejs", "typescript"]
+isPinned: false
+order: 20
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Bun Documentation](https://bun.sh/docs)
+- [TypeScript Documentation](https://www.typescriptlang.org/docs/)
+- [SvelteKit Documentation](https://svelte.dev/docs/kit/introduction)
+- [Astro Documentation](https://docs.astro.build/)
+- [Zed Documentation](https://zed.dev/docs/)
+
+## Lockfile atau `node_modules` tidak sinkron
+
+```bash
+rm -rf node_modules
+bun install --frozen-lockfile
+```
+
+Pastikan repo hanya punya `bun.lock`; hapus lockfile pnpm/npm/yang tertinggal. Jika memakai npm/pnpm, sesuaikan perintahnya (`npm ci`, `pnpm install --frozen-lockfile`) dan jangan mencampur tool dalam satu repo.
+
+## Port sudah dipakai
+
+```bash
+lsof -i :5173
+kill -9 <PID>
+```
+
+Port default proyek: Astro dev 4321, Vite/SvelteKit 5173, Playwright preview 4322/5173. Jika port bentrok, jalankan `bun run dev -- --port <port> --strictPort`.
+
+## `bun fmt` berbeda dengan hasil format editor
+
+Gejala: file berubah lagi setelah `Cmd+S` atau hook menolak format.
+
+```bash
+bun run fmt:check
+```
+
+Di Zed, formatter eksternal proyek harus memanggil `bun fmt --no-script --stdin-filepath {buffer_path}` (lihat [[editor-config]]). Untuk repo Biome, jangan arahkan formatter ke `bun fmt`.
+
+## Error TypeScript setelah upgrade package
+
+```bash
+rm -rf node_modules
+bun install
+bun run check   # atau: bunx svelte-kit sync / bunx astro sync
+```
+
+- Sinkronkan tipe route framework (`svelte-kit sync`, `astro sync`) sebelum typecheck.
+- Pastikan TS SDK workspace dipakai editor (`tsdk: ./node_modules/typescript/lib`).
+- Di monorepo, jalankan typecheck lewat Turborepo (`bun run typecheck`) agar urutan build package benar.
+
+## Test Bun/Vitest aneh setelah ubah config
+
+- `bun test` di repo ini memakai `--isolate=modules --randomize`; test yang bergantung urutan akan gagal saat diacak.
+- Vitest browser membutuhkan browser Playwright terpasang: `bunx playwright install chromium`.
+- Cache Vitest/Vite kadang perlu dihapus: `rm -rf node_modules/.vite`.
+
+Kembali ke [[notes/troubleshooting/overview|Troubleshooting Guide]] atau lihat [[getting-started/local-environment/node-package-managers|Node package managers]].

@@ -1,16 +1,23 @@
 ---
 title: "Editor Configuration"
-description: "Setup editor dan tools pendukung."
+description: "Setup Zed sebagai editor utama: formatter per proyek, LSP vtsls, task dev/check/validate, MCP, plus Ghostty dan Starship."
 createdAt: 2026-07-09
-updatedAt: 2026-07-09
-tags: ["editor", "zed", "nvim", "starship", "ghostty"]
+updatedAt: 2026-12-27
+tags: ["editor", "zed", "starship", "ghostty"]
 isPinned: false
+order: 50
 growthStage: "evergreen"
 ---
 
+## Official Documentation
+
+- [Zed Documentation](https://zed.dev/docs/)
+- [Ghostty Documentation](https://ghostty.org/docs)
+- [Starship Configuration](https://starship.rs/config/)
+
 ## Zed
 
-Editor utama. Konfigurasi di `~/.config/zed/settings.json`.
+Editor utama. Konfigurasi global di `~/.config/zed/settings.json`; setelan per proyek di `.zed/settings.json` dan `.zed/tasks.json` di dalam repo (contoh: repo ini, referensi wiki).
 
 ### Key Settings
 
@@ -25,9 +32,9 @@ Editor utama. Konfigurasi di `~/.config/zed/settings.json`.
 | Theme          | Rich Vesper           |
 | Keymap         | VSCode                |
 
-### LSP Config
+### Format dan LSP per Proyek
 
-Biome untuk formatting TypeScript/JavaScript/JSON:
+Repo ini memakai konfigurasi global `format_on_save: on` dan formatter eksternal dari project settings, yaitu `bun fmt`:
 
 ```json
 {
@@ -36,43 +43,44 @@ Biome untuk formatting TypeScript/JavaScript/JSON:
       "format_on_save": "on",
       "formatter": {
         "external": {
-          "command": "npx",
+          "command": "bun",
           "arguments": [
-            "@biomejs/biome",
-            "format",
-            "--stdin-file-path",
+            "fmt",
+            "--no-script",
+            "--stdin-filepath",
             "{buffer_path}"
           ]
         }
-      }
+      },
+      "language_servers": ["!typescript-language-server", "vtsls", "..."]
     }
   }
 }
 ```
 
-TypeScript inlay hints diaktifkan semua (parameter names, variable types, return types).
+- **vtsls** memakai TypeScript SDK dari workspace (`autoUseWorkspaceTsdk: true`, `tsdk: "./node_modules/typescript/lib"`) dengan `maxTsServerMemory: 8192`.
+- `auto_install_extensions.astro` aktif di proyek Astro.
+- Untuk proyek yang memakai Biome (mis. referensi blog, aplikasi React) atau Svelte, biarkan formatter proyek yang menangani; jangan memaksakan `bun fmt` pada file yang diformat Biome. Lihat [[linting-formatting]].
 
-### MCP Servers
+### Task
 
-```json
-{
-  "context_servers": {
-    "shadcn": {
-      "command": "npx",
-      "args": ["shadcn@latest", "mcp"]
-    },
-    "laravel-boost": {
-      "command": "php",
-      "args": ["artisan", "boost:mcp"]
-    }
-  }
-}
-```
+`.zed/tasks.json` di repo ini menyediakan task yang memanggil script `package.json` yang sama:
+
+| Label      | Perintah           |
+| ---------- | ------------------ |
+| `dev`      | `bun run dev`      |
+| `check`    | `bun run check`    |
+| `validate` | `bun run validate` |
+
+Untuk agen atau server yang harus jalan di background, gunakan mode background yang didokumentasikan di `AGENTS.md` repo (mis. `astro dev --background`), bukan terminal Zed yang interaktif.
+
+### MCP dan Skills
+
+MCP server dan skills diatur di config agen (Zed `context_servers`, OpenCode). Salah satu contoh yang masih dipakai adalah shadcn MCP untuk menambah komponen. Daftar agen dan skill yang terpasang ada di [[agents/overview]].
 
 ## Neovim
 
-Konfigurasi di `~/.config/nvim/`.
-Lazy-loaded plugin manager. Detail lihat repo [dotfiles](https://github.com/khoirul/dotfiles).
+Editor sekunder. Konfigurasi di `~/.config/nvim/` dengan plugin manager lazy-loaded; detail ada di repo dotfiles pribadi. Tidak perlu disamakan dengan setup Zed.
 
 ## Terminal (Ghostty)
 
@@ -90,3 +98,5 @@ format = "$directory$git_branch$git_status$package$cmd_duration$character"
 truncate_to_repo = true
 truncation_length = 2
 ```
+
+Format-on-save yang tidak konsisten dan LSP yang bermasalah dibahas di [[troubleshooting]]; pemasangan hook editor di [[git-hooks]].

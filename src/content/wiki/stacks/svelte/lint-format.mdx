@@ -1,0 +1,94 @@
+---
+title: "oxlint & ESLint untuk Svelte"
+description: "Linting dan formatting Svelte: oxlint untuk TypeScript, ESLint flat config untuk file .svelte, bun fmt sebagai formatter, dan integrasi hook."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["lint", "format", "oxlint", "eslint"]
+isPinned: false
+order: 40
+growthStage: "evergreen"
+aliases: ["getting-started/linting-formatting/oxlint-eslint"]
+redirectFrom: ["getting-started/linting-formatting/oxlint-eslint"]
+---
+
+## Official Documentation
+
+- [Oxlint](https://oxc.rs/docs/guide/usage/linter.html)
+- [ESLint](https://eslint.org/docs/latest/)
+- [ESLint Flat Config](https://eslint.org/docs/latest/use/configure/configuration-files)
+- [typescript-eslint](https://typescript-eslint.io/)
+- [eslint-plugin-svelte](https://sveltejs.github.io/eslint-plugin-svelte/)
+
+Aplikasi lokal-first dan boilerplate SaaS memisahkan tanggung jawab: **oxlint** untuk file `.ts`/`.js`, **ESLint** untuk file `.svelte`, dan **`bun fmt`** sebagai formatter.
+
+## Script `package.json`
+
+```json
+{
+  "scripts": {
+    "lint": "bun run lint:oxlint && bun run lint:svelte",
+    "lint:oxlint": "oxlint src e2e",
+    "lint:svelte": "eslint \"src/**/*.svelte\"",
+    "fmt": "bun fmt --no-script",
+    "fmt:check": "bun fmt --check --no-script"
+  }
+}
+```
+
+Di aplikasi lokal-first dan boilerplate SaaS, pre-commit menjalankan `bun fmt --staged --no-script`, `oxlint {staged_files}`, dan `eslint {staged_files}` untuk `.svelte` (lihat [[getting-started/git-hooks/lefthook|Lefthook]]).
+
+## ESLint Flat Config
+
+```js
+import prettier from "eslint-config-prettier";
+import path from "node:path";
+import js from "@eslint/js";
+import svelte from "eslint-plugin-svelte";
+import { defineConfig, includeIgnoreFile } from "eslint/config";
+import globals from "globals";
+import ts from "typescript-eslint";
+
+const gitignorePath = path.resolve(import.meta.dirname, ".gitignore");
+
+export default defineConfig(
+  includeIgnoreFile(gitignorePath),
+  js.configs.recommended,
+  ts.configs.recommendedTypeChecked,
+  svelte.configs.recommended,
+  prettier,
+  svelte.configs.prettier,
+  {
+    languageOptions: {
+      parserOptions: { projectService: true },
+      globals: { ...globals.browser, ...globals.node },
+    },
+    rules: { "no-undef": "off" },
+  },
+  {
+    files: ["**/*.svelte", "**/*.svelte.ts", "**/*.svelte.js"],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        extraFileExtensions: [".svelte"],
+        parser: ts.parser,
+      },
+    },
+  },
+);
+```
+
+Pola penting:
+
+- `includeIgnoreFile(.gitignore)` menyelaraskan file yang diabaikan ESLint dengan git.
+- Komponen hasil generate di `src/lib/components/ui/**` memakai `ts.configs.disableTypeChecked` dan mematikan aturan Svelte yang bermasalah untuk tipe pihak ketiga.
+- `no-undef` dimatikan untuk TypeScript karena TypeScript sudah memeriksa identifier.
+- Aturan project-specific (mis. larangan akses browser storage di luar adapter) ditambahkan per folder di config, bukan di komentar file.
+
+## Menjalankan
+
+```bash
+bun run lint
+bun run fmt:check
+```
+
+Lihat [[getting-started/linting-formatting/overview|Linting & Formatting]] untuk peta stack lain.

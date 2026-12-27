@@ -1,0 +1,57 @@
+---
+title: "Linting & Formatting"
+description: "Peta linter dan formatter lintas stack: tool reference Biome, lalu panduan per stack untuk Svelte, Astro, React Router, Elysia, Go, dan Laravel."
+createdAt: 2026-07-09
+updatedAt: 2026-12-27
+tags: ["lint", "format", "biome", "oxlint"]
+isPinned: false
+order: 10
+growthStage: "evergreen"
+aliases: ["linting-formatting"]
+---
+
+## Official Documentation
+
+- [Biome](https://biomejs.dev/)
+- [Oxlint](https://oxc.rs/docs/guide/usage/linter.html)
+- [ESLint](https://eslint.org/docs/latest/)
+- [Prettier](https://prettier.io/docs/)
+- [golangci-lint](https://golangci-lint.run/)
+- [Laravel Pint](https://laravel.com/docs/pint)
+- [PHPStan](https://phpstan.org/)
+
+Pilihan tool mengikuti stack dan sudah punya pola tetap. Prinsip umumnya: satu formatter per file, pre-commit hanya memeriksa file staged, tool dipin dan dipanggil lewat package manager repo, dan script lokal sama dengan CI.
+
+```mermaid
+flowchart TD
+  A["Proyek TypeScript/JS"] --> B{"Stack?"}
+  B -- "React Router / Astro / Elysia" --> BI["Biome 2"]
+  B -- "SvelteKit" --> OE["oxlint + ESLint + bun fmt"]
+  B -- "Astro wiki" --> PO["Prettier + Oxlint type-aware"]
+  C["Proyek Go"] --> GL["gofmt + goimports + golangci-lint v2"]
+  D["Proyek Laravel"] --> PL["Pint + PHPStan"]
+```
+
+## Tool Reference: Biome
+
+Biome adalah tool lint + format untuk proyek TypeScript/React/Astro/Elysia yang dipakai beberapa stack. Konfigurasi umum, script, aturan a11y, dan pengecualian komponen generated ada di [[getting-started/linting-formatting/biome|Biome]] (tool reference). Untuk detail per stack, lihat panduan stack di bawah.
+
+## Panduan per Stack
+
+Detail konfigurasi, script, dan hook tiap stack tinggal di folder stack-nya:
+
+- [[stacks/svelte/lint-format|SvelteKit]] — oxlint + ESLint 10 + `bun fmt` untuk aplikasi lokal-first dan boilerplate SaaS.
+- [[stacks/astro/lint-format|Astro]] — Oxlint + Prettier untuk referensi wiki dan Biome untuk referensi blog.
+- [[stacks/react-router/lint-format|React Router]] — Biome 2 untuk monorepo aplikasi React plus guard script domain.
+- [[stacks/bun-elysia/lint-format|Bun + Elysia]] — Biome 2 untuk referensi e-commerce plus catatan typecheck `tsc`.
+- [[stacks/golang/lint-format|Go]] — gofmt/goimports, golangci-lint v2, staticcheck, govulncheck.
+- [[stacks/laravel/lint-format|Laravel]] — Laravel Pint dan PHPStan.
+
+## Prinsip Umum
+
+- **Satu formatter per file.** Jangan campur Prettier dan Biome untuk file yang sama di satu repo.
+- **Cepat di pre-commit, lengkap di CI.** Pre-commit hanya memeriksa file staged; lint penuh dan type-aware berjalan di CI ([[guides/ci-cd/overview|CI/CD Pipeline]]).
+- **Tool dipin dan dijalankan lewat package manager repo.** Di repo Bun, gunakan `bunx --bun`; di Go, pin tool lewat direktif `tool` di `go.mod`.
+- **Script yang sama untuk lokal dan CI.** CI memanggil script `package.json`/Taskfile yang sama agar hasilnya konsisten.
+
+Pemasangan hook yang memanggil tool-tool ini ada di [[getting-started/git-hooks/overview|Git Hooks]].

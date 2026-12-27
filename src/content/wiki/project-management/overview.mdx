@@ -1,0 +1,64 @@
+---
+title: "Project Management & Jira"
+description: "Playbook manajemen proyek di Jira: hierarki Epic, Story, Subtask, scoping requirement, aturan tiket, template, role, workflow, JQL, dan kebersihan backlog."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["project-management", "jira", "workflow"]
+isPinned: false
+order: 10
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Jira Software Cloud Documentation](https://support.atlassian.com/jira-software-cloud/)
+- [JQL Advanced Search](https://support.atlassian.com/jira-software-cloud/docs/use-advanced-search-with-jira-query-language-jql/)
+- [What is an Epic](https://support.atlassian.com/jira-software-cloud/docs/what-is-an-epic/)
+- [Agile Manifesto](https://agilemanifesto.org/)
+
+## Kapan Playbook Ini Dipakai
+
+Saat pekerjaan produk perlu dilacak dari kebutuhan sampai bukti selesai: requirement dari URD atau feedback, implementasi lintas layer, verifikasi QA, dan rilis. Playbook ini merangkum pola yang terbukti, bukan laporan proyek tertentu.
+
+```mermaid
+flowchart LR
+  U["URD (dokumen sumber)"] --> E["Epic: URD <domain>"]
+  E --> R["Story requirement [REQ-<domain>-NNN]"]
+  E --> F["Story perubahan / feedback"]
+  R --> SB["Subtask [BE]"]
+  R --> SF["Subtask [FE]"]
+  R --> SQ["Subtask [QA]"]
+  F --> SB
+  F --> SF
+  F --> SQ
+  SB --> V["Review + test + bukti"]
+  SF --> V
+  SQ --> V
+  V --> D["Story Done"]
+  V -->|gagal| B["[BUG] atau revisi"]
+```
+
+## Prinsip
+
+- **Satu Epic = satu domain URD.** Epic memuat peta besar; detail implementasi ada di Story dan Subtask.
+- **Satu Story = satu requirement atau satu perubahan bernilai produk.** Story requirement memakai kode `[REQ-<domain>-NNN]`; perubahan dari feedback memakai judul domain-first.
+- **Satu Subtask = satu deliverable satu layer** (`[BE]`, `[FE]`, `[QA]`), dengan Acceptance Criteria sendiri.
+- **Deskripsi dan Acceptance Criteria wajib** — tiket tanpa konteks dan AC tidak bisa dikerjakan, direview, atau diverifikasi.
+- **Hierarki dan traceability**: parent, issue link `Blocks`, label requirement/batch, dan referensi file/endpoint.
+- **Status mengikuti bukti**: `In Review`/`Done` hanya jika PR, test, verifikasi, dan kriteria terpenuhi.
+- **Keputusan ditulis di tiket**, bukan hanya di chat; komentar adalah jejak audit, deskripsi adalah sumber kebenaran.
+- **Role dan scope data eksplisit**: sebut aktor dan batas aksesnya; ikuti katalog permission di [[architecture/rbac|RBAC]].
+
+## Peta Catatan
+
+- [[project-management/scoping|Scoping & Requirements]] — Epic URD, Story requirement, aktor, cakupan/out-of-scope, NFR, gap, dependency, Definition of Ready.
+- [[project-management/tickets|Aturan Membuat Ticket]] — tipe issue/parent, prefix layer, judul, label, prioritas, Acceptance Criteria, pemecahan BE/FE/QA.
+- [[project-management/templates|Template Tiket & Komentar Jira]] — template Epic, Story, Subtask BE/FE/QA, BUG, Task, dan komentar klarifikasi/verifikasi.
+- [[project-management/roles-and-workflow|Role, Status, dan Alur Kerja]] — aktor produk vs peran tim, status workflow, DoR/DoD, QA/UAT loop, bukti.
+- [[project-management/jira-maximizing|Memaksimalkan Jira]] — JQL, saved filter/dashboard, issue link, MCP Atlassian, ritual kebersihan, metrik.
+
+## Bukti dan Studi Kasus
+
+Aturan di folder ini diturunkan dari retrospektif tiket internal. Data kuantitatif, daftar tiket, dan detail requirement spesifik tidak dipublikasikan; bukti tersebut disimpan sebagai draft internal di `src/content/wiki/projects/jira-scrum-retro-2026-12.mdx`.
+
+Untuk otomasi baca/tulis tiket lewat agent, lihat [[agents/mcp|MCP Servers]] (Atlassian MCP) dan skill `jira-integration` di [[agents/skills|Agent Skills]].

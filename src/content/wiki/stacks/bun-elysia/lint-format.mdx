@@ -1,0 +1,53 @@
+---
+title: "Linting & Formatting Bun + Elysia"
+description: "Linting dan formatting Bun + Elysia: Biome 2, script format/lint/check dengan Bun, hook Lefthook, dan typecheck TypeScript."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["lint", "format", "biome", "elysia"]
+isPinned: false
+order: 20
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Biome Documentation](https://biomejs.dev/)
+- [Biome Configuration](https://biomejs.dev/reference/configuration/)
+- [Bun Documentation](https://bun.sh/docs)
+- [Elysia Documentation](https://elysiajs.com/)
+- [Lefthook](https://lefthook.dev/)
+
+## Konfigurasi
+
+Referensi e-commerce memakai **Biome 2.5** untuk lint dan format. Konfigurasi ada di `biome.json`; cara umum konfigurasi Biome ada di [[getting-started/linting-formatting/biome|Biome]].
+
+Script `package.json`:
+
+```json
+{
+  "scripts": {
+    "format": "bun x --bun @biomejs/biome format --write",
+    "lint": "bun x --bun @biomejs/biome lint --write",
+    "check": "bun x --bun @biomejs/biome check --fix",
+    "prepare": "lefthook install"
+  }
+}
+```
+
+- `bun x --bun` dipakai agar binary Biome berjalan dengan runtime Bun.
+- `check` adalah perintah utama (lint + format + organize import); `format` dan `lint` berguna untuk perbaikan cepat.
+- Di CI jalankan tanpa `--write`/`--fix`: `bunx --bun @biomejs/biome check .` (lihat [[stacks/bun-elysia/ci-cd-pipeline|CI/CD Bun + Elysia]]).
+
+## Typecheck
+
+Biome tidak melakukan type-checking penuh. Jalankan `bunx tsc --noEmit` untuk TypeScript (konfigurasi `tsconfig.json`) di CI; jangan mengandalkan `bun test` untuk menangkap error tipe di file yang tidak dieksekusi.
+
+## Lefthook
+
+`lefthook.yml` memformat file staged dan menjalankan lint pada perubahan. `prepare: lefthook install` dipasang saat `bun install`.
+
+## Aturan Praktis
+
+- Jangan menambah Prettier/ESLint di repo yang sudah memakai Biome.
+- Schema Drizzle/TypeBox dan file generated lain mengikuti hasil formatter; jangan diubah manual.
+- Aturan khusus domain ditegakkan lewat test dan error plugin (`src/plugins/error.ts`), bukan komentar di kode.

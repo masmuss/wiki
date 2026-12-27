@@ -1,140 +1,190 @@
 ---
 title: "New Project Onboarding"
-description: "Checklist untuk setup project baru di semua stack."
+description: "Checklist setup project baru untuk stack Bun, Astro, SvelteKit, React Router, Go, dan Laravel: tooling, database, testing, CI, dokumentasi, dan quick start."
 createdAt: 2026-07-09
-updatedAt: 2026-07-09
+updatedAt: 2026-12-27
 tags: ["onboarding", "setup", "checklist"]
 isPinned: true
+order: 10
 growthStage: "evergreen"
 ---
 
+## Official Documentation
+
+- [Bun Installation](https://bun.sh/docs/installation)
+- [Node.js Downloads](https://nodejs.org/en/download)
+- [Go Installation](https://go.dev/doc/install)
+- [Docker Getting Started](https://docs.docker.com/get-started/)
+- [Astro Installation](https://docs.astro.build/en/install-and-setup/)
+- [SvelteKit Creating a Project](https://svelte.dev/docs/kit/creating-a-project)
+- [React Router Installation](https://reactrouter.com/start/framework/installation)
+- [Laravel Installation](https://laravel.com/docs/installation)
+- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+
 ## Checklist Project Baru
 
-### 1. Repository Setup
+### 1. Repository
 
-- [ ] Buat repo di GitHub
-- [ ] Setup `.gitignore` sesuai stack
-- [ ] Add `README.md` dengan deskripsi, install, run, test
-- [ ] Add `LICENSE` (MIT untuk personal/open source)
-- [ ] Setup branch protection untuk `main` dan `dev`
+- [ ] Buat repo di GitHub; branch `dev` (default kerja) dan `main` (rilis), keduanya protected
+- [ ] Isi `README.md`: deskripsi, prerequisites + versi, install, run, test, env, migrasi, deploy
+- [ ] `LICENSE` (MIT untuk personal/open source) dan `SECURITY.md` (private vulnerability reporting)
+- [ ] `AGENTS.md` / `CLAUDE.md` untuk konteks AI agent (arsitektur, command, aturan)
+- [ ] `.gitignore` sesuai stack; `.env.example` berisi semua variabel wajib dengan dummy
+- [ ] `.nvmrc` (Node 26) bila tooling butuh Node; `.zed/` project settings/tasks
 
 ### 2. Tooling
 
-- [ ] Setup [[git-hooks\|Lefthook]] (`lefthook.yml`)
-- [ ] Setup [[commit-convention\|commitlint]] (`commitlint.config.mjs`)
-- [ ] Setup linter + formatter ([[linting-formatting\|ESLint/Prettier/Biome]])
-- [ ] Setup TypeScript config (`tsconfig.json`)
+- [ ] **Package manager**: Bun latest untuk JS/TS baru (`bun.lock` saja); npm/pnpm hanya untuk repo lama; jangan campur lockfile
+- [ ] **Git hooks**: hk (`hk.pkl`) untuk repo wiki/Astro atau Lefthook (`lefthook.yml`) untuk Go/Svelte/React/Elysia — pilih salah satu ([[getting-started/git-hooks/overview|Git Hooks]])
+- [ ] **Commitlint** (`commitlint.config.js`) + Conventional Commits ([[commit-convention|Commit Convention]])
+- [ ] **Lint/format**: Biome untuk TypeScript/React/Astro/Elysia; oxlint + ESLint 10 + `bun fmt` untuk SvelteKit; Oxlint type-aware + Prettier (`bun fmt`) untuk wiki/Astro; `gofmt`/`goimports` + golangci-lint v2 untuk Go; Pint + PHPStan untuk Laravel
+- [ ] **TypeScript strict** (`tsconfig.json` extends `$app/tsconfig` di SvelteKit 3); Go 1.27; verifikasi tool berjalan lewat script repo
 
 ### 3. Environment
 
-- [ ] Buat `.env.example` dengan semua required variables
-- [ ] Jangan commit `.env` yang real
-- [ ] Dokumentasikan cara setup DB, Redis, dll
+- [ ] Runtime sesuai peta: Bun latest, Node 26 (`.nvmrc`), Go >= 1.27 + Task, PHP >= 8.2 + Composer (Laravel), Docker + Compose
+- [ ] `cp .env.example .env`; secret minimal 32 karakter untuk JWT/Better Auth; jangan commit `.env`
+- [ ] Data lokal lewat Docker Compose dengan healthcheck (Postgres, Redis, MySQL, MinIO) — port host non-default bila perlu
+- [ ] Dokumentasikan cara verifikasi environment (`bun install`, `bun run check`, `task lint`)
 
 ### 4. Database
 
-- [ ] Pilih ORM/query builder sesuai stack
-- [ ] Buat migration awal
-- [ ] Setup seed data untuk development
-- [ ] Document schema di README
+- [ ] Pilih jalur akses: Go GORM + pgx + **goose**; SvelteKit Drizzle + **Bun SQL** + drizzle-kit; Elysia Drizzle + MySQL 8.4; Laravel Eloquent; lokal-first IndexedDB (`idb`)
+- [ ] Buat migrasi awal dan commit SQL + metadata (`drizzle/` atau `migrations/`)
+- [ ] Jangan pakai `db:push`/AutoMigrate untuk produksi; siapkan seed dev yang idempoten
+- [ ] Index untuk FK dan scope (`organization_id`), partial index untuk data aktif ([[architecture/database-design|Database Design]])
 
 ### 5. API / Backend
 
-- [ ] Setup health check endpoint (`/health`)
-- [ ] Setup error handling global
-- [ ] Setup logging (structured JSON)
-- [ ] Setup rate limiting
+- [ ] Envelope response konsisten `{ message?, data?, meta? }`; error `{ message, error, meta: { request_id, fields } }` ([[standards/api-design|API Design]])
+- [ ] Health/readiness: `/health` atau `/healthz` + `/readyz`
+- [ ] Structured logging JSON (Go `slog`, Bun/Elysia Pino) + `request_id`; jangan log secret/PII
+- [ ] Auth sesuai stack: Better Auth (SvelteKit/Elysia) atau SSO/OIDC + JWT (layanan Go) ([[architecture/auth-and-sso|Authentication & SSO]])
+- [ ] Authorization: permission/RBAC dan data scoping org/role ([[architecture/rbac|RBAC]])
+- [ ] Rate limiting, CORS allowlist, security headers, validasi input server-side ([[notes/security/overview|Security]])
+- [ ] OpenAPI/Scalar atau Swagger docs di `/docs`; rate limit & error terdaftar
 
 ### 6. Frontend
 
-- [ ] Setup Tailwind CSS
-- [ ] Setup design tokens / theme
-- [ ] Setup layout base (header, footer, nav)
-- [ ] Setup error boundary / fallback UI
+- [ ] Tailwind CSS 4 + token semantik light/dark (raw color hanya di definisi tema) ([[guides/design-system|Design System]])
+- [ ] Primitif UI: shadcn-svelte + Bits UI (Svelte) atau shadcn/ui + Base UI (React); ikon Phosphor/Lucide
+- [ ] Layout shell responsif: navigasi desktop/mobile, skip link, landmark, fokus terlihat
+- [ ] State loading/empty/error/success; form dengan validasi Zod (formsnap/superforms atau react-hook-form)
+- [ ] Tabel/filter: state di URL, `aria-sort`, angka `tabular-nums` ([[guides/filterable-table|Filterable Tables]])
+- [ ] Bila lokal-first: IndexedDB + backup tervalidasi ([[guides/offline-first-backup|Offline-First & Backup]])
 
 ### 7. Testing
 
-- [ ] Setup test runner (Vitest / Jest / go test)
-- [ ] Buat 1 unit test sebagai contoh
-- [ ] Setup CI pipeline (GitHub Actions)
+- [ ] Runner per stack: `go test` + testify + Mockery (Go), Vitest browser + Playwright (Svelte/React), `bun test` + Playwright (Astro/wiki), `bun test` + E2E auth (Elysia)
+- [ ] Minimal satu unit test contoh + satu test integrasi/E2E untuk flow utama
+- [ ] Playwright `retries: 0`, `forbidOnly` di CI; browser sistem/Chrome di CI bila perlu
+- [ ] Coverage gate sesuai risiko repo; jangan menurunkan ambang untuk meloloskan PR
 
 ### 8. CI/CD
 
-- [ ] Setup [[ci-cd\|GitHub Actions]] workflow
-- [ ] Lint + type check + test di setiap PR
-- [ ] Setup deployment ke staging/production
+- [ ] Workflow GitHub Actions: `pull_request`, `push` `dev`/`main`, `merge_group`; permission minimal + concurrency
+- [ ] Job lint/typecheck/test/build paralel dengan timeout; cache lockfile/Bun; `test:affected` di PR bila tersedia
+- [ ] Fallow/CodeQL/axe/Lighthouse/external link check sesuai repo; semantic-release untuk rilis
+- [ ] Deploy dev/staging otomatis, prod manual via tag; secret per environment ([[guides/deployment|Deployment]])
 
 ### 9. Dokumentasi
 
-- [ ] Update wiki dengan arsitektur project
-- [ ] Document API endpoints (OpenAPI/Postman)
-- [ ] Add ADR (Architecture Decision Record) jika perlu
+- [ ] `README` lengkap; `docs/` berisi arsitektur, runbook, ADR (`docs/adr/`), audit/design
+- [ ] `DESIGN.md` untuk aplikasi UI yang punya aturan tampilan; `SECURITY.md` untuk pelaporan celah
+- [ ] Update wiki dengan arsitektur/keputusan proyek bila relevan; dokumentasikan OpenAPI/snapshot kontrak
 
-## Per-Stack Quick Start
+## Quick Start per Stack
 
-### Go
+### Go (layanan Go / starter Go)
 
 ```bash
-# Clone boilerplate
-git clone https://github.com/khoirul/gokit-starter my-project
+git clone <url-starter-go> my-project
 cd my-project
-
-# Setup
-cp .env.example .env
-go mod tidy
-
-# Run
-go run ./cmd/server
-
-# Test
-go test ./...
+cp .env.example .env          # isi AUTH_JWT_SECRET >= 32 karakter
+brew install go-task golangci-lint lefthook
+go install github.com/air-verse/air@latest
+go install github.com/vektra/mockery/v2@latest
+lefthook install
+docker compose up -d
+task migrate
+task server                   # http://localhost:8080, docs /docs
 ```
 
-### Astro
+Detail: [[stacks/golang/golang-local-env|Go Local Environment Setup]].
+
+### SvelteKit (boilerplate SaaS / aplikasi lokal-first)
 
 ```bash
-# New project
-pnpm create astro@latest my-project
-
-# Setup tools
-pnpm add -D lefthook @commitlint/cli @commitlint/config-conventional
-
-# Config files
-# - lefthook.yml
-# - commitlint.config.mjs
-# - eslint.config.js
-# - .prettierrc
+# Baru: buat proyek SvelteKit 3 (official CLI)
+npx sv create my-app
+# atau mulai dari boilerplate yang sudah lengkap:
+git clone <repo-boilerplate> my-app
+cd my-app
+bun install
+cp .env.example .env          # boilerplate: DATABASE_URL, ORIGIN, BETTER_AUTH_SECRET
+bun run db:start              # compose: Postgres 5433 + Redis 6380
+bun run db:migrate
+bun run db:seed
+bun run email:worker          # terminal kedua (boilerplate)
+bun run dev
 ```
 
-### Laravel
+Detail: [[stacks/svelte/svelte-local-env|SvelteKit Local Environment Setup]].
+
+### React Router (aplikasi React)
 
 ```bash
-# New project
-composer create-project laravel/laravel my-project
+bun install
+bun run schema:fetch          # opsional: refresh snapshot OpenAPI dari backend
+bun run dev                   # turbo run dev untuk semua app
+bun run check && bun run typecheck && bun run test
+```
 
-# Setup
+Detail: [[stacks/react-router/react-router-local-env|React Router Local Environment Setup]].
+
+### Astro (`wiki` / referensi blog)
+
+```bash
+bun install
+bun run dev                   # atau: astro dev --background (mode agen)
+bun run validate              # wiki: sync, lint, format, links, test, typecheck, build
+```
+
+`referensi wiki`: `bun run validate` juga memeriksa link wiki; untuk test production build + search, jalankan `bun run build && bun run preview`.
+Detail: [[stacks/astro/astro-local-env|Astro Local Environment Setup]].
+
+### Bun + Elysia (referensi e-commerce)
+
+```bash
+bun install
+cp .env.example .env.local    # DB_*, BETTER_AUTH_URL, BETTER_AUTH_SECRET, REDIS_*
+bun run docker:dev            # MySQL 8.4 + Redis + app
+bun run db:migrate
+bun run db:seed
+bun run dev
+bun run email:dev             # preview React Email di :3001
+```
+
+Detail: [[stacks/bun-elysia/overview|Bun + Elysia Development Standards]].
+
+### Laravel (referensi)
+
+```bash
+composer create-project laravel/laravel my-app
+cd my-app
 cp .env.example .env
 php artisan key:generate
 php artisan migrate
-
-# Dev
 php artisan serve
 ```
 
-### SvelteKit
+Detail: [[stacks/laravel/laravel-local-env|Laravel Local Environment Setup]] (stack dipertahankan sebagai referensi).
 
-```bash
-# New project
-npx sv create my-project
+## Sebelum Commit Pertama
 
-# Setup
-cd my-project
-pnpm install
-pnpm add -D tailwindcss @tailwindcss/vite
-```
+- [ ] `bun run validate` (atau `task check` + `task test:push` di Go) lulus
+- [ ] Tidak ada secret di diff (`git diff`) dan `.env` di-ignore
+- [ ] Commit pertama memakai Conventional Commit (`feat: ...` / `chore: ...`)
+- [ ] Branch kerja dari `dev`, bukan langsung ke `main`
 
-pnpm dev
-
-```
-
-```
+Lihat [[getting-started/local-environment/overview|Local Environment Setup]] untuk peta runtime dan [[guides/ci-cd/overview|CI/CD Pipeline]] untuk otomasi.

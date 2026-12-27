@@ -1,0 +1,229 @@
+---
+title: "React Router Local Environment Setup"
+description: "Setup environment React Router: Bun workspaces, Turborepo, React Router 8, Biome, Lefthook, snapshot OpenAPI, Vitest, Testing Library, Playwright."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["react", "react-router", "devtools", "setup"]
+isPinned: false
+order: 20
+growthStage: "budding"
+---
+
+import FileTree from "@/components/wiki/FileTree.astro";
+
+## Official Documentation
+
+- [React Router Framework Installation](https://reactrouter.com/start/framework/installation)
+- [React Router Framework Data Loading](https://reactrouter.com/start/framework/data-loading)
+- [React Router Framework Testing](https://reactrouter.com/start/framework/testing)
+- [React Documentation](https://react.dev/)
+- [Bun Documentation](https://bun.sh/docs)
+- [Turborepo Documentation](https://turborepo.com/docs)
+- [Biome](https://biomejs.dev/)
+- [Lefthook](https://lefthook.dev/)
+- [openapi-typescript](https://openapi-ts.dev/)
+- [Vitest](https://vitest.dev/guide/)
+- [Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
+- [Playwright](https://playwright.dev/docs/intro)
+
+## Ringkasan
+
+Aplikasi React adalah monorepo Bun + Turborepo berisi tiga app React Router 8 framework mode dan lima package bersama. Backend API (layanan Go) berjalan terpisah; frontend memakai snapshot OpenAPI untuk tipe.
+
+## Tools yang Dipakai
+
+| Tool                                                                                 | Fungsi                               | Instalasi / versi       |
+| ------------------------------------------------------------------------------------ | ------------------------------------ | ----------------------- |
+| **[Bun](https://bun.sh/docs)**                                                       | Runtime, package manager, workspaces | latest                  |
+| **[Turborepo](https://turborepo.com/docs)**                                          | Orkestrasi task monorepo             | `turbo` 2.10            |
+| **[React Router](https://reactrouter.com/home)**                                     | Framework (routing, loader, action)  | `react-router` 8.4      |
+| **[React](https://react.dev/)**                                                      | UI runtime                           | 19.2                    |
+| **[Vite](https://vite.dev/guide/)**                                                  | Build/dev server                     | 8                       |
+| **[Tailwind CSS](https://tailwindcss.com/docs)**                                     | Styling                              | 4 (`@tailwindcss/vite`) |
+| **[Biome](https://biomejs.dev/)**                                                    | Lint + format                        | 2.5                     |
+| **[Lefthook](https://lefthook.dev/)**                                                | Git hooks                            | 2.1                     |
+| **[openapi-typescript](https://openapi-ts.dev/)**                                    | Generate tipe dari OpenAPI           | di `packages/api`       |
+| **[Vitest](https://vitest.dev/guide/)**                                              | Unit/component test                  | 4.1                     |
+| **[Testing Library](https://testing-library.com/docs/react-testing-library/intro/)** | Test komponen React                  | di `packages/ui`        |
+| **[Playwright](https://playwright.dev/docs/intro)**                                  | E2E per app                          | 1.63                    |
+
+## 1. Setup Root
+
+`package.json` root:
+
+```json
+{
+  "name": "app",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "test": "turbo run test",
+    "test:e2e": "playwright test",
+    "typecheck": "turbo run typecheck",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint .",
+    "check": "biome check .",
+    "check:fix": "biome check --write .",
+    "check:errors": "node scripts/check-error-usage.mjs",
+    "check:hr-rules": "node scripts/check-hr-rules.mjs",
+    "schema:fetch": "bun --filter @app/api gen:fetch",
+    "test:e2e:hr": "playwright test -c apps/hr/playwright.config.ts",
+    "sync:brand-logo": "node scripts/sync-brand-logo.mjs",
+    "prepare": "lefthook install"
+  }
+}
+```
+
+Script app (`apps/hr/package.json` sebagai contoh):
+
+```json
+{
+  "scripts": {
+    "build": "react-router build",
+    "dev": "react-router dev",
+    "start": "react-router-serve ./build/server/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "react-router typegen && tsc"
+  }
+}
+```
+
+`packages/api`:
+
+```json
+{
+  "scripts": {
+    "gen": "openapi-typescript schema/openapi.json -o src/schema.d.ts",
+    "gen:fetch": "bun scripts/fetch-schema.mjs && bun run gen",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  }
+}
+```
+
+### Perintah Harian
+
+```bash
+bun install
+bun run dev               # turbo run dev (semua app)
+bun run build
+bun run test              # unit/component test semua package
+bun run typecheck
+bun run check             # biome check
+bun run check:fix
+bun run schema:fetch      # refresh snapshot OpenAPI + tipe
+bun run test:e2e:hr       # Playwright untuk app hr
+```
+
+## 2. Workspace dan Turborepo
+
+- Workspace didefinisikan di `package.json` root (`apps/*`, `packages/*`). Tidak ada `pnpm-workspace.yaml`.
+- `turbo.json` mengatur pipeline task (`build`, `dev`, `test`, `typecheck`) dengan cache Turborepo.
+- Dependensi internal ditulis `workspace:*` di package app (contoh `"@app/ui": "workspace:*"`).
+- Jangan import langsung dari `apps/*` lain; gunakan package `@app/*`.
+
+## 3. React Router Config
+
+- Entry client/server dibuat oleh React Router (`@react-router/dev`), konfigurasi di `react-router.config.ts`/`vite.config.ts` sesuai app.
+- Route didefinisikan di `app/routes.ts`; route module di `app/routes/*.tsx` mengekspor `loader`, `action`, `Component`, `ErrorBoundary`.
+- `root.tsx` memuat shell HTML dan layout global; jangan menaruh logic fitur di root.
+- `react-router typegen` menghasilkan tipe route sebelum `tsc`; jalankan lewat `bun run typecheck`.
+- Environment variable server hanya dibaca di loader/action; variabel publik memakai prefix yang disepakati.
+
+## 4. Biome dan Lefthook
+
+`biome.json` root mengatur lint + format seluruh workspace. `lefthook.yml`:
+
+```yaml
+pre-commit:
+  commands:
+    format:
+      run: bunx --bun @biomejs/biome format --write --no-errors-on-unmatched {staged_files}
+      stage_fixed: true
+    lint:
+      run: bunx --bun @biomejs/biome lint --no-errors-on-unmatched {staged_files}
+    errors:
+      run: bun run check:errors
+    typecheck:
+      run: bun run typecheck
+
+pre-push:
+  commands:
+    build:
+      run: bun run build
+```
+
+Detail lint di [[getting-started/linting-formatting/biome|Biome]]; hook di [[getting-started/git-hooks/lefthook|Lefthook]].
+
+## 5. API dan OpenAPI Snapshot
+
+- `packages/api/schema/openapi.json` adalah salinan spesifikasi backend; `bun run schema:fetch` menjalankan script fetch lalu `openapi-typescript`.
+- `packages/api/src/schema.d.ts` di-commit; jangan edit manual.
+- Setelah backend berubah, jalankan `schema:fetch`, perbaiki error tipe di app, lalu commit perubahan schema + tipe secara terpisah dari perubahan UI.
+- Untuk test, package `api`/`auth`/`shared`/`ui` menjalankan `vitest run`.
+
+## 6. Testing
+
+- **App logic**: `apps/hr/vitest.config.ts` memakai environment `node`, include `app/**/*.test.ts`, alias `~` → `app/`. Test ada di `app/features/<domain>/lib/*.test.ts`.
+- **Komponen UI**: `packages/ui/vitest.config.ts` memakai `jsdom`, `globals: true`, `setupFiles: ["./src/test/setup.ts"]`, `css: false`, include `src/**/*.test.{ts,tsx}`.
+- **E2E**: Playwright per app (`apps/hr/playwright.config.ts`); jalankan `bun run test:e2e:hr`; smoke flow mencakup portal, rekrutmen, dan alur HR.
+- Detail pola di [[stacks/react-router/testing-guide|Testing React]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
+
+## 7. Struktur File
+
+<FileTree>
+
+- Aplikasi React/
+  - apps/
+    - auth/ <span class="text-muted-foreground ml-2 text-xs font-sans"># login, callback SSO</span>
+      - app/
+      - vitest.config.ts
+      - package.json
+    - hr/ <span class="text-muted-foreground ml-2 text-xs font-sans"># portal, rekrutmen, karyawan</span>
+      - app/
+        - features/ <span class="text-muted-foreground ml-2 text-xs font-sans"># fitur + viewmodel + test</span>
+        - routes/ <span class="text-muted-foreground ml-2 text-xs font-sans"># route module</span>
+        - routes.ts
+      - playwright.config.ts
+      - vitest.config.ts
+    - school-management/
+  - packages/
+    - api/ <span class="text-muted-foreground ml-2 text-xs font-sans"># openapi snapshot + tipe</span>
+    - auth/ <span class="text-muted-foreground ml-2 text-xs font-sans"># auth helper</span>
+    - shared/ <span class="text-muted-foreground ml-2 text-xs font-sans"># tipe + util</span>
+    - typescript-config/
+    - ui/ <span class="text-muted-foreground ml-2 text-xs font-sans"># komponen shadcn/ui + Base UI</span>
+  - scripts/ <span class="text-muted-foreground ml-2 text-xs font-sans"># guard + fetch schema</span>
+  - package.json
+  - turbo.json
+  - biome.json
+  - lefthook.yml
+
+</FileTree>
+
+## Quick Start
+
+```bash
+# 1. Install
+bun install
+
+# 2. (opsional) refresh tipe API dari backend
+bun run schema:fetch
+
+# 3. Jalankan semua app
+bun run dev
+
+# 4. Cek sebelum commit
+bun run check && bun run typecheck && bun run test
+```
+
+## Perbandingan dengan Next.js
+
+Next.js dipertahankan sebagai referensi di [[stacks/react-next/overview|React & Next.js (Referensi)]]. Untuk proyek React baru, ikuti pola React Router di halaman ini.
+
+_Referensi: proyek aplikasi React._ Lihat [[stacks/react-router/structure|Struktur Monorepo Bun]] dan [[stacks/react-router/overview|React Router Development Standards]].

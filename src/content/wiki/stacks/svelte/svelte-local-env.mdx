@@ -1,401 +1,333 @@
 ---
 title: "SvelteKit Local Environment Setup"
-description: "Setup environment development SvelteKit monorepo: Turborepo, pnpm, Svelte 5 runes, shadcn-svelte, Drizzle, Better Auth, Vitest, Playwright."
+description: "Setup environment SvelteKit 3 dengan Bun: Tailwind 4, shadcn-svelte, Drizzle/Better Auth atau IndexedDB lokal-first, Vitest browser, Playwright, Lefthook."
 createdAt: 2026-07-18
-updatedAt: 2026-07-18
-tags: ["svelte", "sveltekit", "devtools", "setup", "monorepo"]
+updatedAt: 2026-12-27
+tags: ["svelte", "sveltekit", "devtools", "setup"]
 isPinned: false
-growthStage: "seedling"
+order: 20
+growthStage: "budding"
 ---
 
 import FileTree from "@/components/wiki/FileTree.astro";
 
+## Official Documentation
+
+- [Svelte Documentation](https://svelte.dev/docs/svelte/overview)
+- [SvelteKit Documentation](https://svelte.dev/docs/kit/introduction)
+- [SvelteKit Project Structure](https://svelte.dev/docs/kit/project-structure)
+- [Bun Documentation](https://bun.sh/docs)
+- [shadcn-svelte](https://shadcn-svelte.com/docs)
+- [Bits UI](https://bits-ui.com/docs)
+- [Drizzle](https://orm.drizzle.team/docs/overview)
+- [Better Auth](https://www.better-auth.com/docs)
+- [Vitest](https://vitest.dev/guide/)
+- [Playwright](https://playwright.dev/docs/intro)
+- [idb](https://github.com/jakearchibald/idb)
+- [Lefthook](https://lefthook.dev/)
+
 ## Ringkasan
 
-Setup ini diambil dari **[masmuss/trak](https://github.com/masmuss/trak)** — aplikasi tracker full-stack dengan arsitektur **monorepo Turborepo**.
+Setup ini diambil dari dua proyek SvelteKit aktif:
 
-Stack: **Svelte 5 (runes)** + **SvelteKit** + **shadcn-svelte** + **bits-ui** + **Tailwind v4** + **Drizzle ORM** + **Better Auth** + **PostgreSQL**.
+- **aplikasi lokal-first** — aplikasi penawaran/quote lokal-first: SvelteKit 3.2, Svelte 5.57, adapter Cloudflare, Tailwind v4, shadcn-svelte style `rhea`, formsnap + superforms + Zod, IndexedDB (`idb`), `DESIGN.md`.
+- **boilerplate SaaS** — SaaS boilerplate: SvelteKit 3.1, adapter Bun, Better Auth 1.7 + organization plugin, Drizzle ORM + PostgreSQL, Bun SQL, Redis (Bun Redis) untuk rate limit, email outbox + Resend, TanStack Table, Phosphor icons, style `vega`.
 
----
+Keduanya memakai **Bun** (bukan pnpm), **oxlint + ESLint 10 + `bun fmt`**, **Vitest browser mode**, **Playwright**, dan **Lefthook**. Setup lama berbasis pnpm/Turborepo/Prettier sudah tidak dipakai.
 
 ## Tools yang Dipakai
 
-| Tool                                                     | Fungsi                     | Instalasi                            |
-| -------------------------------------------------------- | -------------------------- | ------------------------------------ |
-| **[pnpm](https://pnpm.io/)**                             | Package manager (monorepo) | `brew install pnpm`                  |
-| **[Turborepo](https://turbo.build/)**                    | Monorepo orchestration     | `pnpm add -D turbo`                  |
-| **[SvelteKit](https://kit.svelte.dev/)**                 | Full-stack framework       | `pnpm create svelte@latest`          |
-| **[shadcn-svelte](https://shadcn-svelte.com/)**          | Component library          | `pnpm dlx shadcn-svelte@latest init` |
-| **[bits-ui](https://bits-ui.com/)**                      | Headless UI primitives     | `pnpm add -D bits-ui`                |
-| **[Drizzle](https://orm.drizzle.team/)**                 | ORM (shared package)       | `pnpm add drizzle-orm`               |
-| **[Better Auth](https://www.better-auth.com/)**          | Authentication             | `pnpm add better-auth`               |
-| **[Vitest](https://vitest.dev/)**                        | Unit testing               | `pnpm add -D vitest`                 |
-| **[Playwright](https://playwright.dev/)**                | E2E testing                | `pnpm add -D @playwright/test`       |
-| **[Lefthook](https://github.com/evilmartians/lefthook)** | Git hooks                  | `brew install lefthook`              |
+| Tool                                                                            | Fungsi                                 | Instalasi                                        |
+| ------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------ |
+| **[Bun](https://bun.sh/docs)**                                                  | Runtime + package manager              | `curl -fsSL https://bun.sh/install \| bash`      |
+| **[SvelteKit 3](https://svelte.dev/docs/kit/introduction)**                     | Framework full-stack                   | plugin `sveltekit()` di `vite.config.ts`         |
+| **[Tailwind CSS v4](https://tailwindcss.com/docs)**                             | Styling                                | `bun add -D @tailwindcss/vite tailwindcss`       |
+| **[shadcn-svelte](https://shadcn-svelte.com/docs)**                             | Komponen UI                            | `bunx shadcn-svelte init`                        |
+| **[Bits UI](https://bits-ui.com/docs)**                                         | Headless primitives                    | `bun add bits-ui`                                |
+| **[phosphor-svelte](https://phosphoricons.com/)**                               | Ikon                                   | `bun add phosphor-svelte`                        |
+| **[formsnap](https://formsnap.dev/) + [superforms](https://superforms.rocks/)** | Form + validasi                        | `bun add formsnap sveltekit-superforms zod`      |
+| **[mode-watcher](https://github.com/svecosystem/mode-watcher)**                 | Dark/light mode                        | `bun add mode-watcher`                           |
+| **[Drizzle](https://orm.drizzle.team/docs/overview)**                           | ORM + migrasi (boilerplate SaaS)       | `bun add drizzle-orm` + `bun add -D drizzle-kit` |
+| **[Better Auth](https://www.better-auth.com/docs)**                             | Auth + organization (boilerplate SaaS) | `bun add better-auth`                            |
+| **[idb](https://github.com/jakearchibald/idb)**                                 | IndexedDB (aplikasi lokal-first)       | `bun add idb`                                    |
+| **[Vitest](https://vitest.dev/guide/)**                                         | Unit/component test                    | `bun add -D vitest @vitest/browser-playwright`   |
+| **[Playwright](https://playwright.dev/docs/intro)**                             | E2E                                    | `bun add -D @playwright/test`                    |
+| **[Lefthook](https://lefthook.dev/)**                                           | Git hooks                              | `bun add -D lefthook`                            |
 
----
+## 1. Package Manager & Scripts
 
-## 1. Monorepo Structure (Turborepo + pnpm)
-
-```yaml
-# pnpm-workspace.yaml
-packages:
-  - "apps/*"
-  - "packages/*"
-```
+Aplikasi lokal-first:
 
 ```json
-// turbo.json
 {
-  "$schema": "https://turbo.build/schema.json",
-  "tasks": {
-    "build": {
-      "dependsOn": ["^build"],
-      "outputs": [".svelte-kit/**", ".vercel/**"]
-    },
-    "dev": {
-      "cache": false,
-      "persistent": true
-    },
-    "lint": {},
-    "check": {}
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "lint": "bun run lint:oxlint && bun run lint:svelte",
+    "lint:oxlint": "oxlint src e2e",
+    "lint:svelte": "eslint \"src/**/*.svelte\"",
+    "fmt": "bun fmt --no-script",
+    "fmt:check": "bun fmt --check --no-script",
+    "test:unit": "vitest",
+    "test:e2e": "playwright test"
   }
 }
 ```
 
-```json
-// package.json (root)
-{
-  "name": "trak",
-  "private": true,
-  "scripts": {
-    "dev": "turbo dev",
-    "build": "turbo build",
-    "preview": "pnpm --filter @trak/web preview",
-    "check": "turbo check",
-    "lint": "turbo lint",
-    "format": "prettier --write .",
-    "test:unit": "pnpm --filter @trak/web test:unit",
-    "test": "pnpm --filter @trak/web test",
-    "test:e2e": "pnpm --filter @trak/web test:e2e",
-    "db:push": "pnpm --filter @trak/database db:push",
-    "db:generate": "pnpm --filter @trak/database db:generate",
-    "db:migrate": "pnpm --filter @trak/database db:migrate",
-    "db:studio": "pnpm --filter @trak/database db:studio",
-    "db:seed": "pnpm --filter @trak/web db:seed"
-  }
-}
-```
-
-### Perintah Sehari-hari
-
-```bash
-pnpm dev           # Semua app via Turbo
-pnpm build         # Build semua
-pnpm lint          # Lint semua
-pnpm db:push       # Push schema Drizzle ke DB
-pnpm db:studio     # Drizzle Studio
-pnpm test          # Unit + E2E
-```
-
----
-
-## 2. SvelteKit Config
-
-```ts
-// apps/web/svelte.config.ts
-import adapter from "@sveltejs/adapter-auto";
-
-const config = {
-  compilerOptions: {
-    // Force Svelte 5 runes mode
-    runes: ({ filename }) =>
-      filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
-  },
-  kit: {
-    adapter: adapter(),
-  },
-};
-
-export default config;
-```
-
----
-
-## 3. Vite Config
-
-```ts
-// apps/web/vite.config.ts
-import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "vitest/config";
-import { sveltekit } from "@sveltejs/kit/vite";
-import { config } from "dotenv";
-import path from "path";
-
-// Load .env from monorepo root
-config({ path: path.resolve(__dirname, "../../.env") });
-
-export default defineConfig({
-  plugins: [tailwindcss(), sveltekit()],
-  test: {
-    include: ["src/**/*.{test,spec}.{js,ts}"],
-    exclude: ["src/lib/server/**"],
-  },
-});
-```
-
----
-
-## 4. shadcn-svelte + bits-ui
-
-### Init
-
-```bash
-cd apps/web
-pnpm dlx shadcn-svelte@latest init
-pnpm dlx shadcn-svelte@latest add button card dialog form input table select
-```
-
-### Struktur Komponen
-
-```svelte
-<script lang="ts">
-  import * as Card from '$lib/components/ui/card';
-  import { Button } from '$lib/components/ui/button';
-  import { Separator } from '$lib/components/ui/separator';
-</script>
-
-<Card.Root>
-  <Card.Header>
-    <Card.Title>Title</Card.Title>
-    <Card.Description>Description</Card.Description>
-  </Card.Header>
-  <Card.Content>Content here</Card.Content>
-  <Card.Footer>
-    <Button>Action</Button>
-  </Card.Footer>
-</Card.Root>
-```
-
-### Library Tambahan
-
-| Library                             | Fungsi                                         |
-| ----------------------------------- | ---------------------------------------------- |
-| `formsnap` + `sveltekit-superforms` | Form handling + validasi Zod                   |
-| `bits-ui`                           | Headless UI primitives (dipakai shadcn-svelte) |
-| `phosphor-svelte`                   | Icon library                                   |
-| `mode-watcher`                      | Dark/light mode toggle                         |
-| `svelte-sonner`                     | Toast notifications                            |
-| `layerchart`                        | Charts & visualisasi                           |
-| `tailwind-variants`                 | Component variant API                          |
-| `tw-animate-css`                    | Animasi Tailwind                               |
-
----
-
-## 5. Database (Shared Package)
+Boilerplate SaaS:
 
 ```json
-// packages/database/package.json
 {
-  "name": "@trak/database",
   "scripts": {
-    "db:push": "drizzle-kit push",
+    "dev": "bun --bun vite dev",
+    "build": "bun --bun vite build",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --tsgo --output machine",
+    "lint": "bun scripts/ci/lint.ts",
+    "test": "bun --bun vitest run",
+    "test:e2e": "bun --bun playwright test",
+    "email:worker": "bun scripts/email-worker.ts",
+    "db:start": "docker compose up",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:seed": "bun scripts/seed.ts",
+    "db:studio": "drizzle-kit studio",
+    "auth:schema": "auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes",
+    "fmt": "bun fmt --no-script",
+    "fmt:check": "bun fmt --check --no-script",
+    "prepare": "lefthook install"
   }
 }
 ```
 
-Schema Drizzle di-share antar app via `@trak/database`. App web import dari package:
+## 2. Konfigurasi SvelteKit 3 + Vite
+
+Tidak ada `svelte.config.js`; semua konfigurasi lewat `sveltekit()` di `vite.config.ts`:
 
 ```ts
-// apps/web/src/lib/server/db.ts
-import { db } from "@trak/database";
-```
+// vite.config.ts boilerplate SaaS (ringkas)
+import tailwindcss from "@tailwindcss/vite";
+import adapter from "@sveltejs/adapter-bun";
+import { sveltekit } from "@sveltejs/kit/vite";
+import { defineConfig } from "vitest/config";
 
----
-
-## 6. Authentication (Better Auth)
-
-```ts
-// apps/web/src/lib/server/auth.ts
-import { betterAuth } from "better-auth";
-import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { db } from "@trak/database";
-
-export const auth = betterAuth({
-  database: drizzleAdapter(db, { provider: "pg" }),
-  emailAndPassword: { enabled: true },
+export default defineConfig({
+  plugins: [
+    tailwindcss(),
+    sveltekit({
+      compilerOptions: {
+        runes: ({ filename }) =>
+          filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
+        experimental: { async: true },
+      },
+      csp: {
+        mode: "auto",
+        directives: {
+          "default-src": ["self"],
+          "script-src": ["self"],
+          "style-src": ["self", "unsafe-inline"],
+          "img-src": ["self", "data:", "https:"],
+          "frame-ancestors": ["none"],
+        },
+      },
+      adapter: adapter(),
+      experimental: { remoteFunctions: true },
+    }),
+  ],
 });
-
-// Client-side helper
-// apps/web/src/lib/auth-client.ts
-import { createAuthClient } from "better-auth/client";
-export const authClient = createAuthClient();
 ```
 
----
+Aplikasi lokal-first memakai `@sveltejs/adapter-cloudflare` dan `runes` dipaksa untuk semua kode proyek (lihat [[stacks/svelte/overview|Svelte Standards]]).
 
-## 7. ESLint + Prettier
+`tsconfig.json` extends `$app/tsconfig` (SvelteKit 3), strict, `noUncheckedIndexedAccess`, `isolatedModules`, dan include `src`, `e2e`, `playwright.config.ts`, `vite.config.ts`, `eslint.config.js`, `commitlint.config.js`.
 
-### Root ESLint
+## 3. shadcn-svelte + Bits UI
 
-```js
-// eslint.config.js (root)
-import js from "@eslint/js";
-import path from "node:path";
-import { includeIgnoreFile } from "@eslint/compat";
-import { defineConfig } from "eslint/config";
-import globals from "globals";
+```bash
+bunx shadcn-svelte init
+bunx shadcn-svelte add button card dialog form input table select sidebar sonner
+```
 
-export default defineConfig(
-  includeIgnoreFile(path.resolve(import.meta.dirname, ".gitignore")),
-  js.configs.recommended,
-  {
-    languageOptions: { globals: { ...globals.node } },
+`components.json` aplikasi lokal-first:
+
+```json
+{
+  "$schema": "https://shadcn-svelte.com/schema.json",
+  "tailwind": { "css": "src/routes/layout.css", "baseColor": "zinc" },
+  "aliases": {
+    "components": "#lib/components",
+    "utils": "#lib/utils",
+    "ui": "#lib/components/ui",
+    "hooks": "#lib/hooks",
+    "lib": "#lib"
   },
-);
-```
-
-App web punya ESLint sendiri dengan `eslint-plugin-svelte`.
-
----
-
-## 8. Lefthook (Git Hooks)
-
-```yaml
-# lefthook.yml
-pre-commit:
-  parallel: true
-  commands:
-    svelte-check:
-      glob: "*.{svelte,ts,js}"
-      run: pnpm --filter @trak/web run check
-    prettier:
-      glob: "*.{js,ts,svelte,json,css,md}"
-      run: pnpm prettier --write {staged_files}
-      stage_fixed: true
-```
-
----
-
-## 9. Testing
-
-### Unit (Vitest)
-
-```ts
-// apps/web/vite.config.ts (sudah include)
-test: {
-  include: ['src/**/*.{test,spec}.{js,ts}'],
-  exclude: ['src/lib/server/**'],
+  "registry": "https://shadcn-svelte.com/registry",
+  "style": "rhea",
+  "iconLibrary": "phosphor"
 }
 ```
 
-Jalankan: `pnpm test:unit`
+- Path alias memakai `#lib/*` (didefinisikan di `package.json` `imports` dan `tsconfig`), bukan `$lib` saja.
+- Komponen UI hasil generate ada di `src/lib/components/ui/`; jangan edit manual di luar komponen wrapper fitur.
+- Library pendukung: `formsnap`, `sveltekit-superforms`, `zod` v4, `bits-ui`, `phosphor-svelte`, `mode-watcher`, `svelte-sonner`, `tailwind-variants`, `tw-animate-css`.
 
-### E2E (Playwright)
+## 4. Database (Hanya boilerplate SaaS)
+
+- **PostgreSQL** lewat Docker Compose (`compose.yaml`): Postgres 16 di port **5433**, Redis 7.4 di port **6380**, dengan healthcheck.
+- **Drizzle** schema di `src/lib/server/db/schema.ts`, konfigurasi `drizzle.config.ts` (`dialect: "postgresql"`, `strict: true`), migrasi di `drizzle/`.
+- **Bun SQL** dipakai runtime, seed, worker, dan test (`drizzle-orm/bun-sql`); package `postgres` hanya dev dependency untuk Drizzle Kit.
 
 ```bash
-pnpm test:e2e
-# playwright install && playwright test
+bun run db:start
+bun run db:migrate
+bun run db:seed
+bun run db:studio
 ```
 
----
+- Aplikasi lokal-first tidak memakai database server; data di IndexedDB browser (`idb`) dengan backup/restore JSON dan upgrade skema v1→v2.
 
-## 10. Docker Compose
+## 5. Authentication (Better Auth)
 
-```yaml
-# compose.yaml
-services:
-  db:
-    image: postgres
-    restart: always
-    ports:
-      - 5432:5432
-    environment:
-      POSTGRES_USER: root
-      POSTGRES_PASSWORD: mysecretpassword
-      POSTGRES_DB: local
-    volumes:
-      - pgdata:/var/lib/postgresql
-volumes:
-  pgdata:
+Boilerplate SaaS:
+
+```ts
+// src/lib/server/auth.ts (ringkas)
+import { betterAuth } from "better-auth/minimal";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { organization } from "better-auth/plugins";
+import { sveltekitCookies } from "better-auth/svelte-kit";
+import { ORIGIN, BETTER_AUTH_SECRET } from "$app/env/private";
+import { db } from "#lib/server/db/index.ts";
+
+export const auth = betterAuth({
+  baseURL: ORIGIN,
+  secret: BETTER_AUTH_SECRET,
+  database: drizzleAdapter(db, { provider: "pg" }),
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 5 },
+      "/sign-up/email": { window: 60, max: 3 },
+      "/request-password-reset": { window: 300, max: 3 },
+    },
+  },
+  emailAndPassword: { enabled: true, requireEmailVerification: true },
+  plugins: [
+    organization({
+      ac: accessControl,
+      roles,
+      dynamicAccessControl: { enabled: true },
+      requireEmailVerificationOnInvitation: true,
+    }),
+    sveltekitCookies(getRequestEvent),
+  ],
+});
 ```
 
----
+- `hooks.server.ts` memuat sesi ke `event.locals` (`session`, `user`, `organizationId`, `role`, `permissions`, `entitlements`) lalu memasang security header.
+- Generate schema auth dengan `bun run auth:schema` setelah mengubah konfigurasi plugin.
+- Email diverifikasi lewat outbox database; jalankan `bun run email:worker` di terminal terpisah agar email verifikasi/reset/invitation terkirim.
+- Env minimum: `DATABASE_URL`, `ORIGIN`, `BETTER_AUTH_SECRET`, `REDIS_URL`, opsional `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`.
 
-## 11. Monorepo File Tree
+## 6. Lint, Format, dan Git Hooks
+
+- **oxlint** untuk `.ts`/`.js`, **ESLint flat config** untuk `.svelte`, **`bun fmt`** sebagai formatter (detail [[stacks/svelte/lint-format|oxlint & ESLint untuk Svelte]]).
+- **Lefthook**: `pre-commit` menjalankan `bun fmt --staged --no-script` (dengan `stage_fixed`), `oxlint {staged_files}`, `eslint {staged_files}` untuk `.svelte`; `pre-push` menjalankan lint + fmt check + check + test; `commit-msg` menjalankan Commitlint.
+- **ESLint** mematikan type-check untuk `src/lib/components/ui/**` hasil generate dan menegakkan aturan akses storage (hanya layer data adapter yang boleh menyentuh browser storage).
+
+## 7. Testing
+
+Konfigurasi Vitest browser ada di `vite.config.ts` dengan dua project:
+
+```ts
+test: {
+  expect: { requireAssertions: true },
+  projects: [
+    {
+      extends: "./vite.config.ts",
+      test: {
+        name: "client",
+        browser: { enabled: true, provider: playwright(), instances: [{ browser: "chromium" }] },
+        include: ["src/**/*.svelte.{test,spec}.{js,ts}"],
+        exclude: ["src/lib/server/**"],
+      },
+    },
+    {
+      extends: "./vite.config.ts",
+      test: {
+        name: "server",
+        environment: "node",
+        fileParallelism: false,
+        include: ["src/**/*.{test,spec}.{js,ts}", "tests/**/*.{test,spec}.{js,ts}"],
+        exclude: ["src/**/*.svelte.{test,spec}.{js,ts}"],
+      },
+    },
+  ],
+}
+```
+
+- `fileParallelism: false` untuk project server karena integration test boilerplate berbagi database dan melakukan truncate tabel.
+- Aplikasi lokal-first memakai coverage threshold (lines 61, functions 63, branches 43, statements 60) dengan exclude komponen `ui`, fixture, dan helper test.
+- Playwright aplikasi lokal-first: Chromium + Firefox + WebKit desktop, plus project `mobile` (Pixel 7). boilerplate SaaS memakai Chrome sistem di CI.
+
+## 8. Struktur Proyek
 
 <FileTree>
 
-- trak/
-  - apps/
-    - web/ <span class="text-muted-foreground ml-2 text-xs font-sans"># SvelteKit frontend</span>
-      - src/
-        - lib/
-          - components/ui/ <span class="text-muted-foreground ml-2 text-xs font-sans"># shadcn-svelte</span>
-          - features/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Feature modules</span>
-          - server/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Auth, db helpers</span>
-          - auth-client.ts
-        - routes/ <span class="text-muted-foreground ml-2 text-xs font-sans"># SvelteKit routing</span>
-        - hooks.server.ts
-        - app.html
-      - svelte.config.ts
-      - vite.config.ts
-    - bot/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Bot app</span>
-  - packages/
-    - database/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Drizzle schema + config</span>
-    - services/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Shared business logic</span>
-    - shared/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Shared types, utils</span>
-  - pnpm-workspace.yaml
-  - turbo.json
-  - compose.yaml
-  - lefthook.yml
-  - eslint.config.js
+- project/
+  - src/
+    - routes/ <span class="text-muted-foreground ml-2 text-xs font-sans"># +page.svelte, +page.ts, +page.server.ts, layout.css</span>
+    - lib/
+      - features/ <span class="text-muted-foreground ml-2 text-xs font-sans"># fitur + viewmodel + schema</span>
+      - components/ui/ <span class="text-muted-foreground ml-2 text-xs font-sans"># shadcn-svelte</span>
+      - server/ <span class="text-muted-foreground ml-2 text-xs font-sans"># auth, authz, db, email, security</span>
+      - hooks/ dan utils/
+    - hooks.server.ts <span class="text-muted-foreground ml-2 text-xs font-sans"># sesi + security headers</span>
+  - drizzle/ <span class="text-muted-foreground ml-2 text-xs font-sans"># SQL migration + metadata</span>
+  - e2e/ dan tests/integration/
+  - docs/ <span class="text-muted-foreground ml-2 text-xs font-sans"># architecture, runbook, ci-budget</span>
+  - compose.yaml <span class="text-muted-foreground ml-2 text-xs font-sans"># boilerplate: Postgres 5433, Redis 6380</span>
+  - components.json, vite.config.ts, eslint.config.js, lefthook.yml
 
 </FileTree>
 
----
-
-## Quick Start (Proyek Baru)
+## Quick Start
 
 ```bash
-# 1. Create SvelteKit app
-pnpm create svelte@latest my-app
-cd my-app
+# 1. Install dependencies
+bun install
 
-# 2. Init monorepo (opsional)
-pnpm add -D turbo
-# Setup pnpm-workspace.yaml + turbo.json
+# 2. Siapkan environment
+cp .env.example .env
+# boilerplate: wajib DATABASE_URL, ORIGIN, BETTER_AUTH_SECRET; RESEND opsional
 
-# 3. Add core deps
-pnpm add -D @sveltejs/adapter-auto @tailwindcss/vite tailwindcss
-pnpm add -D bits-ui formsnap sveltekit-superforms zod
+# 3. (boilerplate) jalankan infrastruktur + migrasi
+bun run db:start
+bun run db:migrate
+bun run db:seed
 
-# 4. Init shadcn-svelte
-pnpm dlx shadcn-svelte@latest init
-pnpm dlx shadcn-svelte@latest add button card dialog form input
+# 4. (boilerplate) terminal kedua untuk email
+bun run email:worker
 
-# 5. Add auth
-pnpm add better-auth
-pnpm add -D @better-auth/cli
-
-# 6. Add database
-pnpm add drizzle-orm postgres
-pnpm add -D drizzle-kit
-
-# 7. Setup git hooks
-pnpm add -D lefthook
-pnpm lefthook install
-
-# 8. Start infrastructure
-docker compose up -d
-
-# 9. Start dev
-pnpm dev
+# 5. Start dev
+bun run dev
 ```
 
----
+## Perbandingan Dua Project
 
-_Referensi: [masmuss/trak](https://github.com/masmuss/trak)_
+| Aspek               | aplikasi lokal-first                      | boilerplate SaaS                               |
+| ------------------- | ----------------------------------------- | ---------------------------------------------- |
+| Fokus               | aplikasi lokal-first (IndexedDB)          | SaaS multi-tenant dengan database              |
+| Adapter             | `@sveltejs/adapter-cloudflare`            | `@sveltejs/adapter-bun`                        |
+| Database            | IndexedDB (`idb`) + backup JSON           | PostgreSQL + Drizzle + Bun SQL                 |
+| Auth                | tidak ada (lokal)                         | Better Auth + organization plugin + RBAC       |
+| Realtime eksternal  | —                                         | Redis (Bun Redis) untuk rate limit             |
+| Style shadcn-svelte | `rhea`                                    | `vega`                                         |
+| Tabel               | tabel kustom + filter URL                 | `@tanstack/svelte-table`                       |
+| Testing             | Vitest browser + Playwright multi-browser | Vitest browser + integration test + Playwright |
+| CI highlight        | semantic-release + budget CI              | Budget total, Chrome sistem, E2E multi-browser |
+
+_Referensi: proyek lokal aplikasi lokal-first dan boilerplate SaaS._ Lihat [[stacks/svelte/overview|Svelte Development Standards]] dan [[stacks/svelte/structure|Struktur Aplikasi SvelteKit]].

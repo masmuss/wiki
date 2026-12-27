@@ -1,0 +1,82 @@
+---
+title: "Biome"
+description: "Setup Biome 2 untuk proyek TypeScript dan React: konfigurasi biome.json, script package.json, aturan a11y, dan pemakaian di pre-commit."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["lint", "format", "biome"]
+isPinned: false
+order: 20
+growthStage: "evergreen"
+---
+
+## Official Documentation
+
+- [Biome Documentation](https://biomejs.dev/)
+- [Biome Configuration](https://biomejs.dev/reference/configuration/)
+- [shadcn/ui](https://ui.shadcn.com/docs)
+
+Biome menangani linting dan formatting sekaligus. Dipakai di referensi blog, aplikasi React, dan referensi e-commerce.
+
+## Script `package.json`
+
+```json
+{
+  "scripts": {
+    "lint": "biome lint .",
+    "lint:fix": "biome lint --write .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "check": "biome check .",
+    "check:fix": "biome check --write ."
+  }
+}
+```
+
+- `biome check` menjalankan lint + format check sekaligus; `check:fix` menulis perbaikan.
+- Referensi blog memakai `biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}` di `pre-commit` Lefthook.
+- Aplikasi React memakai `bunx --bun @biomejs/biome` agar binary berjalan di Bun, dan menambah pemeriksaan domain di luar Biome: `bun run check:errors` dan `bun run check:hr-rules`.
+- Referensi e-commerce memakai `bun x --bun @biomejs/biome` dengan script `format`, `lint`, `check`.
+
+## Konfigurasi `biome.json`
+
+Pola yang dipakai:
+
+```json
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "tab",
+    "indentWidth": 2,
+    "lineWidth": 80
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true
+    }
+  },
+  "assist": {
+    "actions": {
+      "source": { "organizeImports": "on" }
+    }
+  }
+}
+```
+
+- Aturan aksesibilitas disesuaikan per proyek; referensi blog mematikan `a11y.noSvgWithoutTitle` hanya bila ikon dekoratif memang tidak punya title.
+- `assist.actions.source.organizeImports` menjaga urutan import konsisten.
+- Jika repo punya file yang dihasilkan generator (komponen shadcn/ui, skema), tambahkan ke `files.includes`/ignore daripada mematikan aturan global.
+
+## Menyimpan Komponen shadcn
+
+Komponen `shadcn/ui` dan `shadcn-svelte` hasil generate tetap diformat Biome; jangan edit manual lalu berdebat dengan formatter. Jika aturan pada komponen generated mengganggu, kecualikan folder komponen `ui` di konfigurasi atau di ESLint seperti pola boilerplate SaaS.
+
+## Menjalankan
+
+```bash
+bunx --bun @biomejs/biome check .
+bunx --bun @biomejs/biome check --write .
+```
+
+Lihat [[getting-started/linting-formatting/overview|Linting & Formatting]] untuk perbandingan dengan stack lain dan [[getting-started/git-hooks/lefthook|Lefthook]] untuk integrasi pre-commit.

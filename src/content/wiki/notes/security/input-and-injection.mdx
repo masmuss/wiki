@@ -1,0 +1,83 @@
+---
+title: "Validasi Input dan Injection"
+description: "Validasi server-side dengan Zod dan validator Go, pencegahan SQL injection, XSS, command injection, path traversal, serta pembatasan error."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["security", "validation", "injection"]
+isPinned: false
+order: 30
+growthStage: "evergreen"
+---
+
+## Official Documentation
+
+- [OWASP Input Validation Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)
+- [OWASP SQL Injection Prevention](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)
+- [OWASP XSS Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)
+- [Zod Documentation](https://zod.dev/)
+- [go-playground/validator](https://github.com/go-playground/validator)
+
+## Validasi di Batas Kepercayaan
+
+Validasi semua input di server, bukan hanya di form klien.
+
+- **TypeScript/Svelte/React**: skema Zod 4, bisa dipakai bersama antara form dan handler.
+- **Go**: `go-playground/validator/v10` pada DTO handler, plus validasi semantik di layer app.
+- **Import Excel**: parsing dilakukan di frontend, lalu baris dikirim sebagai JSON; API tetap memvalidasi ulang tiap baris dan mengembalikan detail baris yang gagal (status 422) alih-alih menggagalkan seluruh file tanpa informasi.
+
+```ts
+import { z } from "zod";
+
+const schema = z.object({
+  email: z.email().max(255),
+  password: z.string().min(8).max(128),
+});
+
+const parsed = schema.safeParse(body);
+if (!parsed.success) {
+  return Response.json(
+    { error: "VALIDATION_ERROR", details: parsed.error.issues },
+    { status: 422 },
+  );
+}
+```
+
+- Jangan mengandalkan TypeScript type untuk validasi runtime; type hilang saat runtime.
+- Parameter query/path juga divalidasi (id harus UUID, pagination dibatasi maksimum).
+- Batasi ukuran body upload dan jumlah baris import.
+
+## SQL Injection
+
+Selalu gunakan parameterized query lewat GORM/pgx, Drizzle, Eloquent, atau ORM lain; jangan menyambung string SQL dengan input user.
+
+```go
+// ✅ aman: parameter terpisah
+db.Query("SELECT * FROM users WHERE email = $1", email)
+
+// ❌ berbahaya: konkatenasi string
+db.Query("SELECT * FROM users WHERE email = '" + email + "'")
+```
+
+Identifiers seperti nama tabel/kolom tidak bisa di-parameter; whitelist nilai yang diizinkan.
+
+## XSS
+
+- Escape output di template; React/Svelte secara default meng-escape string.
+- Jangan memakai `innerHTML`/`{@html}` dengan input user; sanitasi HTML dari rich text (mis. DOMPurify) sebelum dirender.
+- Jangan masukkan input user ke atribut `href` dengan skema `javascript:`; validasi URL.
+- Lindungi cookie dengan `HttpOnly` dan pasang CSP sebagai lapisan kedua ([[notes/security/headers-csp-cors|Headers dan CSP]]).
+
+## Command Injection dan Path Traversal
+
+- Gunakan `exec.Command(name, arg...)` dengan argumen terpisah; jangan `bash -c` dengan string yang berisi input user.
+- Untuk akses file dari user, scope ke root yang diizinkan. Go 1.24+ menyediakan `os.Root`; untuk versi lama gunakan `filepath.IsLocal` + `filepath.Rel` + pemeriksaan separator, jangan hanya `filepath.Clean` + `strings.HasPrefix`.
+- Validasi ekstensi dan ukuran file upload; simpan di luar direktori yang bisa dieksekusi.
+- Untuk request keluar (fetch/webhook), whitelist host yang diizinkan untuk mencegah SSRF.
+
+## Error dan Logging
+
+- Pesan error ke pengguna harus generik (tidak membocorkan stack trace, nama tabel, atau detail internal).
+- Log detail teknis di server dengan `slog`/logger terstruktur dan `request_id`, tanpa PII atau secret.
+- Jangan mencatat password, token, OTP, atau nomor kartu di log.
+
+Detail khusus Go (crypto, `gosec`, `govulncheck`) ada di [[stacks/golang/security-guide|Keamanan Go]]; checklist umum di [[notes/security/overview|Security Standards]].

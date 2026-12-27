@@ -1,19 +1,27 @@
-import type { TreeNode } from "@/components/wiki/WikiNavNode.astro";
+import type { WikiTreeNode } from "./nav-tree";
+import { compareManualOrder } from "./sort-order";
 
-function isTreeNodeFolder(node: TreeNode): boolean {
-  return Object.keys(node.children).length > 0;
+function isTreeNodeFolder(node: WikiTreeNode): boolean {
+  return node.kind === "category";
 }
 
-export function sortTreeNodes(children: Record<string, TreeNode>): string[] {
-  return Object.keys(children).sort((a, b) => {
-    const nodeA = children[a];
-    const nodeB = children[b];
-    const aIsFolder = isTreeNodeFolder(nodeA);
-    const bIsFolder = isTreeNodeFolder(nodeB);
+function compareTreeNodes(a: WikiTreeNode, b: WikiTreeNode): number {
+  const manual = compareManualOrder(a.order, b.order);
+  if (manual !== null) return manual;
 
-    if (!aIsFolder && bIsFolder) return -1;
-    if (aIsFolder && !bIsFolder) return 1;
+  const aIsFolder = isTreeNodeFolder(a);
+  const bIsFolder = isTreeNodeFolder(b);
 
-    return nodeA.label.localeCompare(nodeB.label);
-  });
+  if (!aIsFolder && bIsFolder) return -1;
+  if (aIsFolder && !bIsFolder) return 1;
+
+  return a.label.localeCompare(b.label);
+}
+
+export function sortTreeNodes(
+  children: Record<string, WikiTreeNode>,
+): string[] {
+  return Object.keys(children).toSorted((a, b) =>
+    compareTreeNodes(children[a], children[b]),
+  );
 }

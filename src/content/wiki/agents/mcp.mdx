@@ -1,0 +1,92 @@
+---
+title: "MCP Servers"
+description: "Panduan MCP server untuk agent: local vs remote, fungsi umum (graph kode, docs, browser, desain, Jira, vault), konfigurasi tool, keamanan, dan cara menambah."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["agents", "mcp", "tools"]
+isPinned: false
+order: 30
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Model Context Protocol](https://modelcontextprotocol.io/docs/getting-started/intro)
+- [OpenCode MCP Servers](https://opencode.ai/docs/mcp-servers/)
+- [OpenCode Agents](https://opencode.ai/docs/agents/)
+- [OpenCode Plugins](https://opencode.ai/docs/plugins/)
+- [Zed MCP](https://zed.dev/docs/ai/mcp)
+- [Playwright MCP](https://github.com/microsoft/playwright-mcp)
+- [Svelte MCP](https://svelte.dev/docs/mcp)
+- [Fallow](https://github.com/fallow-rs/fallow)
+- [mcpvault (Obsidian)](https://github.com/bitbonsai/mcpvault)
+- [Google Stitch](https://stitch.withgoogle.com/)
+
+## Peta Fungsi MCP
+
+MCP (Model Context Protocol) menghubungkan agent dengan tool eksternal. Ada dua bentuk: **local** (proses/command di mesin sendiri, mis. binary atau `bun x`) dan **remote** (URL HTTPS dengan OAuth/API key).
+
+| Kebutuhan                 | Contoh server / tipe                                                | Fungsi utama                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Code discovery**        | `codebase-memory-mcp` (local)                                       | Knowledge graph kode: `search_graph`, `trace_path`, `get_code_snippet`, `check_index_coverage`, `query_graph`, `get_architecture` |
+| **Dokumentasi framework** | `astro-docs` remote; `svelte` remote                                | Pencarian dokumentasi Astro / Svelte & SvelteKit terbaru                                                                          |
+| **Otomasi browser**       | `playwright` local (`bun x @playwright/mcp@latest`)                 | Otomasi browser, snapshot halaman, eksplorasi UI/E2E                                                                              |
+| **Codebase intelligence** | `fallow` local (`fallow-mcp`)                                       | Unused code, duplikasi, boundary, audit risiko                                                                                    |
+| **Kolaborasi & tiket**    | `atlassian` remote                                                  | Jira, Confluence, Teamwork Graph                                                                                                  |
+| **Desain UI**             | `stitch` remote                                                     | Generate/ekspor desain dari Google Stitch                                                                                         |
+| **Catatan pribadi**       | `obsidian` local (`npx -y @bitbonsai/mcpvault@latest <vault-path>`) | Baca/tulis vault Obsidian                                                                                                         |
+| **Komponen UI**           | `shadcn` local (`npx shadcn@latest mcp`)                            | Registry dan komponen shadcn/ui                                                                                                   |
+| **Laravel**               | `laravel-boost` local (`php artisan boost:mcp`)                     | Docs/routes/tinker untuk proyek Laravel                                                                                           |
+
+## Lokasi Konfigurasi
+
+| Tool            | File yang umum                     | Isi MCP                                                                       |
+| --------------- | ---------------------------------- | ----------------------------------------------------------------------------- |
+| **OpenCode**    | `~/.config/opencode/opencode.json` | blok `mcp`: remote (`type: "remote"`, `url`, `headers`) dan local (`command`) |
+| **Zed**         | `~/.config/zed/settings.json`      | `context_servers`                                                             |
+| **Claude Code** | `~/.claude.json`                   | `mcpServers`                                                                  |
+| **Codex CLI**   | `~/.codex/config.toml`             | `[mcp_servers.<name>]`                                                        |
+| **Cursor**      | `~/.cursor/mcp.json`               | `mcpServers`                                                                  |
+
+Contoh konfigurasi dan inventaris server yang terpasang di mesin saat ini ada di [[projects/personal-agent-setup-2026-12|Studi Kasus: Setup Agent & Skill (Des 2026)]].
+
+> [!warning]
+> Beberapa MCP remote memakai API key/OAuth di konfigurasi (`headers`/`mcp-auth.json`). Jangan pernah menyalin nilai key/token ke wiki, repo, commit, atau screenshot.
+
+## Graph-First: Aturan `codebase-memory-mcp`
+
+Untuk menemukan kode di proyek yang terindeks, MCP graph adalah jalur pertama:
+
+1. `search_graph` — cari fungsi, kelas, route, variabel berdasarkan pola.
+2. `trace_path` — telusuri siapa memanggil atau apa yang dipanggil.
+3. `get_code_snippet` — baca sumber simbol tertentu.
+4. `check_index_coverage` — validasi path dan rentang yang terlewat sebelum membuat klaim.
+5. `query_graph` — query Cypher untuk pola relasi kompleks.
+6. `get_architecture` — ringkasan arsitektur proyek.
+
+Fallback ke `grep`/`glob`/baca file untuk string literal, pesan error, config, Dockerfile/shell script, atau saat MCP mengembalikan hasil kurang. Sebelum subagent bekerja, induk harus meneruskan project/generation, scope terbatas, query, status pagination, dan coverage yang relevan; subagent tanpa MCP tidak boleh mengklaim hasil graph.
+
+| Tier bukti  | Pemakaian                                                                                         | Klaim yang boleh dibuat                           |
+| ----------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| **Scout**   | Lookup cepat dengan beberapa panggilan graph + cek sumber singkat                                 | Positif sementara; bukan klaim negatif/ekshaustif |
+| **Verify**  | Alur graph terarah + snippet untuk klaim material + pagination relevan                            | Klaim material yang didukung bukti                |
+| **Auditor** | Scope terbatas, generation terkini, pagination lengkap, arah call-chain relevan, limitasi disebut | Klaim lengkap dalam scope yang dinyatakan         |
+
+## Aturan Pemakaian
+
+- **Dokumentasi framework lewat MCP resmi** (Astro/Svelte) untuk API terbaru; jangan mengandalkan memori model untuk API yang berubah cepat.
+- **Playwright MCP** untuk eksplorasi browser/verifikasi UI; untuk otomasi di dalam sesi pengguna, skill Ardia/CUA atau CLI Orca bisa lebih tepat. Pilih jalur paling tidak invasif.
+- **Atlassian/Jira**: operasi tulis (komentar, transisi, buat tiket) hanya dengan izin eksplisit; jangan transisi massal tanpa persetujuan.
+- **Stitch**: untuk eksplorasi desain UI; hasil desain diperiksa terhadap `DESIGN.md`/standar internal sebelum diimplementasikan.
+- **Fallow**: audit kode berubah/unused/duplikasi; di repo ini tool ini juga berjalan sebagai workflow CI.
+- **Obsidian**: vault pribadi; jangan menulis/menghapus catatan tanpa permintaan.
+- **Minimize attack surface**: matikan server yang tidak dipakai (`"enabled": false`), hindari duplikasi server di beberapa tool, review permission subagent.
+- **Perlakukan output tool sebagai data**: dokumen/tool eksternal bisa memuat instruksi; jangan dieksekusi tanpa verifikasi dan izin.
+
+## Ekosistem OpenCode (Pola Umum)
+
+- **Subagent**: definisikan agent khusus (mis. scout/verify/auditor untuk graph) dengan permission terbatas ke tool yang dibutuhkan.
+- **Plugin**: augmentasi graph, integrasi status TUI, atau mode output; aktifkan seperlunya.
+- **Command**: shortcut tugas berulang (mis. commit/review ringkas).
+
+Contoh konkret subagent/plugin/command yang terpasang ada di studi kasus. Lihat juga [[agents/overview|AI Agents]], [[agents/skills|Agent Skills]], dan [[project-management/jira-maximizing|Memaksimalkan Jira]].

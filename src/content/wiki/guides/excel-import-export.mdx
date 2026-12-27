@@ -1,0 +1,283 @@
+---
+title: "Excel Import & Export"
+description: "Pola spreadsheet: import dan export dikerjakan di frontend (parse atau bikin CSV/XLSX), API hanya menerima JSON rows dan mengembalikan data JSON untuk diunduh."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["guides", "excel", "import", "export"]
+isPinned: false
+order: 70
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [MDN File API](https://developer.mozilla.org/en-US/docs/Web/API/File_API)
+- [MDN FileReader](https://developer.mozilla.org/en-US/docs/Web/API/FileReader)
+- [MDN Blob](https://developer.mozilla.org/en-US/docs/Web/API/Blob)
+- [SheetJS Documentation](https://docs.sheetjs.com/)
+- [ExcelJS](https://github.com/exceljs/exceljs)
+- [Zod Documentation](https://zod.dev/)
+- [OWASP CSV Injection](https://owasp.org/www-community/attacks/CSV_Injection)
+
+## Prinsip
+
+- **Import: parsing seluruhnya di frontend.** Browser membaca file spreadsheet, me-resolve header, menormalisasi nilai, memvalidasi bentuk per baris, menampilkan preview/error, lalu mengirim **JSON** ke API. API tidak menerima file Excel untuk import.
+- **Export: pembuatan file juga di frontend.** API hanya mengembalikan **data JSON** (baris + meta) dengan filter dan otorisasi yang sama dengan layar; frontend yang menyusun CSV/XLSX dan memicu unduhan. API tidak membangun workbook dan tidak mengirim binary XLSX.
+- **API tetap sumber kebenaran data.** API wajib memvalidasi ulang payload import, menegakkan auth/role/scope, aturan bisnis, batas ukuran dan jumlah baris. Frontend tidak boleh dipercaya untuk otorisasi/validasi akhir.
+- **Error selalu menunjuk baris spreadsheet** (`line`, header = baris 1) agar pengguna bisa memperbaiki file sumber.
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant FE as Frontend
+  participant API as API
+
+  Note over U,FE: Import
+  U->>FE: pilih file .xlsx/.csv
+  FE->>FE: file.arrayBuffer() lalu parse workbook
+  FE->>FE: resolve alias header + normalisasi + validasi Zod
+  alt ada error format
+    FE-->>U: daftar error per baris + jumlah valid
+  else siap
+    FE->>API: POST JSON { rows: [...] }
+    API->>API: validasi ulang + aturan bisnis + scope/role
+    API-->>FE: 200 {created, errors} atau 422 import_failed
+    FE-->>U: hasil akhir + error per baris
+  end
+
+  Note over U,FE: Export
+  U->>FE: klik Export (filter aktif)
+  FE->>API: GET JSON data (filter sama, scope role)
+  API-->>FE: { data: [...], meta: {...} }
+  FE->>FE: susun CSV/XLSX (SheetJS/ExcelJS) + escape formula
+  FE-->>U: unduh file (.xlsx/.csv)
+```
+
+> [!note]
+> **Transisi:** implementasi lama layanan Go masih mem-parse workbook di server (parser workbook server lama) dan membangun file XLSX di server (pembuat XLSX server lama dengan `excelize`, endpoint export HR/dashboard/survei/kehadiran/inventaris). Untuk alur baru, pindahkan parsing **dan** pembuatan file ke frontend; perlakukan endpoint parser/export server lama sebagai legacy dan jangan menambah endpoint yang mengembalikan file Excel baru.
+
+## Import: Parsing di Frontend
+
+### Membaca File
+
+- Terima `.xlsx`/`.xls` (dan `.csv` bila template mendukung) lewat `<input type="file">`; baca dengan `await file.arrayBuffer()`.
+- Pilih **satu** library parser yang disetujui (SheetJS `xlsx` atau ExcelJS), jangan menambah keduanya. Library diimpor dinamis (`await import(...)`) agar tidak memperbesar bundle halaman yang tidak memakai impor.
+- Batasi ukuran file (mis. 10 MiB) dan jumlah baris (mis. 5000) **di frontend** sebelum parsing; API juga harus membatasi ukuran payload JSON dan jumlah `rows`.
+- Untuk file besar, parsing dapat dipindah ke Web Worker agar UI tidak freeze; tampilkan state loading/progress.
+
+```ts
+import * as XLSX from "xlsx";
+import { z } from "zod";
+
+const rowSchema = z.object({
+  nis: z.string().min(1),
+  name: z.string().min(1),
+  class: z.string().min(1),
+  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
+export async function parseRows(file: File) {
+  const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const [headerRow, ...dataRows] = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+    header: 1,
+    raw: true,
+    defval: "",
+  });
+
+  const headers = (headerRow ?? []).map((h) => normalizeHeader(String(h)));
+  const rows = [];
+  const errors = [];
+
+  dataRows.forEach((cells, index) => {
+    const line = index + 2; // header = baris 1
+    const raw = Object.fromEntries(headers.map((h, i) => [h, cells[i]]));
+    const parsed = rowSchema.safeParse(toCanonical(raw));
+    if (parsed.success) rows.push({ line, ...parsed.data });
+    else
+      errors.push({
+        line,
+        message: parsed.error.issues[0]?.message ?? "baris tidak valid",
+      });
+  });
+
+  return { rows, errors };
+}
+```
+
+### Resolve Header dan Normalisasi
+
+- **Alias header** mendukung ejaan yang benar-benar dipakai pengguna (Indonesia dan Inggris), mis. `nama` / `nama_siswa` / `name`, `jk` / `jenis_kelamin` / `gender`, `tgl_lahir` / `tanggal_lahir` / `birth_date`, `kelas` / `class_id` / `class`. Header dinormalisasi (trim, lowercase, underscore) sebelum lookup.
+- **Template dan alias berbagi kontrak**: file yang diekspor sistem memakai nama kolom yang sama dengan alias importer, sehingga hasil export bisa difill dan diimpor ulang.
+- **Normalisasi nilai**: trim string; enum dipetakan ke nilai kanonik; tanggal Excel serial/Date/teks dinormalisasi ke `YYYY-MM-DD` (perhatikan timezone); angka dibersihkan dari pemisah ribuan bila formatnya jelas.
+- **Baris kosong** di-skip tanpa error; baris dengan sebagian sel kosong dilaporkan per field oleh Zod.
+- Kolom asing: untuk template ketat (mis. nilai/asesmen) tolak header yang tidak dikenal agar kolom tidak hilang diam-diam; untuk template longgar abaikan kolom asing dengan catatan di preview.
+- `line` dihitung dari posisi baris di worksheet (header = 1), bukan index array 0-based.
+
+### Preview dan Konfirmasi
+
+- Tampilkan ringkasan sebelum mengirim: jumlah baris valid, jumlah error, nama file, dan beberapa baris pertama.
+- Jika ada error format, tampilkan daftar `{ line, column?, message }` yang bisa dibaca pengguna dan biarkan pengguna memperbaiki file; **jangan mengirim baris invalid** ke API.
+- Gunakan `createAsyncCommand()`/state loading agar tombol kirim tidak ditekan dua kali; tombol kirim dinonaktifkan selama request berjalan.
+- Setelah API membalas partial error, gabungkan error server (mis. kelas tidak ditemukan, duplikat NIS) dengan ringkasan hasil dan tetap tampilkan per baris.
+
+## Kontrak API Impor (JSON)
+
+```http
+POST /students/import
+Content-Type: application/json
+Authorization: Bearer <token>
+```
+
+```json
+{
+  "rows": [
+    {
+      "line": 2,
+      "nis": "2024001",
+      "nisn": "0012345678",
+      "name": "Ahmad Syahid",
+      "class": "3B",
+      "entryYear": "2024/2025",
+      "birthDate": "2010-05-15"
+    }
+  ]
+}
+```
+
+Aturan API:
+
+- **Hanya JSON**, bukan multipart file. Batas ukuran body dan jumlah `rows` (mis. 5000) ditegakkan server; `line` hanya dipakai untuk melaporkan error, bukan kunci data.
+- **Validasi ulang**: schema per baris (validator Go di layanan Go atau TypeBox/Zod di Bun), tipe/format/enum/UUID, field wajib; tolak field tak dikenal bila schema strict.
+- **Otorisasi dan scope**: cek role/permission (mis. `student.manage`, `hr.employee.manage`) dan organisasi target dari token/scope — jangan menerima `organization_id` dari body tanpa otorisasi (lihat [[architecture/rbac|RBAC]]).
+- **Aturan bisnis**: referensi harus ada (kelas, role, orang tua), duplikat dicek, idempotensi lewat natural key (mis. NIS/NIP/NIK) dengan upsert.
+- **Dry run opsional**: body `{ "dry_run": true, "rows": [...] }` memvalidasi tanpa menulis apa pun, untuk preview yang akurat di server sebelum apply.
+- **Batch**: proses per batch (mis. 100–500 baris) dalam transaksi; jangan menahan satu transaksi untuk seluruh file.
+- **Respons**:
+  - `200` — sebagian/semua berhasil: `{ "message": "...", "data": { "created": 10, "updated": 2, "errors": [] } }`.
+  - `422` — **tidak ada baris yang dibuat** tetapi ada error: `{ "message": "tidak ada siswa yang bisa diimpor", "error": "import_failed", "data": { "created": 0, "errors": [ { "line": 4, "column": "Kelas", "message": "kelas tidak ditemukan" } ] } }`. Jangan membalas 200 tanpa data terbuat karena klien akan menganggap impor sukses.
+  - `400` — JSON tidak valid, body terlalu besar, `rows` bukan array; `401/403` auth; `409` konflik yang tidak bisa dipetakan per baris; `429` rate limit; `500` error internal disanitasi `common.internal`.
+- Semua error mengikuti envelope standar layanan Go: `{ message, error, meta: { request_id?, fields? } }` ([[standards/api-design|API Design Standards]]). Jangan log isi baris karena bisa memuat PII.
+
+### Idempotensi
+
+- Impor ulang file yang sama harus **update/skip**, bukan insert duplikat: gunakan natural key (NIP, NIS, NIK+jenis) untuk upsert karyawan/siswa; baris anak (keluarga, dokumen, kontrak) memakai natural key juga.
+- Nilai turunan yang tidak ada di sumber (mis. nomor kontrak/SK) dibuat deterministik dan ditandai `needs_review`, bukan nomor acak.
+- Test wajib: run pertama create, run kedua update tanpa duplikat (`dry_run` tidak menulis).
+
+## Export: Pembuatan File di Frontend
+
+### Kontrak API Export (JSON)
+
+API hanya menyediakan data yang sudah difilter dan diotorisasi:
+
+```http
+GET /hr/employees/export?status=active&department=...&page=1&per_page=500
+Authorization: Bearer <token>
+Accept: application/json
+```
+
+```json
+{
+  "data": [
+    { "nip": "1987...", "name": "Ari", "position": "Guru", "status": "active" }
+  ],
+  "meta": { "page": 1, "per_page": 500, "total": 1240 }
+}
+```
+
+Aturan API export:
+
+- **Selalu JSON**, bukan file. Endpoint export boleh berupa endpoint list biasa yang menerima filter yang sama dengan layar; tidak perlu endpoint khusus kecuali butuh bentuk data gabungan (mis. laporan beberapa bagian).
+- **Filter dan otorisasi sama persis dengan layar**: role/permission dan scope organisasi/kelas/jenjang diterapkan di query; pengguna tidak bisa mengekspor data di luar scope-nya hanya dengan mengubah query string.
+- **Mengembalikan semua data yang diminta tanpa memotong diam-diam.** Gunakan `per_page` besar dengan batas maksimum (mis. 500–1000) secara eksplisit, atau cursor/keyset; jangan mengirim hanya halaman pertama lalu membuat file yang tampak lengkap. Jika ada batas maksimum, dokumentasikan dan tampilkan di UI.
+- **Untuk dataset besar**, frontend mengambil berulang kali sampai `meta.total` tercapai (loop halaman) atau API menyediakan endpoint stream JSON lines; jangan menahan satu query raksasa di memori server.
+- **Field yang diekspor** ditentukan API (whitelist kolom); jangan mengirim kolom sensitif yang tidak diperlukan file.
+- Jika butuh laporan multi-bagian (ringkasan + per sekolah + per pertanyaan, seperti hasil survei), API mengembalikan JSON berstruktur `{ summary, bySchool, byQuestion, suggestions }`, dan frontend menyusun sheet terpisah atau bagian dalam satu sheet.
+- Endpoint lama yang mengembalikan `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` (`employees.xlsx`, `inventaris-*.xlsx`, `attendance`, `overview`, `survey`) adalah **legacy**; migrasikan ke JSON dan hapus builder XLSX server setelah tidak dipakai.
+
+### CSV di Frontend
+
+- Buat string CSV dari array data (header + baris), escape nilai yang mengandung `"`, koma, atau newline dengan aturan CSV (`""` di dalam kutip).
+- Tambahkan **UTF-8 BOM** (`\uFEFF`) di awal file agar Excel membaca karakter Indonesia dengan benar.
+- **Formula injection**: nilai teks dari pengguna yang diawali `=`, `+`, `-`, atau `@` diberi prefiks `'` (atau spasi) sebelum ditulis.
+- Format angka/tanggal konsisten dengan layar; jangan mengubah nomor telepon/NIK menjadi notasi ilmiah (tulis sebagai teks).
+- Buat `Blob([content], { type: "text/csv;charset=utf-8" })`, `URL.createObjectURL`, klik anchor `download`, lalu `URL.revokeObjectURL` setelah unduhan dimulai.
+
+```ts
+export function downloadCsv(
+  filename: string,
+  headers: string[],
+  rows: (string | number | null)[][],
+) {
+  const escape = (value: string | number | null) => {
+    let text = value == null ? "" : String(value);
+    if (/^[=+\-@]/.test(text)) text = `'${text}`;
+    return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  };
+  const lines = [headers, ...rows].map((row) => row.map(escape).join(","));
+  const url = URL.createObjectURL(
+    new Blob(["\uFEFF" + lines.join("\r\n")], {
+      type: "text/csv;charset=utf-8",
+    }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+```
+
+### XLSX di Frontend
+
+- Gunakan SheetJS (`xlsx`) atau ExcelJS untuk menyusun workbook dari data JSON; impor dinamis agar library hanya dimuat saat user mengekspor:
+
+```ts
+export async function downloadXlsx(
+  filename: string,
+  rows: Record<string, unknown>[],
+) {
+  const XLSX = await import("xlsx");
+  const worksheet = XLSX.utils.json_to_sheet(rows);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Data");
+  XLSX.writeFile(workbook, filename);
+}
+```
+
+- **Beberapa sheet**: mis. `Ringkasan`, `Per Sekolah`, `Per Pertanyaan`, `Saran` untuk hasil survei; dashboard: data sekolah + blok total; HR: data karyawan; sheet name maksimal 31 karakter dan tanpa karakter terlarang (`[]:*?/\\`).
+- **Format**: set lebar kolom, header bold/freeze row pertama, angka uang/desimal sebagai nilai numerik (bukan string), tanggal sebagai tanggal/string ISO yang konsisten. Untuk laporan kompleks pakai ExcelJS (`worksheet.columns`, number format, autoFilter).
+- **Formula injection** tetap berlaku untuk sel teks yang diawali `=`, `+`, `-`, `@` jika ditulis sebagai string manual; `json_to_sheet` dengan tipe string aman untuk sel teks, tetapi validasi nilai tetap dilakukan.
+- Nama file memuat tanggal (mis. `employees-20261226.xlsx`), header kolom sesuai label layar/bahasa pengguna, dan urutan kolom sesuai tabel.
+- Tampilkan state loading/progress selama menyusun file; untuk data sangat besar, susun per batch atau gunakan Web Worker agar UI tidak freeze.
+
+### Yang Tidak Boleh Dilakukan
+
+- Jangan meminta API mengembalikan file XLSX/CSV lalu langsung mengunduhnya — API hanya JSON.
+- Jangan mengekspor hanya halaman pertama tabel tanpa memberi tahu pengguna; file harus lengkap sesuai filter.
+- Jangan membuat file dari data yang belum difilter/diotorisasi dengan mengambil seluruh tabel lalu memfilter di FE untuk data sensitif; filter tetap di server.
+- Jangan menaruh HTML mentah/script ke sel atau nama file; tidak ada `dangerouslySetInnerHTML`/`{@html}` untuk isi export.
+
+## Testing
+
+- **Frontend parser import**: test dengan workbook yang dibangun di memori — alias header campuran, baris kosong di-skip, `line` benar (header = 1), normalisasi tanggal/enum, error Zod per field, batas ukuran/baris, header asing ditolak untuk template ketat.
+- **API import**: payload JSON valid → created; sebagian invalid → 200 + created + errors per baris; semua invalid → 422 `import_failed`; **payload invalid yang dikirim langsung (melewati FE) tetap ditolak**; oversize/`rows` bukan array → 400; tanpa permission → 403; dry-run tidak menulis; run kedua idempoten.
+- **Frontend export**: unit test `downloadCsv` (BOM, quote/newline/comma escaping, formula injection), `downloadXlsx` (buka kembali workbook hasil generate dengan SheetJS/ExcelJS, verifikasi sheet, header, baris, tipe angka/tanggal, multi-sheet); nama file memuat tanggal; `URL.createObjectURL`/`revokeObjectURL` dipanggil.
+- **API export**: endpoint JSON mengembalikan data terfilter sama dengan list, scope/role ditolak dengan benar, `meta.total` akurat, loop halaman FE mengumpulkan semua baris, batas maksimum ditangani.
+- **E2E**: pilih file `.xlsx` → preview → kirim; export menghasilkan download event dengan nama file benar dan isi baris sesuai filter; file dengan error format menampilkan daftar error tanpa memanggil API.
+
+## Checklist
+
+- [ ] Import: parsing workbook, alias header, normalisasi di frontend; API menerima JSON `rows`
+- [ ] Export: API hanya mengembalikan JSON data terfilter; frontend membuat CSV/XLSX dan mengunduh
+- [ ] Frontend menampilkan preview dan error per baris sebelum import dikirim
+- [ ] API memvalidasi ulang import, batas ukuran/rows, scope/role, aturan bisnis; 422 `import_failed` bila tidak ada baris terbuat
+- [ ] Idempotensi natural key + test run kedua; dry-run tidak menulis
+- [ ] Export mengambil data lengkap (loop halaman/batch) sesuai filter, tanpa memotong diam-diam
+- [ ] CSV memakai BOM UTF-8, escaping benar, dan formula injection di-escape
+- [ ] XLSX mendukung multi-sheet, format angka/tanggal, nama file bertanggal
+- [ ] Tidak ada endpoint/file XLSX baru di server; endpoint lama ditandai legacy dan dimigrasikan
+- [ ] Tidak ada PII/body baris di log; error 5xx disanitasi dengan `request_id`
+
+Lihat [[stacks/svelte/overview|Svelte Development Standards]], [[standards/api-design|API Design Standards]], dan [[guides/testing/svelte-vitest|Testing Svelte]].

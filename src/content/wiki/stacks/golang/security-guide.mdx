@@ -1,0 +1,85 @@
+---
+title: "Keamanan Go"
+description: "Praktik keamanan Go: crypto/rand, ConstantTimeCompare, AES-GCM, argon2/bcrypt, os.Root, exec.Command, bind address, gosec, dan govulncheck."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["security", "go", "golang", "gosec"]
+isPinned: false
+order: 60
+growthStage: "evergreen"
+aliases: ["notes/security/golang-security"]
+redirectFrom: ["notes/security/golang-security"]
+---
+
+## Official Documentation
+
+- [Go Security Best Practices](https://go.dev/doc/security/best-practices)
+- [Go Cryptography Packages](https://pkg.go.dev/crypto)
+- [gosec](https://github.com/securego/gosec)
+- [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck)
+- [Go Race Detector](https://go.dev/doc/articles/race_detector)
+- [OWASP Go Secure Coding Practices](https://owasp.org/www-project-go-secure-coding-practices-guide/)
+
+## Model Berpikir
+
+Sebelum menilai keamanan kode Go, jawab tiga pertanyaan:
+
+1. **Di mana batas kepercayaan?** Input HTTP, file upload, env, baris database dari layanan lain.
+2. **Apa yang bisa dikendalikan penyerang?** Input yang mengalir ke query, shell, path, template, crypto.
+3. **Seberapa besar dampaknya?** Bocor data, RCE, eskalasi hak, atau DoS.
+
+Telusuri data flow dari sumber sampai sink sebelum menyimpulkan sebuah temuan; perlindungan upstream menurunkan severity tetapi bukan penghapusan (defense in depth).
+
+## Kesalahan Umum dan Perbaikannya
+
+| Kesalahan                           | Risiko                                        | Perbaikan                                                     |
+| ----------------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
+| `math/rand` untuk token             | token bisa diprediksi                         | `crypto/rand`                                                 |
+| Bandingkan secret dengan `==`       | timing attack                                 | `crypto/subtle.ConstantTimeCompare`                           |
+| MD5/SHA1 untuk password             | cepat di-brute-force                          | bcrypt atau argon2id                                          |
+| AES tanpa mode terautentikasi       | ciphertext bisa dimodifikasi                  | `crypto/aes` + GCM                                            |
+| `exec.Command("bash", "-c", input)` | command injection                             | argumen terpisah ke `exec.Command`                            |
+| `filepath.Clean` + `HasPrefix` saja | path traversal (mis. `/safe` vs `/safe-evil`) | `os.Root` (Go 1.24+) atau `filepath.IsLocal` + `filepath.Rel` |
+| Bind ke `0.0.0.0` tanpa perlu       | ekspos jaringan lebih luas                    | bind ke interface spesifik                                    |
+| Mengabaikan error crypto/race       | data rusak atau bypass auth                   | selalu periksa error; jalankan `-race`                        |
+
+## Cryptography
+
+- Gunakan `crypto/rand` untuk token, salt, dan nonce.
+- Password: `golang.org/x/crypto/bcrypt` atau `golang.org/x/crypto/argon2`.
+- AES: gunakan GCM (`cipher.NewGCM`) untuk enkripsi + autentikasi; jangan ECB/CBC tanpa MAC.
+- Jangan membuat algoritma crypto sendiri.
+- Bandingkan token/HMAC dengan `subtle.ConstantTimeCompare` bila tidak memakai library yang sudah menyediakannya.
+
+## Filesystem dan Network
+
+- `os.Root` membatasi operasi file di bawah direktori root yang ditentukan; gunakan untuk file yang path-nya berasal dari user.
+- Validasi ukuran dan tipe file upload; tolak symlink yang keluar dari root.
+- Batasi timeout HTTP client/server (`http.Server.ReadHeaderTimeout`, `WriteTimeout`, `IdleTimeout`) dan ukuran header.
+- Untuk SSRF, resolve dan whitelist host/IP tujuan; jangan hanya memeriksa string URL.
+
+## Tooling
+
+```bash
+# static analysis keamanan (opsional, pin lewat tool directive)
+go get -tool github.com/securego/gosec/v2/cmd/gosec@latest
+go tool gosec ./...
+
+# vulnerability scanner
+govulncheck ./...
+
+# race detector
+go test -race ./...
+```
+
+- `govulncheck` dijadwalkan di CI (lihat [[stacks/golang/ci-cd-pipeline|CI Go]]).
+- `gosec` dan `go vet` melengkapi `golangci-lint`; aktifkan aturan yang relevan di `.golangci.yml` ([[stacks/golang/lint-format|Linting Go]]).
+- Fuzz test untuk parser input (`go test -fuzz=Fuzz`).
+
+## Logging dan Error
+
+- Jangan log PII, token, password, atau OTP.
+- Kembalikan error generik ke klien; detail di log server dengan `request_id`.
+- Jangan memakai `log.Fatal`/`os.Exit` di handler; kembalikan error melalui `apperr` ([[stacks/golang/troubleshooting-guide|Troubleshooting Go]]).
+
+Lihat [[notes/security/overview|Security Standards]] untuk peta lengkap.

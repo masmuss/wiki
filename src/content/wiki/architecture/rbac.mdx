@@ -1,0 +1,178 @@
+---
+title: "RBAC dan Otorisasi"
+description: "Model RBAC yang dipakai: permission berbasis aksi di JWT Go, role hierarchy dan pemisahan input-approve, dynamic access control Better Auth, serta data scoping."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["architecture", "rbac", "authorization", "security"]
+isPinned: false
+order: 20
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
+- [NIST RBAC](https://csrc.nist.gov/projects/role-based-access-control)
+- [Better Auth Organization Plugin](https://www.better-auth.com/docs/plugins/organization)
+- [Better Auth Organization Access Control](https://www.better-auth.com/docs/plugins/organization#access-control)
+- [Elysia Plugins](https://elysiajs.com/essential/plugin.html)
+
+## Dua Model yang Dipakai
+
+1. **Permission-based RBAC di Go (layanan Go)** — role kode string + katalog permission + JWT claims; cocok untuk domain besar dengan banyak peran sekolah/yayasan.
+2. **Organization access control di Better Auth (boilerplate SaaS, referensi e-commerce)** — role per tenant (organization) dan dynamic access control; cocok untuk SaaS multi-tenant.
+
+Keduanya memisahkan **izin** (boleh melakukan apa) dari **scope data** (data siapa yang boleh disentuh).
+
+```mermaid
+flowchart TD
+  A["Request + JWT"] --> B["Auth middleware: verifikasi token"]
+  B --> C{"Route butuh permission statis?"}
+  C -- "Ya" --> D["RequirePermission / iam macro"]
+  C -- "Tidak" --> E["Handler validasi input"]
+  D --> E
+  E --> F["Service / use case"]
+  F --> G{"Keputusan tergantung data?"}
+  G -- "Ya" --> H["rbac.Can atau scope org/role"]
+  G -- "Tidak" --> I["Repository + query ter-scope"]
+  H --> I
+  I --> J["Response"]
+```
+
+## Go (layanan Go): Permission, JWT, dan Guard
+
+### Model Data dan Kode Permission
+
+- Tabel `roles`, `permissions`, `role_permissions`; `users.role` tetap string berisi **code** role.
+- Format permission: `<module>.<resource>.<action>`, mis. `lms.grade.input`, `lms.grade.approve`, `hr.employee.manage`, `asset.register.manage`, `parent.portal.view`.
+- Action adalah **aksi bisnis**, bukan CRUD per tabel: `view`, `manage`, `approve`, `input`. Jangan memecah create/update/delete kecuali ada role yang benar-benar berbeda aksi.
+- Katalog permission dan `DefaultMatrix` ada di paket rbac aplikasi; seeder menulis role-permission awal ke database.
+- Role sistem (`is_system = true`, mis. `superadmin`, `admin`) tidak bisa diubah/dihapus lewat API; role custom bisa dikelola lewat endpoint `/rbac/*`.
+
+### Claim JWT
+
+Saat login/refresh, service me-resolve permission dari role ke claim `permissions`, bersama `role`, `user_id`, dan `organization_id`. Middleware membaca claim tanpa query DB per request. Konsekuensi: **perubahan role/permission berlaku setelah login atau refresh berikutnya** — dokumentasikan ini ke pengguna admin.
+
+### Enforce di Route (statis)
+
+```go
+r.Route("/school", func(r chi.Router) {
+    r.Use(auth.Require)
+    r.Use(middleware.RequirePermission(rbac.PermSchoolView))
+
+    r.With(middleware.RequirePermission(rbac.PermSchoolManage)).
+        Post("/students", h.CreateStudent)
+
+    // multi-permission = cukup salah satu (OR)
+    r.With(middleware.RequirePermission(rbac.PermSchoolManage, rbac.PermInventoryManage)).
+        Post("/inventory", h.CreateInventory)
+})
+```
+
+### Enforce di Service (tergantung data)
+
+```go
+func (s *Service) ApproveRequest(ctx context.Context, id uuid.UUID) (domain.Request, error) {
+    if !rbac.Can(ctx, rbac.PermFundingRequestApprove) {
+        return domain.Request{}, apperr.Forbidden("forbidden", "insufficient permissions")
+    }
+    req, err := s.repo.FindRequestByID(ctx, id)
+    if err != nil {
+        return domain.Request{}, err
+    }
+    if err := orgMismatch(ctx, req.OrganizationID, "request_not_found", "request not found"); err != nil {
+        return domain.Request{}, err
+    }
+    // ...
+}
+```
+
+**Pilih satu tempat per endpoint**: route middleware untuk gate statis, service untuk cek yang bergantung data; jangan menduplikasi permission yang sama di keduanya.
+
+## Role Hierarchy dan Pemisahan Tugas
+
+Contoh kanonik dari layanan Go (lihat `DefaultMatrix` untuk daftar lengkap):
+
+| Role                                | Peran utama                                                                             |
+| ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `superadmin`, `admin`               | Akses penuh / admin platform; role sistem                                               |
+| `yayasan_admin`, `pimpinan_yayasan` | Kelola atau observasi lintas sekolah; pimpinan bisa approve                             |
+| `kepala_sekolah`                    | `school.manage`; **read-only** untuk input nilai dan asesmen PAUD                       |
+| `kabid`                             | Kelola master kurikulum; scope mengikuti `user_level_scopes` (TK atau SD/SMP)           |
+| `wali_kelas`, `guru_mapel`, `guru`  | Wali kelas input rekap absensi dan catatan rapor; guru mapel input nilai; `guru` legacy |
+| `hr_admin`, `hr_staff`              | HRGA kelola data; hanya `hr_admin` yang approve mutasi dan kelola notifikasi            |
+| `bendahara`, `finance_staff`        | Bendahara approve permintaan dana; finance staff input, tanpa approve                   |
+| `tata_usaha`                        | Input absensi/manage siswa dan inventaris; tanpa `school.manage`/approve                |
+| `koordinator_aset`                  | Buat handover/disposal dan verifikasi; tidak menandatangani tahap persetujuan           |
+| `karyawan`                          | Self-service HR saja — tanpa `hr.view` (PII pelamar/salary)                             |
+| `parent`                            | Hanya `parent.portal.view` untuk anak yang tertaut ke akunnya                           |
+
+Prinsip yang ditegakkan test:
+
+- **Input ≠ approve.** Bendahara tidak boleh `funding.request.manage`; finance staff tidak boleh `funding.request.approve`. Kepala sekolah tidak menginput nilai/asesmen.
+- **Verifikasi ≠ tanda tangan.** Koordinator aset memverifikasi, kepala sekolah/office dan finance manager/yayasan menandatangani tahap berikutnya.
+- **Self-service tidak boleh bocor.** Karyawan tidak punya `hr.view`; data pelamar dan gaji tidak terlihat.
+- **Role boleh bertingkat.** `superadmin > admin > ...` tidak di-hardcode di kode; hierarchy diwujudkan lewat permission matrix, dan test memastikan setiap permission route dimiliki minimal satu role non-superadmin.
+
+## Data Scoping
+
+Permission menjawab "boleh", scope menjawab "data siapa":
+
+- **Organization**: bandingkan `organization_id` record dengan `claims.OrganizationID`. Mismatch → `apperr.NotFound` (bukan `Forbidden`) agar record tenant lain tidak bisa di-enumerasi.
+- **Guru → kelas**: resolve employee dari `claims.UserID` (`Employee.UserID`), lalu cocokkan dengan `class_subject_configs.teacher_id`.
+- **`homeroom_only`**: parameter query pada endpoint kelas (mis. `GET /classes?homeroom_only=true`) mempersempit `mine`/`teacher_id` ke kelas yang diampu sebagai wali kelas. Nilai dibaca sebagai boolean ketat (`== "true"`), bukan truthy string.
+- **Jenjang/unit**: `kabid` memakai `user_level_scopes` (TK atau SD/SMP); endpoint yang memfilter jenjang/kelas wajib menerapkan scope ini di query, bukan hanya di UI.
+- **Parent**: hanya anak yang tertaut ke akunnya; jangan pakai `school.view` untuk membuka data sekolah.
+
+## Better Auth Organization (boilerplate SaaS, referensi e-commerce)
+
+Boilerplate SaaS mendefinisikan statements dan baseline roles:
+
+```ts
+export const statements = {
+  ...defaultStatements,
+  project: ["create", "read", "update", "delete"],
+  billing: ["read", "manage"],
+  notification: ["read", "create"],
+  platform: ["read"],
+} as const;
+
+export const accessControl = createAccessControl(statements);
+export const owner = accessControl.newRole({
+  ...defaultAc.statements,
+  project: ["create", "read", "update", "delete"],
+  billing: ["read", "manage"],
+  notification: ["read", "create"],
+  platform: ["read"],
+});
+export const admin = accessControl.newRole({
+  ...defaultAc.statements,
+  project: ["create", "read", "update", "delete"],
+  billing: ["read"],
+  notification: ["read", "create"],
+});
+export const member = accessControl.newRole({
+  project: ["read"],
+  notification: ["read"],
+});
+export const support = accessControl.newRole({
+  notification: ["read"],
+  platform: ["read"],
+});
+export const roles = { owner, admin, member, support };
+```
+
+- Plugin organization diaktifkan dengan `dynamicAccessControl: { enabled: true }`: baris `organizationRole` di database menambah permission per tenant tanpa deploy; baseline di atas tetap menjadi default.
+- `hooks.server.ts` me-resolve `role`, `permissions`, dan `entitlements` ke `event.locals`; route/loader memeriksa `locals.permissions` dan `locals.role`.
+- `hasPermission(permissions, "project:read")` di `src/lib/permissions.ts` memvalidasi format dan menolak permission malformed.
+- Referensi e-commerce memakai IAM module dengan `iam: { permission: "..." }` macro Elysia; seed role/permission ada di `src/modules/iam/seed.ts`.
+
+## Menguji Aturan RBAC
+
+- **Matrix test**: pastikan kode permission unik, role unik, semua permission di matrix ada di katalog, semua role kanonik ada, dan setiap permission route dimiliki minimal satu role non-superadmin.
+- **Pemisahan tugas**: test per pasangan role yang rawan (bendahara vs finance staff, hr_admin vs hr_staff, wali_kelas vs guru_mapel, koordinator aset vs penandatangan).
+- **Middleware**: test `RequirePermission` untuk kasus punya permission, tanpa permission, dan claims kosong.
+- **Scope**: test org mismatch menghasilkan NotFound; test `homeroom_only` hanya mengembalikan kelas yang diampu; test guru tidak bisa menulis nilai kelas lain.
+- **Jangan hanya test happy path**: pastikan role tanpa akses memang mendapat 403/404 dan permission baru tidak otomatis memberi akses ke semua role.
+
+Lihat [[architecture/auth-and-sso|Authentication & SSO]], [[notes/security/input-and-injection|Validasi Input]], dan [[stacks/golang/security-guide|Keamanan Go]].

@@ -1,0 +1,71 @@
+---
+title: "Git Hooks dengan Husky"
+description: "Alternatif Husky dan lint-staged untuk proyek Node/npm: cara pasang, contoh pre-commit dan commit-msg, serta kapan sebaiknya tetap pakai hk atau Lefthook."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["git", "hooks", "husky"]
+isPinned: false
+order: 40
+growthStage: "seedling"
+---
+
+## Official Documentation
+
+- [Husky Documentation](https://typicode.github.io/husky/)
+- [Husky Getting Started](https://typicode.github.io/husky/get-started.html)
+- [lint-staged](https://github.com/lint-staged/lint-staged)
+- [Commitlint](https://commitlint.js.org/)
+
+**Husky** belum dipakai di proyek aktif. Catatan ini menjadi referensi bila suatu saat menangani repo Node/npm murni yang sudah memakai Husky, atau ingin membandingkan sebelum memilih hk/Lefthook.
+
+## Cara Kerja
+
+Husky memasang hook shell kecil di `.husky/` dan mengarahkan `core.hooksPath` git ke folder itu. Setiap hook adalah script shell yang memanggil perintah Node.
+
+```bash
+bun add -D husky lint-staged
+bunx husky init
+```
+
+`husky init` membuat `.husky/pre-commit` dan menambahkan script `"prepare": "husky"` di `package.json`.
+
+## Contoh Konfigurasi
+
+`.husky/pre-commit`:
+
+```bash
+bunx lint-staged
+```
+
+`.husky/commit-msg`:
+
+```bash
+bunx --bun commitlint --edit "$1"
+```
+
+Konfigurasi `lint-staged` di `package.json`:
+
+```json
+{
+  "lint-staged": {
+    "*.{js,ts,svelte,astro}": ["bunx oxlint --fix", "bunx eslint --fix"],
+    "*.{json,md,mdx,css}": ["bun fmt --no-script"]
+  }
+}
+```
+
+## Kapan Husky Cocok
+
+| Cocok untuk                                            | Kurang cocok untuk                                          |
+| ------------------------------------------------------ | ----------------------------------------------------------- |
+| Repo npm murni yang semua tool-nya berbasis Node       | Repo poliglot (Go + TypeScript) dengan banyak job paralel   |
+| Tim yang sudah terbiasa shell script dan `lint-staged` | Kebutuhan glob per bahasa dan timeout ketat seperti hk      |
+| Proyek kecil dengan satu hook sederhana                | Monorepo besar yang butuh `jobs` paralel dan kontrol urutan |
+
+## Husky vs hk vs Lefthook
+
+- **Husky** bergantung pada Node dan shell script; tidak punya konsep job paralel bawaan, sehingga biasanya dipasangkan dengan `lint-staged`.
+- **Lefthook** adalah binary Go dengan `jobs`, `parallel`, glob, dan env per perintah; lebih mudah mengatur pekerjaan multi-bahasa (lihat [[getting-started/git-hooks/lefthook|Lefthook]]).
+- **hk** memakai konfigurasi Pkl dengan `steps` dan timeout per hook; dipakai di repo Astro/Bun ini (lihat [[getting-started/git-hooks/hk|hk]]).
+
+Jika repo sudah memakai hk atau Lefthook, jangan migrasi ke Husky tanpa alasan; biaya migrasi hook harus dibandingkan dengan masalah nyata yang belum terselesaikan. Prinsip yang sama tetap berlaku: pemeriksaan staged-only di `pre-commit`, validasi lengkap di CI ([[ci-cd]]), dan commit message dicek sesuai [[commit-convention]].

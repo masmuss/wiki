@@ -1,0 +1,109 @@
+---
+title: "Quality Gates Tambahan di CI"
+description: "Workflow pelengkap: fallow audit, CodeQL, axe dan Lighthouse, external link mingguan, semantic-release, serta aturan pin action."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["ci-cd", "codeql", "fallow", "github-actions"]
+isPinned: false
+order: 20
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+- [CodeQL Documentation](https://codeql.github.com/docs/)
+- [Fallow](https://github.com/fallow-rs/fallow)
+- [Playwright Accessibility Testing](https://playwright.dev/docs/accessibility-testing)
+- [axe-core](https://github.com/dequelabs/axe-core)
+- [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/getting-started.md)
+- [semantic-release](https://semantic-release.gitbook.io/semantic-release/)
+
+Selain lint/test/build, ada workflow pelengkap yang menjaga kualitas dan keamanan jangka panjang.
+
+## Fallow Audit
+
+`fallow.yml` menjalankan audit kode berubah di PR dan merge queue lalu mengomentari temuan sebagai sticky comment:
+
+```yaml
+name: Fallow
+
+on:
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+jobs:
+  fallow:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - uses: fallow-rs/fallow@v4
+        with:
+          version: 4.0.1
+          command: audit
+          comment: true
+```
+
+Di lokal, `bun run audit:code` menjalankan `fallow audit --base origin/dev`.
+
+## CodeQL dan Code Scanning
+
+- Aktifkan CodeQL code scanning untuk repository (default setup atau `github/codeql-action`).
+- Perlakukan temuan CodeQL seperti bug biasa: perbaiki penyebabnya, jangan hanya menambah suppress komentar.
+- Pin action pihak ketiga ke commit SHA pada workflow yang memproses kode atau rilis.
+
+## Browser Quality: Playwright, axe, Lighthouse
+
+Repo wiki menjalankan quality check setelah build pada job terpisah:
+
+- Playwright smoke test terhadap hasil build (`e2e/smoke.e2e.ts`).
+- Axe accessibility check untuk halaman utama dalam mode terang dan gelap (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`).
+- Lighthouse CI dengan budget performa/aksesibilitas.
+- Referensi blog menambahkan sharding E2E berdasarkan waktu file dan budget per job.
+
+Jalankan lokal dengan `bun run test:quality` (build + Playwright + axe + Lighthouse) atau `bun run test:e2e` untuk smoke saja.
+
+## External Link Check
+
+Cek link eksternal di konten berjalan mingguan via cron, tidak memblokir PR:
+
+```yaml
+name: External Links
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun run check:external-links
+```
+
+## Semantic Release
+
+- `semantic-release` dijalankan setelah CI sukses di branch rilis atau lewat `workflow_run`.
+- Commit message harus mengikuti [[commit-convention]] agar versi dan changelog benar.
+- Workflow rilis membutuhkan `contents: write` dan token yang sesuai; jaga agar permission tetap minimal.
+- Untuk repo dengan `dev` dan `main`: rilis `dev → main` via merge commit; workflow rilis kemudian menandai versi di `main`.
+
+Lihat [[guides/ci-cd/overview|CI/CD Pipeline]] untuk alur branch dan [[deployment]] untuk deploy setelah rilis.

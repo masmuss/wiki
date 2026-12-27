@@ -1,0 +1,156 @@
+---
+title: "Testing Go"
+description: "Panduan testing Go: unit test biasa, table-driven test, subtest paralel, mockery, integration tag, race detector, dan coverage gate."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["testing", "go", "golang", "mockery"]
+isPinned: false
+order: 50
+growthStage: "evergreen"
+aliases: ["guides/testing/golang"]
+redirectFrom: ["guides/testing/golang"]
+---
+
+## Official Documentation
+
+- [Go Testing Package](https://pkg.go.dev/testing)
+- [Testify](https://pkg.go.dev/github.com/stretchr/testify)
+- [Mockery](https://vektra.github.io/mockery/)
+- [Go Race Detector](https://go.dev/doc/articles/race_detector)
+- [miniredis](https://github.com/alicebob/miniredis)
+
+## Dasar: Unit Test Biasa
+
+Gunakan `testing` bawaan dan `testify` (`require` untuk kegagalan fatal, `assert` untuk pesan non-fatal).
+
+```go
+func TestCreateUser(t *testing.T) {
+    repo := newMockRepo()
+    svc := NewUserService(repo)
+
+    user, err := svc.Create(ctx, CreateUserRequest{Name: "Khoirul"})
+    require.NoError(t, err)
+    assert.Equal(t, "Khoirul", user.Name)
+}
+```
+
+- Jalankan satu test: `go test ./internal/modules/auth/... -run TestCreateUser -v`.
+- Ulangi test flaky beberapa kali: `go test ./... -count=10`.
+- Selalu periksa error; gunakan `require.ErrorIs`/`require.ErrorAs` untuk error sentinel atau tipe khusus.
+
+## Table-Driven Test
+
+Pola yang dominan di starter Go (`internal/config/config_test.go`, `internal/pkg/validate/validation_test.go`): satu `for` menjalankan daftar case, setiap case punya `name` agar subtest mudah difilter.
+
+```go
+func TestLoadConfig_Validation(t *testing.T) {
+    for _, tt := range []struct {
+        name    string
+        env     map[string]string
+        wantErr bool
+        errMsg  string
+    }{
+        {
+            name: "valid environment",
+            env: map[string]string{
+                "APP_ENV":          "production",
+                "APP_URL":          "https://example.com",
+                "AUTH_JWT_SECRET":  "this-is-a-very-long-secret-key-32-chars",
+            },
+            wantErr: false,
+        },
+        {
+            name:    "short JWT secret",
+            env:     map[string]string{"APP_ENV": "production", "AUTH_JWT_SECRET": "short"},
+            wantErr: true,
+            errMsg:  "AUTH_JWT_SECRET",
+        },
+    } {
+        t.Run(tt.name, func(t *testing.T) {
+            err := validateConfig(tt.env)
+            if tt.wantErr {
+                require.ErrorContains(t, err, tt.errMsg)
+                return
+            }
+            require.NoError(t, err)
+        })
+    }
+}
+```
+
+Aturan table test:
+
+- **Satu case satu perilaku.** Nama case menjelaskan kondisi dan harapan (mis. `"short JWT secret"`), bukan `"case 1"`.
+- **Subtest `t.Run`.** Memudahkan `go test -run 'TestLoadConfig_Validation/short_JWT_secret'`.
+- **Jangan berbagi state mutable antar case.** Buat ulang map/slice atau fixture di dalam `t.Run`.
+- **`t.Parallel()`** boleh dipakai di subtest bila setiap case tidak menulis package-level variable. Jangan mencampur `t.Setenv` dengan `t.Parallel()`.
+- **Helper `t.Helper()`** pada fungsi assert/setup agar line number kegagalan menunjuk test pemanggil.
+- Untuk test HTTP handler, pakai `httptest.NewRequest` dan `httptest.NewRecorder` seperti contoh validasi di starter Go.
+
+## Subtest dan Parallel
+
+```go
+func TestNormalizeStage(t *testing.T) {
+    t.Parallel()
+
+    cases := map[string]string{
+        "SCREENING": "SHORTLISTED",
+        "TEST":      "TEST_TERTULIS",
+    }
+    for input, want := range cases {
+        t.Run(input, func(t *testing.T) {
+            t.Parallel()
+            if got := NormalizeStage(input); got != want {
+                t.Fatalf("NormalizeStage(%q) = %q, want %q", input, got, want)
+            }
+        })
+    }
+}
+```
+
+Hindari `t.Parallel()` pada test yang memakai `.env`, database global, atau file sementara dengan nama tetap.
+
+## Mocking dengan Mockery
+
+- Interface yang perlu di-mock didefinisikan di paket `app` (mis. `Repository`), implementasinya di `repository`.
+- Mock di-generate ke `test/mocks` lewat `mockery` (`task mocks`); `pre-push` menjalankan `task mocks:check` agar mock yang stale ketahuan sebelum CI.
+- Setelah mengubah interface, regenerate mock dan commit hasilnya bersama perubahan interface.
+- Jangan menguji detail panggilan mock bila cukup menguji hasil; pakai `mock.On(...).Return(...)` untuk dependency yang memang perlu diverifikasi.
+
+## Integration Test
+
+- Beri build tag di atas file:
+
+```go
+//go:build integration
+
+package repository
+```
+
+- Jalankan dengan `go test -race -tags=integration ./...`.
+- Infrastruktur: PostgreSQL/Redis dari Docker Compose; test Redis bisa memakai `miniredis`, test database bisa memakai SQLite in-memory bila query kompatibel, atau Postgres test container untuk test yang menuntut perilaku Postgres.
+- Setiap test membuat/menghapus data sendiri; jangan mengandalkan urutan eksekusi test.
+- Untuk handler HTTP, uji lewat router lengkap (`httptest.NewServer`) bila middleware (auth, request id, error envelope) ikut berperan.
+
+## Perintah yang Dipakai
+
+```bash
+task test:push       # pre-push: cepat, tanpa race/integration/coverage
+task test:race       # race + integration + coverage, throttled -p 2
+task test:ci         # race + integration + coverage gate 40%
+task test:safe       # integration dengan GOMAXPROCS=2 nice -n 10
+```
+
+- `task test:ci` di layanan Go memfilter `test/mocks` dari `coverage.out` lalu gagal bila total di bawah 40%.
+- Di laptop 8 GB, batasi paralelisme (`-p 2`, `GOFLAGS=-p=2`, `GOMEMLIMIT=5GiB`) agar linker dan race detector tidak memicu swap.
+
+## Race dan Debugging
+
+```bash
+go test -race ./...
+go test -race ./... -count=10
+```
+
+Jika muncul race, perbaiki dengan sinkronisasi yang benar (`sync.Mutex`, channel, atau kepemilikan data), bukan dengan mengurangi test. Teknik debugging lengkap ada di [[stacks/golang/troubleshooting-guide|Troubleshooting Go]].
+
+Kembali ke [[guides/testing/overview|Testing Standards]].
