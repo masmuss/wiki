@@ -55,12 +55,16 @@ Additional job budgets in `scripts/budgets.mjs`:
 - `e2e/smoke.e2e.ts` covers:
   - home renders without runtime errors
   - Pagefind search finds `Clean Architecture`
+  - search dialog opens after client-side navigation via click and keyboard shortcut
+  - search filters combine category and tag, recent searches replay, and `?` opens shortcut help
+  - all-notes index filters by category/tag and sorts by update time and growth stage
+  - note actions link to the repository and wiki links show hover/focus previews and contextual backlinks
   - desktop sidebar filter narrows notes and clears
   - theme toggle persists across reload
   - copy code writes to clipboard and toggles label
   - mobile drawer opens, traps focus, closes with Escape, restores focus
   - TOC links navigate on desktop and mobile
-- `e2e/accessibility.e2e.ts` runs axe (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) on `/`, note, category, changelog, tags, `/404.html`, and the note in dark mode.
+- `e2e/accessibility.e2e.ts` runs axe (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) on `/`, `/all/`, note, category, changelog, tags, `/404.html`, and the note in dark mode.
 - `playwright.config.ts` starts `scripts/serve-dist.mjs` as the web server; run `bun run build` first (or use `bun run test:quality`).
 - `scripts/test-lighthouse.mjs` runs the Lighthouse CI assertion set in `lighthouserc.json`: desktop preset on `/` and `/wiki/notes/performance/`; performance >= 0.95, accessibility = 1, best-practices >= 0.95, SEO = 1.
 - `scripts/scale-test.mjs` uses `VEKA_CONTENT_DIR` and `VEKA_OUT_DIR` to test synthetic content without touching repository content or `dist/`.
