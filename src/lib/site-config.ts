@@ -6,4 +6,8 @@ export const SITE = {
   url: "https://wiki.khoirul.me",
   image: "/og-image.png",
   favicon: "/favicon.svg",
+  repository: {
+    url: "https://github.com/masmuss/wiki",
+    branch: "main",
+  },
 };
