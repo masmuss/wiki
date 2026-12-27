@@ -1,38 +1,65 @@
 ---
 title: "Go Local Environment Setup"
-description: "Setup environment development Go: Taskfile, golangci-lint, Air, Lefthook, Mockery, Docker Compose."
+description: "Setup environment Go: Taskfile, Air, golangci-lint v2, Lefthook, Mockery, goose, Docker Compose, config tervalidasi, dan quick start."
 createdAt: 2026-07-18
-updatedAt: 2026-07-18
+updatedAt: 2026-12-27
 tags: ["go", "golang", "devtools", "setup"]
 isPinned: false
-growthStage: "seedling"
+growthStage: "budding"
+aliases: ["getting-started/local-environment/golang"]
+redirectFrom: ["getting-started/local-environment/golang"]
 ---
 
 import FileTree from "@/components/wiki/FileTree.astro";
 
+## Official Documentation
+
+- [Go Documentation](https://go.dev/doc/)
+- [Go Modules Reference](https://go.dev/ref/mod)
+- [Task](https://taskfile.dev/)
+- [golangci-lint](https://golangci-lint.run/)
+- [Air](https://github.com/air-verse/air)
+- [Lefthook](https://lefthook.dev/)
+- [Mockery](https://vektra.github.io/mockery/)
+- [Docker Compose](https://docs.docker.com/compose/)
+- [Goose](https://pressly.github.io/goose/)
+- [Delve](https://github.com/go-delve/delve)
+
 ## Ringkasan
 
-Setup ini diambil dari [masmuss/gokit-starter](https://github.com/masmuss/gokit-starter) — sebuah starter kit Go production-ready dengan Clean Architecture, `uber-go/fx` untuk DI, Ent ORM, Chi router, dan observability.
+Setup ini merangkum dua pola proyek Go:
+
+- **Contoh nyata: starter Go publik [masmuss/gokit-starter](https://github.com/masmuss/gokit-starter)** — starter Go 1.27 dengan arsitektur modul berlapis, **wiring manual `wire.go`** (tanpa fx), Chi, GORM + PostgreSQL, goose migration, Viper, slog, swaggest OpenAPI + Scalar, Mockery, Taskfile, Lefthook.
+- **layanan Go** — API produksi dengan pola yang sama diperluas: Redis cache, MinIO, rate limit `httprate`, middleware `secure`, Prometheus metrics, audit log, dan banyak environment Docker (devserver/staging/prod).
+
+> [!note]
+> Setup lama yang memakai `uber-go/fx`, Ent, atau Atlas sudah tidak dipakai. Jika menemukan referensi itu di catatan lain, ikuti pola di halaman ini.
 
 ## Tools yang Dipakai
 
-| Tool                                                     | Fungsi                             | Instalasi                                        |
-| -------------------------------------------------------- | ---------------------------------- | ------------------------------------------------ |
-| **[Task](https://taskfile.dev/)**                        | Task runner pengganti Makefile     | `brew install go-task`                           |
-| **[golangci-lint](https://golangci-lint.run/)**          | Comprehensive linter (40+ linters) | `brew install golangci-lint`                     |
-| **[Air](https://github.com/air-verse/air)**              | Hot reload saat development        | `go install github.com/air-verse/air@latest`     |
-| **[Lefthook](https://github.com/evilmartians/lefthook)** | Git hooks manager                  | `brew install lefthook`                          |
-| **[Mockery](https://vektra.github.io/mockery/)**         | Generate mock dari interface       | `go install github.com/vektra/mockery/v2@latest` |
-| **[Atlas](https://atlasgo.io/)**                         | Database migration tool            | `brew install ariga/tap/atlas`                   |
-| **[Docker](https://www.docker.com/)**                    | Container runtime (DB, Redis)      | `brew install --cask docker`                     |
+| Tool                                                   | Fungsi                         | Instalasi                                             |
+| ------------------------------------------------------ | ------------------------------ | ----------------------------------------------------- |
+| **[Task](https://taskfile.dev/)**                      | Task runner pengganti Makefile | `brew install go-task/tap/go-task`                    |
+| **[golangci-lint](https://golangci-lint.run/)**        | Linter (v2, banyak linter)     | `brew install golangci-lint`                          |
+| **[Air](https://github.com/air-verse/air)**            | Hot reload saat development    | `go install github.com/air-verse/air@latest`          |
+| **[Lefthook](https://lefthook.dev/)**                  | Git hooks                      | `brew install lefthook`                               |
+| **[Mockery](https://vektra.github.io/mockery/)**       | Generate mock dari interface   | `go install github.com/vektra/mockery/v2@latest`      |
+| **[Docker Compose](https://docs.docker.com/compose/)** | PostgreSQL, Redis, Adminer     | Docker Desktop                                        |
+| **[goose](https://pressly.github.io/goose/)**          | Migrasi database               | `go run` atau dipasang lewat `go install`             |
+| **[Delve](https://github.com/go-delve/delve)**         | Debugger                       | `go install github.com/go-delve/delve/cmd/dlv@latest` |
 
----
+Di repo modern, `air` dan `lefthook` sudah tercantum di direktif `tool` pada `go.mod`:
 
-### 1. Taskfile (Task Runner)
+```go
+tool (
+    github.com/air-verse/air
+    github.com/evilmartians/lefthook/v2
+)
+```
 
-Gunakan [Task](https://taskfile.dev/) sebagai pengganti Makefile. YAML-based, lebih readable, dan mendukung variable interpolation.
+## 1. Taskfile
 
-**`taskfile.yml`** di root project:
+`taskfile.yml` di root proyek. Contoh tugas dari starter Go:
 
 ```yaml
 version: "3"
@@ -40,49 +67,51 @@ version: "3"
 tasks:
   default:
     desc: List available tasks
-    cmds:
-      - task --list
+    cmds: [task --list]
 
   server:
-    desc: Run server with hot reload
-    cmds:
-      - air -c air.toml
+    desc: Run the API server with hot reload using air
+    cmds: [air -c air.toml]
 
   lint:
     desc: Run golangci-lint
-    cmds:
-      - golangci-lint run
+    cmds: [golangci-lint run]
 
   mocks:
-    desc: Generate mocks
-    cmds:
-      - mockery
+    desc: Generate mocks for all interfaces
+    cmds: [mockery]
 
   test:
     desc: Run all tests
-    cmds:
-      - go test -v -race ./...
+    cmds: [go test -v -race ./...]
 
-  build:
-    desc: Build server binary with version injection
+  test-integration:
+    desc: Run integration tests (requires build tag)
+    cmds: [go test -v -race -tags=integration ./internal/...]
+
+  build:server:
+    desc: Build the server binary with version injected
     cmds:
       - go build -ldflags="-X main.version=$(git describe --always --abbrev=7 --dirty 2>/dev/null || echo dev)" -o bin/app ./cmd/server
 
-  generate:
-    desc: Regenerate Ent code
-    cmds:
-      - go generate ./internal/database/ent/...
+  new:module:
+    desc: Scaffold a new business module
+    cmds: [go run scripts/generator/main.go {{.name}}]
 
-  format:
-    desc: Format all Go files
+  migrate:
+    desc: Run database migrations
     cmds:
-      - gofmt -w .
+      - go run github.com/pressly/goose/v3/cmd/goose@latest -dir internal/outbound/database/migrations postgres "host=${DB_HOST:-localhost} port=${DB_PORT:-5432} user=${DB_USERNAME:-gokit_starter} password=${DB_PASSWORD:-secret} dbname=${DB_DATABASE:-gokit_starter} sslmode=disable" up
 
-  tidy:
-    desc: Clean up go modules
+  migrate:rollback:
+    desc: Rollback the last database migration
     cmds:
-      - go mod tidy
-      - go mod verify
+      - go run github.com/pressly/goose/v3/cmd/goose@latest -dir internal/outbound/database/migrations postgres "host=${DB_HOST:-localhost} port=${DB_PORT:-5432} user=${DB_USERNAME:-gokit_starter} password=${DB_PASSWORD:-secret} dbname=${DB_DATABASE:-gokit_starter} sslmode=disable" down
+
+  make:migration:
+    desc: Create a new database migration file
+    cmds:
+      - go run github.com/pressly/goose/v3/cmd/goose@latest -dir internal/outbound/database/migrations create {{.name}} sql
 
   check:
     desc: Run format, lint, test, and tidy
@@ -92,23 +121,15 @@ tasks:
       - task: test
       - task: tidy
 
-  db:clean:
-    desc: Reset database to clean state
-    cmds:
-      - docker compose down -v
-      - docker compose up -d
-      - sleep 5
+  format:
+    desc: Format all Go files using gofmt
+    cmds: [gofmt -w .]
 
-  db:migrate:
-    desc: Apply pending migrations
+  tidy:
+    desc: Clean up and sync go modules
     cmds:
-      - atlas migrate apply --dir "file://database/migrations" --url "postgres://{{.DB_USER}}:{{.DB_PASS}}@{{.DB_HOST}}:{{.DB_PORT}}/{{.DB_NAME}}?sslmode=disable"
-    vars:
-      DB_USER: '{{default "gokit_starter" .DB_USER}}'
-      DB_PASS: '{{default "secret" .DB_PASS}}'
-      DB_HOST: '{{default "127.0.0.1" .DB_HOST}}'
-      DB_PORT: '{{default "5432" .DB_PORT}}'
-      DB_NAME: '{{default "gokit_starter" .DB_NAME}}'
+      - go mod tidy
+      - go mod verify
 
   clean:
     desc: Remove build artifacts
@@ -116,23 +137,32 @@ tasks:
       - rm -rf bin/ tmp/
 ```
 
-#### Perintah Sehari-hari
+Di layanan Go ada tambahan tugas berat yang dipisah agar pre-push tetap cepat:
 
 ```bash
-task server     # Mulai dev server dengan hot reload
-task lint       # Jalankan linter
-task test       # Jalankan semua test
-task build      # Build binary
-task check      # Format + lint + test + tidy (sebelum commit)
-task db:clean   # Reset database
-task db:migrate # Jalankan migrasi
+task test:push      # pre-push: cepat, tanpa race/integration/coverage
+task test:race      # race + integration + coverage, throttled -p 2
+task test:ci        # race + integration + coverage gate 40%
+task test:safe      # integration dengan GOMAXPROCS=2 nice -n 10
+task vuln           # govulncheck ./...
+task staticcheck    # go tool staticcheck ./...
 ```
 
----
+### Perintah Sehari-hari
 
-### 2. golangci-lint
+```bash
+task server        # dev server + hot reload Air
+task lint          # golangci-lint
+task test          # go test -v -race ./...
+task mocks         # generate mock
+task migrate       # goose up
+task check         # format + lint + test + tidy
+task build:server  # build binary dengan versi
+```
 
-Konfigurasi **`.golangci.yml`** yang ketat tapi tidak ekstrem. Diadaptasi dari [maratori/golangci-lint-config](https://github.com/maratori/golangci-lint-config).
+## 2. golangci-lint
+
+Konfigurasi `.golangci.yml` versi `"2"` (diadaptasi dari [maratori/golangci-lint-config](https://github.com/maratori/golangci-lint-config)). Ringkasan konfigurasi yang dipakai starter Go:
 
 ```yaml
 version: "2"
@@ -147,7 +177,7 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/masmuss/gokit-starter
+        - example.com/app
     golines:
       max-len: 120
 
@@ -166,86 +196,71 @@ linters:
   settings:
     errcheck:
       check-type-assertions: true
-    gocritic:
-      settings:
-        captLocal:
-          paramsOnly: false
-        underef:
-          skipRecvDeref: false
     govet:
       enable-all: true
       disable:
         - fieldalignment
-      settings:
-        shadow:
-          strict: true
     sloglint:
       no-global: all
       context: scope
     staticcheck:
       checks:
         - all
-        - -ST1000 # package comment
-        - -ST1016 # receiver names
-        - -QF1008 # embedded field selector
+        - -ST1000
+        - -ST1016
+        - -QF1008
   exclusions:
-    warn-unused: true
     presets:
       - std-error-handling
       - common-false-positives
 ```
 
-#### Linter yang Diaktifkan
+Linter utama:
 
-| Linter        | Fungsi                                                  |
-| ------------- | ------------------------------------------------------- |
-| `errcheck`    | Deteksi error return yang tidak di-check                |
-| `errorlint`   | Pastikan error handling idiomatic                       |
-| `gocritic`    | Deteksi code smell (captLocal, underef, dll)            |
-| `govet`       | Semua analyzer bawaan Go                                |
-| `revive`      | Alternatif `golint`, lebih extensible                   |
-| `staticcheck` | Static analysis tingkat lanjut                          |
-| `unused`      | Deteksi kode tidak terpakai                             |
-| `musttag`     | Validasi struct tag                                     |
-| `sloglint`    | Enforce `slog` best practices (context-only, no global) |
-| `godoclint`   | Validasi godoc (link, stdlib doclink)                   |
+| Linter        | Fungsi                                          |
+| ------------- | ----------------------------------------------- |
+| `errcheck`    | Deteksi error return yang tidak dicek           |
+| `errorlint`   | Error handling idiomatik (`errors.Is/As`, `%w`) |
+| `gocritic`    | Code smell (captLocal, underef, dll)            |
+| `govet`       | Semua analyzer bawaan Go                        |
+| `revive`      | Aturan gaya dan dokumentasi                     |
+| `staticcheck` | Analisis statis lanjutan                        |
+| `unused`      | Kode tidak terpakai                             |
+| `musttag`     | Validasi struct tag                             |
+| `sloglint`    | Enforce praktik `slog`                          |
+| `godoclint`   | Validasi godoc                                  |
 
-#### Formatters
+Formatter: `goimports` (grouping import lokal) dan `golines` (baris maks 120).
 
-| Formatter   | Fungsi                                           |
-| ----------- | ------------------------------------------------ |
-| `goimports` | Format + grouping import (local prefix terpisah) |
-| `golines`   | Potong baris panjang (>120 karakter)             |
+Di layanan Go, pre-commit hanya menjalankan `golangci-lint run --new-from-rev=origin/main --concurrency=2`; lint penuh ada di CI. Detail lint di [[stacks/golang/lint-format|Linting Go]].
 
----
+## 3. Air (Hot Reload)
 
-### 3. Air (Hot Reload)
-
-**`air.toml`** — reload otomatis setiap ada perubahan file `.go`, `.tpl`, `.tmpl`, `.html`.
+`air.toml` memantau file `.go`, `.tpl`, `.tmpl`, `.html` dan rebuild binary ke `./tmp/main`:
 
 ```toml
 root = "."
+testdata_dir = "testdata"
 tmp_dir = "tmp"
 
 [build]
   bin = "./tmp/main"
-  cmd = "go build -o ./tmp/main ./cmd/server/main.go"
+  cmd = "go build -o ./tmp/main ./cmd/server"
   delay = 1000
   exclude_dir = ["assets", "bin", "tmp", "vendor", "testdata"]
   exclude_regex = ["_test.go"]
   include_ext = ["go", "tpl", "tmpl", "html"]
-  kill_delay = "0s"
-  rerun = false
-  rerun_delay = 500
+  kill_delay = "2s"
+  send_interrupt = true
 ```
 
-Jalankan: `task server` atau `air -c air.toml`
+Jalankan: `task server` atau `air -c air.toml`.
 
----
+## 4. Lefthook (Git Hooks)
 
-### 4. Lefthook (Git Hooks)
+Dua pola yang dipakai:
 
-**`lefthook.yml`** — automated check saat commit dan push.
+**Starter Go** — pre-commit format/lint/tidy, pre-push test/build/vet:
 
 ```yaml
 pre-commit:
@@ -254,41 +269,70 @@ pre-commit:
     fmt:
       glob: "*.go"
       run: gofmt -w {staged_files} && goimports -w {staged_files}
-
+      stage_fixed: true
     linter:
       glob: "*.go"
       run: golangci-lint run ./...
-
-    test:
-      glob: "*.go"
-      run: go test ./...
-
     tidy:
       run: go mod tidy
 
 pre-push:
   parallel: true
   commands:
+    test:
+      glob: "*.go"
+      run: go test ./...
     build:
       glob: "*.go"
       run: go build ./...
-
     vet:
       glob: "*.go"
       run: go vet ./...
 ```
 
-Install hooks setelah clone project:
+**Layanan Go** — pre-commit hanya perubahan, pre-push berurutan karena mock ditulis sebelum build:
 
-```bash
-lefthook install
+```yaml
+pre-commit:
+  parallel: true
+  commands:
+    fmt:
+      glob: "*.go"
+      run: gofmt -w {staged_files} && goimports -w {staged_files}
+      stage_fixed: true
+    tidy:
+      glob: "go.{mod,sum}"
+      run: go mod tidy
+    linter:
+      glob: "*.go"
+      run: golangci-lint run --new-from-rev=origin/main --concurrency=2
+
+pre-push:
+  commands:
+    mocks:
+      glob:
+        - "internal/**/app/*.go"
+        - "internal/outbound/authtoken/*.go"
+      run: task mocks:check
+    build:
+      glob: "*.go"
+      run: go build ./cmd/...
+      env:
+        GOFLAGS: -p=2
+        GOMEMLIMIT: 5GiB
+    test:
+      glob: "*.go"
+      run: task test:push
+      env:
+        GOFLAGS: -p=2
+        GOMEMLIMIT: 5GiB
 ```
 
----
+Install: `lefthook install` (atau `go tool lefthook install` bila dipin di `go.mod`). Detail perbandingan dengan hk/Husky di [[getting-started/git-hooks/overview|Git Hooks]].
 
-### 5. Mockery (Mock Generation)
+## 5. Mockery
 
-**`.mockery.yaml`** — generate mock dari interface untuk testing.
+`.mockery.yaml`:
 
 ```yaml
 with-expecter: true
@@ -299,35 +343,33 @@ dir: test/mocks
 filename: "{{.InterfaceName}}_mock.go"
 mockname: "{{.InterfaceName}}Mock"
 packages:
-  github.com/masmuss/gokit-starter/internal/modules/auth/app:
+  example.com/app/internal/modules/auth/app:
     interfaces:
       Repository:
+  example.com/app/internal/outbound/authtoken:
+    interfaces:
       PasswordHasher:
       TokenIssuer:
+      RefreshTokenIssuer:
+      TokenVerifier:
 ```
 
-Jalankan: `task mocks` atau `mockery`
-
-Mock disimpan di `test/mocks/`. Gunakan di test:
+Jalankan `task mocks` atau `mockery`. Mock disimpan di `test/mocks/` dan dipakai di unit test:
 
 ```go
-import "github.com/masmuss/gokit-starter/test/mocks"
+repo := mocks.NewRepositoryMock(t)
+repo.On("FindByEmail", ctx, "test@example.com").Return(user, nil)
 
-func TestLogin(t *testing.T) {
-    repo := mocks.NewRepositoryMock(t)
-    repo.On("FindByEmail", ctx, "test@example.com").Return(user, nil)
-
-    svc := NewAuthService(repo, ...)
-    token, err := svc.Login(ctx, req)
-    assert.NoError(t, err)
-}
+svc := app.NewService(repo, hasher, jwtManager, log)
+token, err := svc.Login(ctx, req)
+require.NoError(t, err)
 ```
 
----
+Setelah mengubah interface, regenerate mock dan commit hasilnya. layanan Go menjalankan `task mocks:check` di pre-push.
 
-### 6. Docker Compose
+## 6. Docker Compose
 
-**`compose.yml`** — PostgreSQL 18 + Adminer + Redis 7 + RedisInsight.
+`compose.yml` untuk PostgreSQL 18, Adminer, Redis 7, dan RedisInsight dengan health check:
 
 ```yaml
 services:
@@ -343,19 +385,14 @@ services:
     volumes:
       - db_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gokit_starter -d gokit_starter"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-gokit_starter} -d ${POSTGRES_DB:-gokit_starter}",
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
-
-  adminer:
-    image: adminer:latest
-    restart: unless-stopped
-    ports:
-      - "8081:8080"
-    depends_on:
-      db:
-        condition: service_healthy
 
   redis:
     image: redis:7-alpine
@@ -368,35 +405,22 @@ services:
       timeout: 5s
       retries: 5
 
-  redisinsight:
-    image: redis/redisinsight:latest
-    restart: unless-stopped
-    ports:
-      - "5540:5540"
-    depends_on:
-      redis:
-        condition: service_healthy
-
 volumes:
   db_data:
 ```
 
-Jalankan:
-
 ```bash
-docker compose up -d     # Start semua service
-docker compose down      # Stop
-docker compose down -v   # Stop + hapus volume (reset data)
+docker compose up -d     # start
+docker compose down      # stop
+docker compose down -v   # stop + hapus volume (reset data)
 ```
 
----
+## 7. Environment Variables
 
-### 7. Environment Variables
-
-**`.env.example`** — template environment yang dibutuhkan aplikasi.
+`.env.example` starter Go (ringkas):
 
 ```text
-APP_NAME=gokit-starter
+APP_NAME=my-service
 APP_ENV=local
 APP_DEBUG=true
 APP_URL=http://localhost
@@ -404,210 +428,176 @@ APP_PORT=8080
 APP_VERSION=dev
 
 BCRYPT_ROUNDS=12
-
-LOG_CHANNEL=stack
-LOG_STACK=single
 LOG_LEVEL=debug
 
 DB_HOST=127.0.0.1
 DB_PORT=5432
-DB_DATABASE=gokit_starter
-DB_USERNAME=gokit_starter
+DB_DATABASE=app
+DB_USERNAME=app
 DB_PASSWORD=secret
 
-SESSION_DRIVER=database
-SESSION_LIFETIME=120
-SESSION_ENCRYPT=false
-SESSION_PATH=/
-
 CACHE_STORE=redis
-REDIS_CLIENT=go-redis
 REDIS_HOST=127.0.0.1
 REDIS_PORT=6379
 
 AUTH_JWT_SECRET=change-me
-AUTH_JWT_ISSUER=gokit-starter
+AUTH_JWT_ISSUER=my-service
 AUTH_JWT_TTL=60
 ```
 
-Copy dan sesuaikan:
+Layanan Go menambah variabel untuk CORS (`CORS_ALLOW`), MinIO, dan environment Docker (`devserver`, `staging`, `prod`). Copy file lalu sesuaikan:
 
 ```bash
 cp .env.example .env
-# Edit .env sesuai environment lokal
+# Edit .env; minimal AUTH_JWT_SECRET harus >= 32 karakter
 ```
 
----
+## 8. Config Loader
 
-### 8. Config Loader
-
-Load config dengan struct + validasi. Contoh dari `internal/config/config.go`:
+Config memakai Viper + `.env` (`godotenv`) dan divalidasi saat startup:
 
 ```go
 package config
 
 import (
-	"fmt"
-	"os"
-	"strconv"
+    "fmt"
+    "strings"
 
-	"github.com/joho/godotenv"
+    "github.com/spf13/viper"
 )
 
 type Config struct {
-	AppName    string
-	AppEnv     string
-	AppURL     string
-	AppPort    int
-	AppVersion string
-
-	DBHost     string
-	DBPort     int
-	DBDatabase string
-	DBUsername string
-	DBPassword string
-
-	RedisHost string
-	RedisPort int
-
-	AuthJWTSecret string
-	AuthJWTIssuer string
-	AuthJWTTTL    int
+    AppName  string `mapstructure:"APP_NAME"`
+    AppEnv   string `mapstructure:"APP_ENV"`
+    AppURL   string `mapstructure:"APP_URL"`
+    AppPort  int    `mapstructure:"APP_PORT"`
+    DBHost   string `mapstructure:"DB_HOST"`
+    DBPort   int    `mapstructure:"DB_PORT"`
+    DBName   string `mapstructure:"DB_DATABASE"`
+    DBUser   string `mapstructure:"DB_USERNAME"`
+    DBPass   string `mapstructure:"DB_PASSWORD"`
+    JWTSecret string `mapstructure:"AUTH_JWT_SECRET"`
+    JWTTTL    int    `mapstructure:"AUTH_JWT_TTL"`
 }
 
 func LoadConfig() (*Config, error) {
-	_ = godotenv.Load() // optional, tidak error jika file tidak ada
+    viper.SetDefault("APP_ENV", "local")
+    viper.SetDefault("APP_PORT", 8080)
+    viper.AutomaticEnv()
 
-	cfg := &Config{
-		AppName:    getEnv("APP_NAME", "gokit-starter"),
-		AppEnv:     getEnv("APP_ENV", "local"),
-		AppURL:     getEnv("APP_URL", "http://localhost"),
-		AppPort:    getEnvInt("APP_PORT", 8080),
-		AppVersion: getEnv("APP_VERSION", "dev"),
-		// ... fields lainnya
-	}
-
-	if err := cfg.validate(); err != nil {
-		return nil, fmt.Errorf("config validation failed: %w", err)
-	}
-
-	return cfg, nil
+    var cfg Config
+    if err := viper.Unmarshal(&cfg); err != nil {
+        return nil, fmt.Errorf("decode config: %w", err)
+    }
+    if err := cfg.validate(); err != nil {
+        return nil, fmt.Errorf("config validation failed: %w", err)
+    }
+    return &cfg, nil
 }
 
 func (c *Config) validate() error {
-	if c.AppEnv != "local" && c.AppEnv != "production" {
-		return fmt.Errorf("APP_ENV must be 'local' or 'production', got %q", c.AppEnv)
-	}
-	if len(c.AuthJWTSecret) < 32 {
-		return fmt.Errorf("JWTSecret must be at least 32 characters")
-	}
-	if c.AppPort < 1 || c.AppPort > 65535 {
-		return fmt.Errorf("AppPort must be between 1 and 65535")
-	}
-	return nil
-}
-
-func getEnv(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
-}
-
-func getEnvInt(key string, fallback int) int {
-	if v := os.Getenv(key); v != "" {
-		i, err := strconv.Atoi(v)
-		if err == nil {
-			return i
-		}
-	}
-	return fallback
+    if c.AppEnv != "local" && c.AppEnv != "production" {
+        return fmt.Errorf("APP_ENV must be 'local' or 'production', got %q", c.AppEnv)
+    }
+    if strings.TrimSpace(c.JWTSecret) == "" || len(c.JWTSecret) < 32 {
+        return fmt.Errorf("AUTH_JWT_SECRET must be at least 32 characters")
+    }
+    if c.AppPort < 1 || c.AppPort > 65535 {
+        return fmt.Errorf("APP_PORT must be between 1 and 65535")
+    }
+    return nil
 }
 ```
 
----
-
-### 9. .gitignore
+## 9. `.gitignore`
 
 ```gitignore
-# Binary output
 bin/
-*.exe
-
-# Air (hot reload)
 tmp/
-
-# Environment
 .env
 .env.local
-
-# Database
 *.db
 *.db-journal
-
-# OS
-.DS_Store
-
-# Logs
 *.log
-
-# IDE
-.vscode/
+.DS_Store
 .idea/
+.vscode/
 *.swp
-
-# Dependency graph
-viz.dot
 ```
 
----
+## 10. Main Entry Point
 
-### 10. Main Entry Point
-
-**`cmd/server/main.go`** — binary entry point dengan version injection via `-ldflags`:
+`cmd/server/main.go` adalah composition root: load config, buka database/cache, wire modul, buat server, lalu jalankan graceful shutdown. Tidak ada `fx.New`.
 
 ```go
 package main
 
 import (
-	"os"
+    "context"
+    "log/slog"
+    "os"
 
-	"go.uber.org/fx"
-
-	"github.com/masmuss/gokit-starter/internal/app"
+    "example.com/app/internal/config"
+    "example.com/app/internal/inbound"
+    authmodule "example.com/app/internal/modules/auth"
+    "example.com/app/internal/outbound/authtoken"
+    "example.com/app/internal/outbound/database"
+    "example.com/app/internal/pkg/logger"
+    "example.com/app/internal/pkg/validate"
 )
 
-// Injected at build time
-var version = "dev"
+var version = "dev" // injected via -ldflags
 
 func main() {
-	os.Setenv("APP_VERSION", version)
-	fx.New(app.Module).Run()
+    os.Setenv("APP_VERSION", version)
+    cfg, err := config.LoadConfig()
+    if err != nil {
+        slog.Error("failed to load config", "error", err)
+        os.Exit(1)
+    }
+
+    log := logger.New(cfg.AppEnv)
+    ctx := context.Background()
+
+    db, err := database.New(ctx, cfg)
+    if err != nil {
+        log.ErrorContext(ctx, "failed to connect to database", "error", err)
+        os.Exit(1)
+    }
+    defer db.Close()
+
+    authMod := authmodule.Wire(authmodule.Dependencies{
+        DB:         db,
+        JWTManager: authtoken.NewJWTManagerFromConfig(cfg),
+        Validator:  validate.New(),
+        Log:        log,
+    })
+
+    srv := inbound.NewServer(cfg, log, inbound.ServerOptions{
+        APIRegistrars: []inbound.RouteRegistrar{authMod.Registrar},
+    })
+    if err := srv.Run(ctx); err != nil {
+        log.ErrorContext(ctx, "server stopped with error", "error", err)
+        os.Exit(1)
+    }
 }
 ```
 
-Build dengan version:
-
-```bash
-task build
-# Hasil: go build -ldflags="-X main.version=v1.2.3" -o bin/app ./cmd/server
-```
-
----
+Build versi: `task build:server` menghasilkan `bin/app` dengan `-X main.version=<git describe>`.
 
 ## Quick Start (Proyek Baru)
 
 ```bash
-# 1. Clone starter
-git clone git@github.com:masmuss/gokit-starter.git my-project
+# 1. Clone starter Go pilihan Anda
+git clone <url-starter-go> my-project
 cd my-project
 
 # 2. Setup environment
 cp .env.example .env
-# Edit .env
+# Edit .env (AUTH_JWT_SECRET >= 32 karakter)
 
 # 3. Install tools
-brew install go-task golangci-lint lefthook docker
+brew install go-task golangci-lint lefthook
 go install github.com/air-verse/air@latest
 go install github.com/vektra/mockery/v2@latest
 
@@ -618,29 +608,35 @@ lefthook install
 docker compose up -d
 
 # 6. Run migration
-task db:migrate
+task migrate
 
 # 7. Start dev server
 task server
-# → Server running at http://localhost:8080
+# → Server running at http://localhost:8080, docs at /docs
 ```
-
----
 
 ## File Tree Hasil Akhir
 
 <FileTree>
 
 - my-project/
-  - cmd/server/main.go
+  - cmd/server/main.go <span class="text-muted-foreground ml-2 text-xs font-sans"># composition root</span>
   - internal/
-    - app/ <span class="text-muted-foreground ml-2 text-xs font-sans"># fx Module</span>
-    - config/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Config loader + validasi</span>
-    - domain/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Entity, use case interface</span>
-    - application/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Service, DTO</span>
-    - infrastructure/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Handler, repo, middleware</span>
-  - database/migrations/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Atlas migration files</span>
-  - test/mocks/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Generated mocks</span>
+    - config/ <span class="text-muted-foreground ml-2 text-xs font-sans"># config loader + validasi</span>
+    - database/model/ <span class="text-muted-foreground ml-2 text-xs font-sans"># GORM model</span>
+    - inbound/ <span class="text-muted-foreground ml-2 text-xs font-sans"># server, middleware, response</span>
+    - modules/auth/
+      - domain/
+      - app/
+      - handler/
+      - repository/
+      - wire.go <span class="text-muted-foreground ml-2 text-xs font-sans"># manual DI per modul</span>
+    - outbound/
+      - authtoken/ <span class="text-muted-foreground ml-2 text-xs font-sans"># JWT, hasher</span>
+      - cache/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Redis + NullCache</span>
+      - database/ <span class="text-muted-foreground ml-2 text-xs font-sans"># koneksi + migrations/goose</span>
+    - pkg/ <span class="text-muted-foreground ml-2 text-xs font-sans"># apperr, logger, validate, doc</span>
+  - test/mocks/ <span class="text-muted-foreground ml-2 text-xs font-sans"># generated mockery</span>
   - taskfile.yml
   - .golangci.yml
   - air.toml
@@ -652,6 +648,4 @@ task server
 
 </FileTree>
 
----
-
-_Referensi: [masmuss/gokit-starter](https://github.com/masmuss/gokit-starter)_
+_Contoh nyata: [masmuss/gokit-starter](https://github.com/masmuss/gokit-starter)._ Lihat [[stacks/golang/overview|Go Development Standards]] untuk aturan arsitektur.

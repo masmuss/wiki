@@ -1,0 +1,92 @@
+---
+title: "Local Environment Setup"
+description: "Prasyarat runtime, package manager per bahasa, dan global tools untuk proyek Bun, Node, Go, Astro, SvelteKit, React Router, dan Laravel."
+createdAt: 2026-07-09
+updatedAt: 2026-12-27
+tags: ["setup", "toolchain", "environment"]
+isPinned: true
+growthStage: "evergreen"
+aliases: ["getting-started/overview"]
+redirectFrom: ["getting-started/overview"]
+---
+
+## Official Documentation
+
+- [Bun Installation](https://bun.sh/docs/installation)
+- [Node.js Downloads](https://nodejs.org/en/download)
+- [Go Installation](https://go.dev/doc/install)
+- [Task](https://taskfile.dev/)
+- [Docker Getting Started](https://docs.docker.com/get-started/)
+- [hk](https://hk.jdx.dev/)
+- [Lefthook](https://lefthook.dev/)
+- [PHP Documentation](https://www.php.net/docs.php)
+
+Setiap bahasa punya package manager dan runtime sendiri. Jangan mencampur lockfile dalam satu repo; pilih satu package manager per proyek dan pakai script yang sama antara lokal dan CI.
+
+```mermaid
+flowchart LR
+  A["Proyek"] --> B{"Bahasa utama?"}
+  B -- "JavaScript / TypeScript" --> C["Bun (latest)"]
+  B -- "Node lama" --> D["npm atau pnpm"]
+  B -- "Go" --> E["Go modules + Task"]
+  B -- "PHP" --> F["Composer + PHP"]
+  C --> G["bun.lock"]
+  D --> H["package-lock.json / pnpm-lock.yaml"]
+  E --> I["go.mod + go.sum"]
+  F --> J["composer.lock"]
+```
+
+## Peta Runtime
+
+| Runtime / Tool | Versi         | Dipakai untuk                                                        |
+| -------------- | ------------- | -------------------------------------------------------------------- |
+| Bun            | latest        | proyek JS/TS baru: Astro, SvelteKit, React Router, Elysia            |
+| Node.js        | 26 (`.nvmrc`) | tooling yang belum Bun-native, npm/pnpm legacy                       |
+| Go             | >= 1.27       | layanan Go, starter Go                                               |
+| Task           | latest        | task runner repo Go dan repo campuran                                |
+| Docker         | latest        | PostgreSQL, Redis, MinIO, Compose                                    |
+| PHP            | >= 8.2        | proyek Laravel                                                       |
+| hk / Lefthook  | latest        | git hooks, lihat [[getting-started/git-hooks/overview \| Git Hooks]] |
+
+## Detail per Bahasa
+
+- [[getting-started/local-environment/node-package-managers|Node.js package managers]] — npm, pnpm, dan Bun (latest), lockfile, workspace, serta kapan memakai masing-masing.
+- [[stacks/golang/golang-local-env|Go local environment]] — Go modules, Taskfile, Air, golangci-lint, Lefthook, Mockery, Docker Compose.
+- [[stacks/laravel/laravel-local-env|PHP & Laravel]] — PHP extensions, Composer, dan tooling Laravel.
+
+## Instalasi Dasar
+
+```bash
+# Bun (latest)
+curl -fsSL https://bun.sh/install | bash
+
+# Node.js via fnm
+fnm install 26 && fnm default 26
+
+# Go + Task
+brew install go go-task/tap/go-task
+
+# PHP + Composer (proyek Laravel)
+brew install php composer
+```
+
+## Verify Setup
+
+```bash
+bun --version     # latest
+node --version    # 26.x
+npm --version
+pnpm --version
+go version        # >= 1.27
+task --version
+docker version
+hk --version || lefthook version
+```
+
+Aturan repo:
+
+- Satu repo hanya punya satu lockfile: `bun.lock` untuk repo Bun, `package-lock.json` untuk npm, `pnpm-lock.yaml` untuk pnpm.
+- Versi Node dipin di `.nvmrc`; di CI gunakan `node-version-file: .nvmrc` atau versi Bun yang dipin.
+- Git hook dipasang otomatis lewat `prepare` saat install (Lefthook) atau script instalasi hk; detail di [[getting-started/git-hooks/overview|Git Hooks]].
+
+Lihat [[editor-config]] untuk konfigurasi Zed dan [[getting-started/linting-formatting/overview|Linting & Formatting]] untuk pilihan linter per stack.

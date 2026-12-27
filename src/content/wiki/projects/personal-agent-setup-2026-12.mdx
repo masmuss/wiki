@@ -1,0 +1,100 @@
+---
+title: "Studi Kasus: Setup Agent & Skill (Des 2026)"
+description: "Inventaris terpasang per Desember 2026: 152 skill global, profil per tool, 10 MCP server, subagent dan plugin OpenCode, serta skill yang dipakai."
+createdAt: 2026-12-27
+updatedAt: 2026-12-27
+tags: ["projects", "case-study", "agents", "setup"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [skills.sh](https://skills.sh/)
+- [OpenCode Documentation](https://opencode.ai/docs/)
+- [OpenCode Skills](https://opencode.ai/docs/skills/)
+- [Zed AI Documentation](https://zed.dev/docs/ai/)
+- [Model Context Protocol](https://modelcontextprotocol.io/docs/getting-started/intro)
+
+## Ringkasan
+
+Snapshot setup agent di mesin kerja pada **Desember 2026**. Ini catatan inventaris dan konfigurasi pribadi, bukan aturan umum. Untuk panduan yang bisa dipakai ulang, lihat [[agents/skills|Agent Skills]], [[agents/mcp|MCP Servers]], dan [[agents/overview|AI Agents]].
+
+## Inventaris Skill
+
+| Lokasi                        |   Jumlah | Keterangan                                                                                   |
+| ----------------------------- | -------: | -------------------------------------------------------------------------------------------- |
+| `~/.agents/skills/`           |  **152** | Sumber utama skill global; dibaca OpenCode, Claude Code, dan Codex                           |
+| `~/.config/opencode/skills/`  |        9 | Subset: `antislop*` (6), `ardia`, `codebase-memory`, `cua-driver`                            |
+| `~/.claude/skills/`           |       63 | Subset global (Go, antislop, auth, codebase-memory, shadcn, dll.)                            |
+| `~/.codex/skills/`            |        7 | Subset antislop + `codebase-memory`                                                          |
+| Skills lokal proyek (Laravel) | variatif | `.github/skills/` / `vendor/.../boost/skills/` di proyek Laravel tertentu; tidak ikut global |
+
+Daftar aktual: `ls ~/.agents/skills`, `ls ~/.config/opencode/skills`.
+
+### Kelompok Utama (152 Skill Global)
+
+| Kelompok                   | Jumlah | Isi / contoh                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| -------------------------- | -----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Go                         |     48 | `cc-skills`, `cc-skills-golang`, `golang-how-to`, code-style, naming, error-handling, safety, concurrency, context, testing, testify, lint, CI, dependency-management/injection, database, project-layout, gopls, modernize, refactoring, security, troubleshooting, observability, performance, pkg-go-dev, swagger, graphql, grpc, uber-fx/dig, samber-\*, spf13-cobra/viper, stay-updated                                                                                                                                                                                                                           |
+| Antislop                   |      6 | `antislop`, `-code`, `-copywriting`, `-human`, `-layoutmobile`, `-ui`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Web/UI/Discovery           |     11 | `agent-protocols`, `ai-content-discovery`, `codebase-design`, `content-semantics`, `design-taste-frontend`, `frontend-design`, `minimalist-ui`, `security-trust`, `semantic-html-and-seo`, `structured-data`, `ui-ux-pro-max`                                                                                                                                                                                                                                                                                                                                                                                          |
+| Writing                    |      7 | `blog-post`, `blog-writing-guide`, `linkedin-profile-optimizer`, `writing-beats`, `writing-for-agents`, `writing-fragments`, `writing-shape`                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Auth                       |      6 | `better-auth-best-practices`, `better-auth-security-best-practices`, `create-auth`, `email-and-password-best-practices`, `two-factor-authentication-best-practices`, `organization-best-practices`                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Clean Code                 |      6 | `clean-code`, `clean-comments`, `clean-functions`, `clean-general`, `clean-names`, `clean-tests`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Astro                      |      3 | `astro`, `astro-expert`, `astro-framework-agents`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Next.js                    |      3 | `next-cache-components-adoption`, `next-cache-components-optimizer`, `next-dev-loop`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| shadcn / Svelte / TS       |     7+ | `shadcn`, `shadcn-svelte`, `svelte5-best-practices`, `elysiajs`, `vercel-react-best-practices`, `typescript-pro`, `typescript-clean-code`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Workflow & tools (sisanya) |   ± 55 | `find-skills`, `caveman`, `grilling`/`grill-me`/`grill-with-docs`, `tdd`/`test-driven-development`, `code-review`, `diagnosing-bugs`, `fallow`, `jira-integration`, `notion-api`, `research`, `web-search`, `pdf`, `excalidraw-diagram-generator`, `playwright-explore-website`, `setup-pre-commit`, `multi-stage-dockerfile`, `github-actions-templates`, `handoff`, `retro`, `ardia`, `cua-driver`, `orca-cli`, `orca-computer-use`, `computer-use`, `rex`, `wizard`, `prototype`, `wayfinder`, `implement`, `implement-spec`, `to-spec`, `to-tickets`, `to-questionnaire`, `loop-me`, `design-taste-frontend`, dll. |
+
+### Skill yang Dipakai di Pekerjaan Terakhir
+
+| Tugas                          | Skill                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Refresh konten & tooling wiki  | `security-trust`, `golang-security`, `better-auth-security-best-practices`, `find-skills`        |
+| Debugging Go                   | `golang-troubleshooting`, `golang-safety`, `golang-testing`                                      |
+| Review kualitas UI/konten      | `antislop`, `antislop-ui`, `semantic-html-and-seo`, `content-semantics`                          |
+| Auth/OIDC & keamanan           | `security-trust`, `golang-security`, `better-auth-*`, `two-factor-authentication-best-practices` |
+| Perencanaan & workflow agent   | `grilling`, `ask-matt`, `wayfinder`, `caveman`                                                   |
+| Mencari/menginstall skill baru | `find-skills`                                                                                    |
+
+## Inventaris MCP
+
+### OpenCode (`~/.config/opencode/opencode.json`)
+
+| Server                | Tipe & perintah                                                 | Fungsi                                                                                                                            | Status |
+| --------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `codebase-memory-mcp` | local: `~/.local/bin/codebase-memory-mcp`                       | Knowledge graph kode: `search_graph`, `trace_path`, `get_code_snippet`, `check_index_coverage`, `query_graph`, `get_architecture` | aktif  |
+| `astro-docs`          | remote: `https://mcp.docs.astro.build/mcp`                      | Pencarian dokumentasi Astro                                                                                                       | aktif  |
+| `svelte`              | remote: `https://mcp.svelte.dev/mcp`                            | Dokumentasi/pencarian Svelte & SvelteKit                                                                                          | aktif  |
+| `playwright`          | local: `bun x @playwright/mcp@latest`                           | Otomasi browser, snapshot halaman, eksplorasi UI/E2E                                                                              | aktif  |
+| `fallow`              | local: `fallow-mcp`                                             | Codebase intelligence: unused code, duplikasi, boundary, audit risiko                                                             | aktif  |
+| `atlassian`           | remote: `https://mcp.atlassian.com/v2/mcp`                      | Jira, Confluence, Teamwork Graph                                                                                                  | aktif  |
+| `stitch`              | remote: `https://stitch.googleapis.com/mcp` (API key di header) | Generate/ekspor desain UI dari Stitch                                                                                             | aktif  |
+| `obsidian`            | local: `npx -y @bitbonsai/mcpvault@latest <vault-path>`         | Baca/tulis vault Obsidian pribadi                                                                                                 | aktif  |
+
+### Tool Lain
+
+| Tool       | Konfigurasi                   | MCP / context server                                                                                                  |
+| ---------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Zed**    | `~/.config/zed/settings.json` | `context_servers`: `shadcn` (`npx shadcn@latest mcp`), `laravel-boost` (`php artisan boost:mcp`), `Astro docs` remote |
+| **Claude** | `~/.claude.json`              | `mcpServers.codebase-memory-mcp`                                                                                      |
+| **Codex**  | `~/.codex/config.toml`        | `mcp_servers.codebase-memory-mcp` + hook `hook-augment` pada `SessionStart`/`SubagentStart`                           |
+| **Cursor** | `~/.cursor/mcp.json`          | `mcpServers.codebase-memory-mcp`                                                                                      |
+
+Catatan keamanan: API key/OAuth MCP disimpan di konfigurasi pribadi (`headers`/`mcp-auth.json`) dan tidak pernah disalin ke wiki, repo, commit, atau screenshot.
+
+### Ekosistem OpenCode
+
+- **Subagent graph** di `~/.config/opencode/agents/`: `codebase-memory`, `codebase-memory-scout`, `codebase-memory-auditor`; permission dibatasi ke tool graph + `read`/`grep`/`glob`.
+- **Plugin** di `~/.config/opencode/plugins/`: `cbm-augment.ts` (augmentasi graph), `ghostex-v2`, `orca-opencode-status-tui`/`orca-opencode2-status-tui` (status TUI Orca), `caveman`.
+- **Command** di `~/.config/opencode/commands/`: `caveman`, `caveman-commit`, `caveman-review`.
+- **Global AGENTS.md** di `~/.config/opencode/AGENTS.md`: aturan lintas proyek, prioritas graph `codebase-memory-mcp`, tier bukti, aturan subagent.
+
+## Pelajaran untuk Panduan Umum
+
+- Skill dan MCP jumlahnya berubah; panduan umum menyimpan **cara kerja, kategori, aturan keamanan, dan cara mengecek**, sedangkan angka/inventaris disimpan di studi kasus bertanggal seperti halaman ini.
+- MCP lokal lebih aman untuk data repo; MCP remote dipakai untuk dokumentasi/desain/kolaborasi dengan izin eksplisit.
+- `codebase-memory-mcp` menjadi tulang punggung code discovery; fallback ke `grep`/`glob` untuk literal dan config.
+
+Lihat [[agents/skills|Agent Skills]], [[agents/mcp|MCP Servers]], dan [[agents/overview|AI Agents]].

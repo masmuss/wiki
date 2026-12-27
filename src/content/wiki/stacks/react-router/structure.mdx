@@ -1,0 +1,75 @@
+---
+title: "Struktur Monorepo Bun + Turborepo"
+description: "Struktur monorepo React Router: workspace Bun untuk apps dan packages bersama, delegasi Turbo, serta script khusus di folder scripts."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["standards", "structure", "monorepo", "bun"]
+isPinned: false
+growthStage: "budding"
+aliases: ["standards/project-structure/bun-monorepo"]
+redirectFrom: ["standards/project-structure/bun-monorepo"]
+---
+
+import FileTree from "@/components/wiki/FileTree.astro";
+
+## Official Documentation
+
+- [Bun Workspaces](https://bun.sh/docs/install/workspaces)
+- [Turborepo Documentation](https://turborepo.com/docs)
+- [React Router Documentation](https://reactrouter.com/home)
+- [Biome](https://biomejs.dev/)
+- [openapi-typescript](https://openapi-ts.dev/)
+
+Aplikasi React adalah monorepo Bun + Turborepo dengan tiga app React Router v7 dan lima package bersama.
+
+## Workspace
+
+Workspace didefinisikan di `package.json` root, bukan `pnpm-workspace.yaml`:
+
+```json
+{
+  "name": "app",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "check": "biome check .",
+    "check:fix": "biome check --write ."
+  }
+}
+```
+
+## Struktur Direktori
+
+<FileTree>
+
+- apps/
+  - auth/ <span class="text-muted-foreground ml-2 text-xs font-sans"># React Router app</span>
+  - hr/ <span class="text-muted-foreground ml-2 text-xs font-sans"># React Router app + portal rekrutmen</span>
+  - school-management/ <span class="text-muted-foreground ml-2 text-xs font-sans"># React Router app</span>
+- packages/
+  - api/ <span class="text-muted-foreground ml-2 text-xs font-sans"># klien & snapshot OpenAPI (openapi-typescript)</span>
+  - auth/ <span class="text-muted-foreground ml-2 text-xs font-sans"># logika auth bersama</span>
+  - shared/ <span class="text-muted-foreground ml-2 text-xs font-sans"># tipe, util, konstanta</span>
+  - typescript-config/ <span class="text-muted-foreground ml-2 text-xs font-sans"># tsconfig bersama</span>
+  - ui/ <span class="text-muted-foreground ml-2 text-xs font-sans"># shadcn/ui + Base UI primitives</span>
+- package.json <span class="text-muted-foreground ml-2 text-xs font-sans"># workspaces + script turbo</span>
+- turbo.json
+- bun.lock
+- biome.json
+- lefthook.yml
+
+</FileTree>
+
+## Aturan Praktis
+
+- **Script root mendelegasikan ke Turbo**: `bun run build`, `dev`, `test`, `typecheck` memanggil `turbo run <task>`; jalankan task untuk satu package dengan filter Turborepo bila perlu.
+- **Script khusus repo** tinggal di `scripts/` dan dipanggil dari root: `check:errors`, `check:hr-rules`, `sync:brand-logo`, `schema:fetch`.
+- **OpenAPI snapshot**: `packages/api` menyimpan `schema/openapi.json` dan `src/schema.d.ts`; refresh dengan `bun run schema:fetch` saat backend berubah.
+- **E2E per app**: `bun run test:e2e:hr` memakai `playwright test -c apps/hr/playwright.config.ts`.
+- **Biome di root**: `biome check .` berlaku untuk seluruh workspace; komponen UI hasil generate tetap diformat tetapi aturannya dapat dilonggarkan di config.
+
+Test React Router ada di [[stacks/react-router/testing-guide|Testing React]]; CI monorepo di [[stacks/react-router/ci-cd-pipeline|CI/CD React Router]].

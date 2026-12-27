@@ -1,0 +1,51 @@
+---
+title: "Struktur Proyek Astro"
+description: "Struktur proyek Astro: routes, layouts, komponen, lib domain, konten Markdown/MDX, script validasi, e2e, dan public headers."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["standards", "structure", "astro", "frontend"]
+isPinned: false
+growthStage: "budding"
+aliases: ["standards/project-structure/astro"]
+redirectFrom: ["standards/project-structure/astro"]
+---
+
+import FileTree from "@/components/wiki/FileTree.astro";
+
+## Official Documentation
+
+- [Astro Project Structure](https://docs.astro.build/en/basics/project-structure/)
+- [Astro Routing](https://docs.astro.build/en/guides/routing/)
+- [Astro Content Collections](https://docs.astro.build/en/guides/content-collections/)
+- [Pagefind](https://pagefind.app/docs/)
+
+Pola referensi wiki adalah situs Astro statis dengan client framework-free. Proyek Astro lain seperti referensi blog mengikuti pola serupa: konten di folder konten, logika di `src/lib`, script build/check di `scripts/`.
+
+<FileTree>
+
+- src/
+  - pages/ <span class="text-muted-foreground ml-2 text-xs font-sans"># route tipis + feed/discovery</span>
+  - layouts/ <span class="text-muted-foreground ml-2 text-xs font-sans"># BaseLayout, WikiShell, WikiLayout</span>
+  - components/
+    - wiki/ <span class="text-muted-foreground ml-2 text-xs font-sans"># shell, nav, note, prose, page</span>
+    - ui/ <span class="text-muted-foreground ml-2 text-xs font-sans"># primitif generik</span>
+  - lib/wiki/ <span class="text-muted-foreground ml-2 text-xs font-sans"># loader, link, validasi, navigasi, plugin</span>
+  - content/wiki/ <span class="text-muted-foreground ml-2 text-xs font-sans"># catatan Markdown/MDX</span>
+  - assets/styles/ <span class="text-muted-foreground ml-2 text-xs font-sans"># tokens semantik + prose</span>
+- scripts/ <span class="text-muted-foreground ml-2 text-xs font-sans"># validate, budget, check-links, test-affected</span>
+- e2e/ <span class="text-muted-foreground ml-2 text-xs font-sans"># smoke + accessibility</span>
+- tests/ <span class="text-muted-foreground ml-2 text-xs font-sans"># unit test bun:test</span>
+- public/\_headers <span class="text-muted-foreground ml-2 text-xs font-sans"># header keamanan Cloudflare Pages</span>
+- astro.config.mjs, tsconfig.json, wrangler.jsonc
+
+</FileTree>
+
+## Aturan Arsitektur
+
+- **Routes tipis**: `src/pages/` hanya memilih layout/template dan meneruskan props; markup prosa tidak ditulis di route.
+- **Domain bebas UI**: `src/lib/wiki/` tidak boleh mengimpor komponen UI.
+- **Komponen generik vs wiki**: `components/ui/` tetap generik; perilaku khusus wiki di `components/wiki/`.
+- **Konten adalah sumber kebenaran**: frontmatter divalidasi Zod di `src/content.config.ts`; struktur folder menentukan URL dan kategori.
+- **Tanpa framework island**: client hanya vanilla TypeScript di script Astro; diagram Mermaid dirender statis saat build.
+
+Detail konten dan aturan penulisan ada di `docs/writing-guide.md` repo; panduan teknis Astro di [[stacks/astro/overview]]. Diagram dan MDX ada di [[stacks/astro/lint-format|Prettier & Oxlint untuk Astro]].

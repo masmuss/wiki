@@ -1,0 +1,145 @@
+---
+title: "Studi Kasus: Retrospektif Jira SCRUM (Okt–Des 2026)"
+description: "Snapshot 536 tiket Jira SCRUM: komposisi tipe, status, prioritas, label, statistik deskripsi, aktor, dan contoh tiket nyata sebagai bukti playbook."
+createdAt: 2026-12-27
+updatedAt: 2026-12-27
+tags: ["projects", "case-study", "jira", "retrospective"]
+isPinned: false
+draft: true
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Jira Software Cloud Documentation](https://support.atlassian.com/jira-software-cloud/)
+- [JQL Advanced Search](https://support.atlassian.com/jira-software-cloud/docs/use-advanced-search-with-jira-query-language-jql/)
+- [What is an Epic](https://support.atlassian.com/jira-software-cloud/docs/what-is-an-epic/)
+- [Agile Manifesto](https://agilemanifesto.org/)
+
+> [!warning]
+> **Draft internal.** Halaman ini memuat ID tiket, nama project, dan detail requirement spesifik. Jangan dipublikasikan tanpa redaksi.
+
+## Ringkasan Studi Kasus
+
+Studi kasus ini mengumpulkan bukti kuantitatif dan contoh nyata di balik playbook [[project-management/overview|Project Management & Jira]]. Data diambil dari project `SCRUM` (`YHMDC Development`) untuk tiket yang dibuat oleh atau di-assign ke pemilik wiki, periode **31 Oktober–22 Desember 2026** (536 tiket). Analisis bersifat read-only; tidak ada tiket Jira yang diubah.
+
+Gunakan halaman ini untuk melihat **apa yang terjadi**, lalu kembali ke playbook untuk **aturan yang bisa dipakai ulang**.
+
+## Snapshot
+
+| Metrik                                | Nilai                                                                                                                                                            |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Total tiket dalam sampel              | **536** (semua project `SCRUM`)                                                                                                                                  |
+| Dibuat oleh pemilik wiki              | 497                                                                                                                                                              |
+| Di-assign ke pemilik wiki             | 401                                                                                                                                                              |
+| Dibuat sekaligus di-assign ke pemilik | 362                                                                                                                                                              |
+| Dibuat kontributor lain               | 39 (20 dan 19 oleh dua orang)                                                                                                                                    |
+| Tipe issue                            | Subtask **458**, Story **63**, Task **15**; Epic URD sebagai parent                                                                                              |
+| Status                                | Done **444**, To Do **55**, In Review **34**, In Progress **2**, In Revision **1**                                                                               |
+| Status per tipe                       | Subtask: Done 405, To Do 51, In Progress 1, In Review 1; Story: In Review 30, Done 30, In Revision 1, In Progress 1, To Do 1; Task: Done 9, To Do 3, In Review 3 |
+| Prioritas                             | Medium **450**, High **79**, Low **7**                                                                                                                           |
+| Punya parent                          | **531** dari 536 (5 tanpa parent)                                                                                                                                |
+| Assignee                              | pemilik wiki 401, unassigned 46, kontributor lain 135                                                                                                            |
+| Deskripsi terisi                      | **536** dari 536                                                                                                                                                 |
+
+Distribusi status Done 82,8% berasal dari snapshot; angka ini bukan target, hanya potret saat pengambilan data.
+
+## Hierarki dan Parent Terbesar
+
+| Parent                                                          | Tipe  | Jumlah anak |
+| --------------------------------------------------------------- | ----- | ----------: |
+| `SCRUM-75` URD HR Essential & Recruitment                       | Epic  |          49 |
+| `SCRUM-309` [REQ-SMS-002/ext] Rapor sesuai template yayasan     | Story |          26 |
+| `SCRUM-44` URD SMS - School Management System                   | Epic  |          23 |
+| `SCRUM-83` [REQ-HR-008] Database karyawan pusat dan dashboard   | Story |          21 |
+| `SCRUM-57` [REQ-SMS-013] Laporan dana BOS dan keuangan sekolah  | Story |          16 |
+| `SCRUM-52` [REQ-SMS-008] Sarana dan prasarana sekolah (sarpras) | Story |          16 |
+| `SCRUM-144` [REQ-SMS-008] Inventaris sekolah                    | Story |          16 |
+| `SCRUM-82` [REQ-HR-007] Offboarding                             | Story |          15 |
+| `SCRUM-77` [REQ-HR-002] Identifikasi kebutuhan SDM              | Story |          14 |
+| `SCRUM-79` [REQ-HR-004] Applicant Tracking System               | Story |          14 |
+
+Epic URD HR (`SCRUM-75`) mencatat **138 issue link Blocks** untuk alur formasi → lowongan → screening → interview → offering.
+
+## Prefix Judul
+
+| Prefix                                                        | Jumlah | Arti                                                   |
+| ------------------------------------------------------------- | -----: | ------------------------------------------------------ |
+| `[BE]`                                                        |    218 | Backend                                                |
+| `[FE]`                                                        |    128 | Frontend                                               |
+| `(tanpa prefix)`                                              |     69 | Umumnya Story requirement `[REQ-...]` atau judul Story |
+| `[QA]`                                                        |     54 | Verifikasi/QA                                          |
+| `[BE+FE]`                                                     |     15 | Perubahan gabungan BE+FE                               |
+| `[HR]`                                                        |      9 | Story domain HR                                        |
+| `[BUG]`                                                       |      4 | Perbaikan bug                                          |
+| `[SPEC]`                                                      |      3 | Perumusan spesifikasi                                  |
+| `[PAUD/ext]`                                                  |      3 | Out-of-URD / eksternal                                 |
+| `[REQ-SMS-002/ext]`                                           |      3 | Out-of-URD requirement                                 |
+| `[OPS]`, `[FE+BE]`                                            |      2 | Varian lama yang perlu diseragamkan                    |
+| `[FE/BE]`, `[PDS]`, `[BE+OPS]`, `[AUDIT]`, `[RBAC/ext]`, dll. |    1–2 | Varian lain                                            |
+
+Judul: median **8 kata**, p90 **11 kata**, maksimum **22 kata**.
+
+## Label dan Prioritas
+
+Label individu yang paling sering: `hr` 222, `be` 99, `draft-04-12` 88, `feedback-21-12` 66, `backend` 53, `fe` 51, `frontend` 44, `qa` 43, `draft-14-12` 38, `sms` 30, `stakeholder-followup` 21, `notifications` 17, `gap` 15, `uat` 15, `paud` 14, `asset`/`sarpras` 11, `bug` 10, `req-hr-001` 12, `req-hr-007`/`req-hr-008`/`req-hr-006`/`req-hr-004` 11, `req-hr-005` 10, `assessment`/`dashboard`/`rapor`/`req-hr-009` 9, `req-hr-010`/`req-hr-003`/`req-hr-002` 8, `bosp`/`finance` 7.
+
+Kelompok label: area (313 `hr`, 50 `sms`, 14 `paud`, 11 `asset`/`sarpras`, ...), batch tanggal (`draft-*` 126, `feedback-*` 66), requirement (`req-*` 111), layer (`be` + `backend` 152, `fe` + `frontend` 95, `qa` 43), penanda (`gap`, `uat`, `bug`, `out-of-urd`, `descoped`, `stakeholder-followup`).
+
+Prioritas: Medium 450 (default), High 79 (blocker, keamanan, regresi, tenggat), Low 7 (nice-to-have).
+
+## Statistik Deskripsi
+
+| Ukuran                       | Nilai                                                               |
+| ---------------------------- | ------------------------------------------------------------------- |
+| Deskripsi terisi             | 536/536                                                             |
+| Panjang (karakter)           | min 108, p25 470, **median 736**, p75 1.597, p90 2.573, maks 13.674 |
+| Median per tipe              | Story 1.616; Task 947; Subtask 668                                  |
+| Menyebut Acceptance Criteria | **501** (93,5%) dari 536                                            |
+| Checklist `- [ ]`            | 231 tiket                                                           |
+| Tabel markdown               | 36 tiket                                                            |
+| Code block                   | 21 tiket                                                            |
+| Lampiran/gambar              | 37 tiket                                                            |
+
+Heading paling sering: `Acceptance Criteria` (389 termasuk variasi kapitalisasi), `Scope` (215), `Tujuan` (157), `Deskripsi` (127), `Dependencies` (117), `Catatan teknis` (105), `Temuan` (91), `Konteks` (29), `Referensi` (17), `Skenario Pengujian` (12), `Aturan bisnis & teknis` (10), `Aktor` (10), `Endpoint utama` (10), `Status implementasi` (10), `Metrik implementasi` (10), `Gap` (8).
+
+Kata kunci di deskripsi: `Scope`/ruang lingkup 280 tiket, `Database/API` 271, `Notes`/catatan 215, `Acceptance Criteria` 501, `Dependencies` 163, `Edge/negative` 157, `Role/Permission` 121, `UI/UX` 101, `Testing/QA` 87, `Steps/Expected/Actual` 44, `Screenshot` 48, `Out of Scope` 26.
+
+## Aktor Produk di Deskripsi
+
+Sebutan aktor paling sering (jumlah kemunculan di 536 deskripsi): guru 299, karyawan 295, siswa 180, kabid 129, admin 114, pelamar 108, kepala sekolah 90, wali kelas 79, TU 66, orang tua 43, finance 43, superadmin 31, parent 23, wali_kelas/guru_mapel 21, approver 19, yayasan_admin 17, pimpinan_yayasan 14, tata_usaha 14, bendahara 6, kepala_sekolah 5, hr_admin 4, koordinator_aset 4.
+
+Pemisahan tugas yang tampak: bendahara approve tanpa input; finance staff input tanpa approve (`funding.request.approve` false); HR staff kelola data tanpa approve mutasi; koordinator aset verifikasi tanpa tanda tangan; kepala sekolah read-only input nilai/asesmen; parent hanya `parent.portal.view`.
+
+## Contoh Tiket Nyata
+
+| Tiket       | Tipe    | Prefix              | Pelajaran                                                                                                                                                            |
+| ----------- | ------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SCRUM-21`  | Epic    | —                   | URD People Development: aktor, status URD, gap "belum dibangun"                                                                                                      |
+| `SCRUM-44`  | Epic    | —                   | URD SMS: baseline kebutuhan, skala sekolah/siswa, catatan "covered ≠ sign-off"                                                                                       |
+| `SCRUM-75`  | Epic    | —                   | URD HR: Tujuan, Aktor, Ruang lingkup, tabel status implementasi per kelompok, 138 Blocks, daftar functional/NFR story, gap, baseline 9 Nov 2026                      |
+| `SCRUM-83`  | Story   | `[REQ-HR-008]`      | Requirement: Tujuan, Aktor, Cakupan URD, Aturan bisnis & teknis, Endpoint utama, Status implementasi (BE 12/12, FE 8/11, QA 0/2, total 80%), Subtask, Gap, Referensi |
+| `SCRUM-87`  | Story   | `[REQ-HR-012]`      | Requirement analitik: aktor Admin HR/Pimpinan Yayasan, aturan turnover, endpoint, metrik story point                                                                 |
+| `SCRUM-309` | Story   | `[REQ-SMS-002/ext]` | Out-of-URD: Latar, Masalah (`file:line`), Cakupan, Di luar cakupan, Acceptance Criteria, Catatan; 26 subtask dan 18 komentar                                         |
+| `SCRUM-519` | Story   | `[HR]`              | Feedback: Status, Rujukan diagram, tabel jalur eksternal vs internal, Temuan, Acceptance Criteria                                                                    |
+| `SCRUM-581` | Story   | `[BE+FE]`           | Perubahan atomik: Deskripsi perilaku, AC checklist (tabel + API + RBAC + resolver + FE)                                                                              |
+| `SCRUM-599` | Subtask | `[BUG]`             | Bug: jadwal 08.00 WIB tampil 01.00 (UTC), AC perbaikan penyimpanan/email/FE                                                                                          |
+| `SCRUM-733` | Subtask | `[BE]`              | BE kompleks: konteks, keputusan/kontrak API, 10 pertanyaan klarifikasi, AC, catatan teknis; 3 komentar                                                               |
+| `SCRUM-731` | Task    | `[PDS]`             | Schema + data contoh: ERD, tabel data, aturan relasi, Acceptance Criteria                                                                                            |
+
+## Pola Komentar
+
+- **Pertanyaan klarifikasi sebelum implementasi** di `SCRUM-733`: 10 pertanyaan bernomor (file, nama field/endpoint final, perilaku lock/snapshot, mapping level, sumber data, izin role), mention pemilik, minta update spesifikasi di deskripsi.
+- **Jawaban klarifikasi** per nomor: keputusan final field/endpoint/response, tabel baru (`paud_report_snapshots`, `snapshot_version=1`), perilaku locked vs live, scope role (Kabid baca semua TK dalam scope; KS sekolahnya; guru kelasnya).
+- **Update progres dan temuan** di `SCRUM-309`: bagian **Selesai** / **Masih terbuka**, tautan tiket turunan (`SCRUM-318`, `SCRUM-319`, `SCRUM-332`), bukti test/PR, audit placeholder (angka statistik palsu, mock data) dan pembersihannya.
+- **Verifikasi deploy** di `SCRUM-733`: daftar perubahan, contoh request/response, skenario peran/scope (200/404/403/409), dan catatan cleanup data uji/master yang sempat diubah.
+
+## Pelajaran untuk Playbook
+
+1. Hierarki Epic → Story → Subtask + parent wajib membuat 531/536 tiket bisa dilacak; 5 tanpa parent adalah utang yang harus ditriase.
+2. Acceptance Criteria hampir universal (93,5%) dan deskripsi selalu terisi; ini yang membuat playbook menekankan AC + konteks.
+3. Label batch tanggal (`feedback-*`, `draft-*`) dan label requirement (`req-*`) memudahkan penelusuran feedback dan requirement, meski varian sinonim (`be`/`backend`, `fe`/`frontend`) perlu diseragamkan.
+4. Story boleh In Review saat subtask Done; penyelesaian level produk butuh QA/verifikasi, bukan hanya PR merge.
+5. Bukti komentar (pertanyaan, jawaban, progres, deploy, cleanup) adalah bagian dari Definition of Done, bukan formalitas.
+
+Lihat [[project-management/overview|Project Management & Jira]] untuk aturan yang diturunkan dari data ini.

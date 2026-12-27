@@ -1,0 +1,73 @@
+---
+title: "CI/CD Pipeline"
+description: "Prinsip CI/CD lintas stack: trigger PR dan merge queue, permission minimal, budget CI, rilis, dan panduan per base stack."
+createdAt: 2026-07-09
+updatedAt: 2026-12-27
+tags: ["ci-cd", "github-actions", "automation"]
+isPinned: false
+growthStage: "evergreen"
+aliases: ["ci-cd"]
+redirectFrom: ["guides/ci-cd/bun-web"]
+---
+
+## Official Documentation
+
+- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+- [Workflow Syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- [Workflow Events](https://docs.github.com/en/actions/reference/events-that-trigger-workflows)
+- [Merge Queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)
+- [semantic-release](https://semantic-release.gitbook.io/semantic-release/)
+
+Workflow CI/CD di proyek mengikuti aturan umum yang sama, lalu detail job-nya berbeda per base stack.
+
+```mermaid
+flowchart LR
+  A["Pull request"] --> B["lint + typecheck"]
+  A --> C["test (affected)"]
+  B --> D["merge queue"]
+  C --> D
+  D --> E["push dev"]
+  E --> F["suite penuh + rilis"]
+  F --> G["PR dev ke main"]
+  G --> H["deploy"]
+```
+
+## Aturan Main Workflow
+
+- **Trigger**: `pull_request`, `push` ke `dev` dan `main`, serta `merge_group` untuk merge queue.
+- **Permissions minimal**: `permissions: contents: read`; tambah `pull-requests: write` hanya untuk job yang mengomentari PR (fallow, release).
+- **Concurrency**: batalkan run PR yang sudah usang, jangan batalkan `main` atau merge queue:
+
+```yaml
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+```
+
+- **Timeout**: `timeout-minutes` per job dan `timeout` per step (mis. `timeout 15s bun run lint`).
+- **Cache**: kunci dengan `hashFiles('bun.lock')` atau modul Go; restore lalu simpan hanya saat cache miss.
+- **Pin action**: pin ke commit SHA untuk workflow yang menyentuh kode atau rilis; minimal major version yang dirawat.
+- **Tanpa retry otomatis**: test yang butuh retry berarti ada bug.
+
+## Budget CI
+
+Durasi diukur per tahap (`waiting`, `setup`, `running`), bukan hanya total. Tetapkan budget per job/step dan ukur p50/p95 workflow secara rutin. Pola yang menurunkan durasi: job paralel, timeout per step, service native bila tersedia, browser sistem untuk E2E, dan worker E2E yang cukup. Bukti sebelum/sesudah ada di [[projects/engineering-evidence-2026-12|Studi Kasus: Bukti Kinerja & CI (Des 2026)]].`
+
+## Panduan per Stack
+
+Detail workflow ada di catatan stack masing-masing:
+
+- [[stacks/astro/ci-cd-pipeline|CI/CD Astro]] — referensi wiki (validate berbudget, fallow, axe, Lighthouse) dan referensi blog (sharding E2E).
+- [[stacks/svelte/ci-cd-pipeline|CI/CD SvelteKit]] — aplikasi lokal-first dan boilerplate SaaS (integration Postgres/Redis, system Chrome, budget CI).
+- [[stacks/react-router/ci-cd-pipeline|CI/CD React Router]] — aplikasi React (Turborepo, typegen `tsc`, guard script, Playwright HR).
+- [[stacks/bun-elysia/ci-cd-pipeline|CI/CD Bun + Elysia]] — referensi e-commerce (MySQL/Redis service, `bun test`, E2E OTP).
+- [[stacks/golang/ci-cd-pipeline|CI/CD Go]] — golangci-lint, race + integration, coverage gate, govulncheck.
+- [[stacks/laravel/ci-cd-pipeline|CI/CD Laravel]] — PHP, MySQL, Pint, PHPStan, artisan test.
+- [[guides/ci-cd/quality-gates|Quality gates tambahan]] — fallow, CodeQL, axe/Lighthouse, external link check, semantic-release.
+
+## Alur Branch dan Rilis
+
+- Fitur dan perbaikan masuk ke `dev` lewat PR dan **squash merge**; `dev` memerlukan riwayat linear.
+- Rilis dilakukan dengan PR `dev → main` yang di-merge dengan **merge commit** agar histori `dev` tetap terhubung.
+- `main` mewajibkan PR dan semua check; dependabot diarahkan ke `dev`.
+- Deploy berjalan setelah CI hijau; detail platform di [[deployment]] dan header keamanan di [[notes/security/headers-csp-cors|Headers, CSP, dan CORS]].

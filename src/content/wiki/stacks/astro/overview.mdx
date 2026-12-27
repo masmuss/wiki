@@ -1,22 +1,43 @@
 ---
 title: "Astro Development Standards"
-description: "Standar development untuk Astro projects."
+description: "Standar Astro 7: content collections, routing, MDX, Mermaid statis, Pagefind, RSS/llms.txt, header keamanan, dan deployment Cloudflare."
 createdAt: 2026-07-09
-updatedAt: 2026-07-09
+updatedAt: 2026-12-27
 tags: ["astro", "ssg", "frontend"]
 isPinned: false
 growthStage: "evergreen"
 ---
 
+import FileTree from "@/components/wiki/FileTree.astro";
+
 ## Official Documentation
 
-Untuk dokumentasi lengkap, kunjungi [Astro Documentation](https://docs.astro.build/).
+- [Astro Documentation](https://docs.astro.build/)
+- [Astro Project Structure](https://docs.astro.build/en/basics/project-structure/)
+- [Astro Routing](https://docs.astro.build/en/guides/routing/)
+- [Astro Content Collections](https://docs.astro.build/en/guides/content-collections/)
+- [Astro Styling](https://docs.astro.build/en/guides/styling/)
+- [Astro Cloudflare Deployment](https://docs.astro.build/en/guides/deploy/cloudflare/)
+- [Tailwind CSS](https://tailwindcss.com/docs)
+- [Pagefind](https://pagefind.app/docs/)
+- [Mermaid](https://mermaid.js.org/intro/)
 
-## Local Environment Setup
+## Dua Proyek Astro Aktif
 
-Setup lengkap environment development Astro (package manager, Biome/ESLint, Lefthook, Content Collections, testing, CI/CD) → [[astro-local-env|Astro Local Environment Setup]]
+| Proyek             | Fokus                 | Ciri khas                                                                                                                            |
+| ------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **referensi wiki** | digital garden statis | Content Collections + Zod, wiki link/backlink, draft/alias/redirect, Pagefind, RSS, llms.txt, Mermaid statis, tanpa framework island |
+| **referensi blog** | personal site + blog  | Biome, `bun test`, Playwright sharding, Satori OG images, command palette, custom remark plugins, Cloudflare Worker + headers        |
 
-import FileTree from "@/components/wiki/FileTree.astro";
+Keduanya memakai **Astro 7**, **Bun**, **Tailwind CSS v4**, client framework-free (vanilla TypeScript di script Astro), dan deploy ke **Cloudflare**.
+
+## Panduan Stack
+
+- [[stacks/astro/astro-local-env|Local Environment Setup]] — Bun, Biome/Oxlint+Prettier, hk/Lefthook, Content Collections.
+- [[stacks/astro/lint-format|Linting & Formatting Astro]] — Oxlint + Prettier (referensi wiki) dan Biome (referensi blog).
+- [[stacks/astro/testing-guide|Testing Astro & Bun Test]] — `bun test`, Playwright, `test:scale`, axe, Lighthouse.
+- [[stacks/astro/ci-cd-pipeline|CI/CD Astro]] — validate berbudget, fallow, CodeQL, sharding E2E, deploy Cloudflare.
+- [[stacks/astro/structure|Struktur Proyek Astro]] — layout repo referensi wiki dan proyek Astro.
 
 ## Project Layout
 
@@ -24,121 +45,117 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 - project/
   - src/
-    - assets/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Static assets</span>
-      - styles/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Global CSS</span>
-        - global.css
-        - tokens.css
-      - images/
-      - fonts/
-    - features/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Feature components</span>
-      - home/
-        - components/
-        - views/
-        - types.ts
-    - components/ <span class="text-muted-foreground ml-2 text-xs font-sans"># UI components (.astro / .tsx)</span>
-      - shell/
-      - layout/
-      - shared/
-    - layouts/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Page layouts</span>
-    - pages/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Routing</span>
-    - content/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Content collections</span>
-    - lib/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Utils</span>
+    - pages/ <span class="text-muted-foreground ml-2 text-xs font-sans"># routing, feed, llms.txt, raw markdown</span>
+    - layouts/ <span class="text-muted-foreground ml-2 text-xs font-sans"># BaseLayout, WikiShell, WikiLayout</span>
+    - components/
+      - wiki/ <span class="text-muted-foreground ml-2 text-xs font-sans"># shell, nav, note, prose, page</span>
+      - ui/ <span class="text-muted-foreground ml-2 text-xs font-sans"># primitif generik</span>
+    - lib/ <span class="text-muted-foreground ml-2 text-xs font-sans"># domain logic (tanpa import UI)</span>
+    - content/wiki/ <span class="text-muted-foreground ml-2 text-xs font-sans"># catatan Markdown/MDX</span>
+    - assets/styles/ <span class="text-muted-foreground ml-2 text-xs font-sans"># token semantik + prose</span>
     - content.config.ts
-  - public/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Static assets</span>
-  - astro.config.mjs
-  - package.json
+  - public/\_headers <span class="text-muted-foreground ml-2 text-xs font-sans"># header keamanan Cloudflare</span>
+  - scripts/ <span class="text-muted-foreground ml-2 text-xs font-sans"># validate, budget, check-links, scale-test</span>
+  - e2e/ dan tests/
+  - astro.config.mjs, wrangler.jsonc
 
 </FileTree>
 
-## Island Architecture
+Struktur lengkap repo wiki ada di [[stacks/astro/structure|Struktur Proyek Astro]].
 
-Gunakan framework components hanya untuk interaktif area.
+## Content Collections (Astro 7)
 
-```astro
----
-// Mostly static page
-import BaseLayout from "../layouts/Base.astro";
----
-
-<BaseLayout>
-  <h1>Welcome</h1>
-  <!-- Static content here -->
-
-  <!-- Interactive island -->
-  <Counter client:load />
-  <Search client:idle />
-</BaseLayout>
-```
-
-## Content Collections
-
-Gunakan content collections untuk blog, wiki, docs:
+Gunakan **Content Layer API** dengan loader `glob` dan skema Zod:
 
 ```ts
-// src/content.config.ts
-import { defineCollection, z } from "astro:content";
+// src/content.config.ts (ringkas)
+import { glob } from "astro/loaders";
+import { defineCollection } from "astro:content";
+import { z } from "astro/zod";
 
-const blog = defineCollection({
+const wiki = defineCollection({
+  loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/wiki" }),
   schema: z.object({
-    title: z.string(),
-    pubDate: z.date(),
-    tags: z.array(z.string()),
+    title: z.string().max(120),
+    description: z.string().max(160).optional(),
+    createdAt: z.coerce.date(),
+    updatedAt: z.coerce.date(),
+    tags: z.array(z.string()).default([]),
+    isPinned: z.boolean().default(false),
+    draft: z.boolean().default(false),
+    aliases: z.array(z.string()).default([]),
+    slug: z.string().optional(),
+    redirectFrom: z.array(z.string()).default([]),
+    growthStage: z
+      .enum(["seedling", "budding", "evergreen"])
+      .default("seedling"),
   }),
 });
 
-export const collections = { blog };
+export const collections = { wiki };
 ```
 
-```astro
----
-import { getCollection } from "astro:content";
-const posts = await getCollection("blog");
----
+Aturan konten wiki:
 
-<ul>
-  {
-    posts.map((p) => (
-      <li>
-        <a href={`/blog/${p.id}`}>{p.data.title}</a>
-      </li>
-    ))
-  }
-</ul>
-```
+- Folder menentukan URL dan kategori (`src/content/wiki/architecture/caching.md` → `/wiki/architecture/caching/`).
+- `[[note]]`, `[[note|label]]`, `[[note#Heading]]` diselesaikan plugin remark; link rusak/ambigu/link ke draft menggagalkan `check:links`.
+- `draft: true` tersembunyi di produksi tetapi tampil di dev; link dari catatan publik ke draft gagal validasi.
+- `aliases` untuk nama alternatif link; `redirectFrom` untuk memindahkan URL lama (static `noindex` redirect).
+- `growthStage` (`seedling` → `budding` → `evergreen`) adalah sinyal editorial.
 
-## Routing
+## Routing dan Rendering
 
-- File-based routing di `src/pages/`.
-- Dynamic routes: `[id].astro`, `[...slug].astro`.
-- API routes: `src/pages/api/*.ts` dengan `export GET`, `export POST`, dll.
+- **File-based routing** di `src/pages/`; route dinamis `[...slug].astro` memetakan catatan dan halaman kategori.
+- **Endpoint statis**: `rss.xml.ts`, `tag/[tag]/rss.xml.ts`, `llms.txt.ts`, `robots.txt.ts`, `raw/[...slug].md.ts` (Markdown mentah `text/plain`).
+- **Halaman kategori** dibuat otomatis untuk folder tanpa catatan di slug yang sama.
+- **Island**: proyek ini sengaja **tanpa framework island**; interaksi memakai script Astro kecil (code copy, heading anchor, search dialog, drawer seluler). Jika suatu saat butuh framework, hanya area interaktif yang di-island dan memerlukan persetujuan eksplisit.
 
-## Styling
+## Penulisan dan Fitur Markdown/MDX
 
-- **Tailwind CSS** default untuk styling.
-- **Scoped styles** di `.astro` files:
+- **Callouts**: `> [!note]`, `[!tip]`, `[!important]`, `[!warning]`, `[!caution]` via `remark-github-blockquote-alert` / `remarkAdmonitions`.
+- **Mermaid statis**: blok ` ```mermaid ` dirender menjadi SVG saat build lewat Pele — tanpa JavaScript klien.
+- **Math**: `remark-math` + `rehype-katex`; **definition list**: `remark-deflist`; **highlight/sub/sup** via `remarkCustomSyntax`/`remark-supersub`.
+- **MDX** dipakai hanya bila butuh komponen seperti `FileTree`; catatan biasa tetap `.md`.
+- **External link**: `rehypeExternalLinks` menambah `target="_blank"` + `rel` (kecuali link internal/tertentu).
+- **Gambar** wajib alt bermakna; `rehypeLazyImages` menambahkan lazy loading.
 
-```astro
-<style>
-  h1 {
-    color: blue;
-  }
-</style>
-```
+## Styling dan Design System
+
+- **Tailwind CSS v4** lewat `@tailwindcss/vite`; token semantik di CSS (`bg-primary`, `text-muted-foreground`, `bg-muted`), bukan raw color.
+- Gaya prosa diatur di `src/assets/styles/prose.css`; komponen generik di `src/components/ui/`, komponen khusus wiki di `src/components/wiki/`.
+- Tema terang/gelap memakai token yang sama; cek tabel lebar, diagram, dan callout di kedua tema serta lebar mobile.
+- Tipografi repo wiki: heading Spectral, body Geist, metadata Geist Mono (detail di `docs/design-system.md`).
+
+## Search, SEO, dan Discovery
+
+- **Pagefind** mengindeks hasil build statis untuk pencarian lokal tanpa layanan pihak ketiga.
+- **RSS**: feed situs dan per-tag; **sitemap** via `@astrojs/sitemap` (redirect dikecualikan).
+- **llms.txt** dan `/.well-known/*` untuk agen; `raw/<note>.md` menyajikan sumber Markdown.
+- **Metadata**: title, description, canonical, Open Graph; JSDoc/JSON-LD bila relevan.
+
+## Testing dan Quality Gates
+
+- `bun test` untuk logika `src/lib/wiki/` dan script; `bun run test:scale` untuk 500–1000 catatan sintetis.
+- Playwright smoke terhadap `dist/` (navigasi, search Pagefind, filter sidebar) + axe accessibility light/dark + Lighthouse CI.
+- `bun run validate` menjalankan sync, lint, format, link check, test, typecheck, build dengan budget per perintah.
+- Detail test di [[stacks/astro/testing-guide|Testing Astro & Bun Test]] dan [[guides/testing/e2e-playwright|E2E Playwright]]; CI di [[stacks/astro/ci-cd-pipeline|CI/CD Astro]].
 
 ## Deployment
 
-- **Static**: `output: 'static'` (default) — deploy ke Vercel, Cloudflare Pages, GitHub Pages.
-- **SSR**: `output: 'server'` dengan adapter (Vercel, Node).
+- **Cloudflare Pages/Workers** untuk situs statis: `bun run deploy:cloudflare` (`bunx wrangler pages deploy`).
+- Header keamanan di `public/_headers` (CSP, HSTS, X-Frame-Options, Referrer-Policy); referensi blog menambah Worker untuk `Content-Signal` dan header dinamis.
+- `output: "static"` default; SSR hanya jika ada kebutuhan nyata dan adapter dipilih eksplisit.
 
 ## Dev Command
 
 ```bash
-# Dev server
-astro dev
-
-# Background mode
-astro dev --background
-astro dev stop
+bun run dev                # astro dev
+astro dev --background     # mode background untuk agen
 astro dev status
 astro dev logs
+astro dev stop
 ```
+
+## Local Environment Setup
+
+Setup lengkap environment development Astro (package manager, Biome/Oxlint/Prettier, hk/Lefthook, Content Collections, testing, CI/CD) → [[astro-local-env|Astro Local Environment Setup]].

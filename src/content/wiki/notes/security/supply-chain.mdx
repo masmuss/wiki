@@ -1,0 +1,63 @@
+---
+title: "Dependensi dan Rantai Pasok"
+description: "Pemeriksaan keamanan dependensi dan supply chain: govulncheck, audit Bun/Composer, CodeQL, pin GitHub Actions, Dependabot, dan SECURITY.md."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["security", "supply-chain", "govulncheck", "codeql"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck)
+- [GitHub CodeQL](https://codeql.github.com/docs/)
+- [GitHub Dependabot](https://docs.github.com/en/code-security/dependabot)
+- [GitHub Security Advisories](https://docs.github.com/en/code-security/security-advisories)
+- [Bun Documentation](https://bun.sh/docs)
+- [Composer Audit](https://getcomposer.org/doc/03-cli.md#audit)
+
+## Audit Dependensi
+
+```bash
+# Go
+govulncheck ./...
+go list -m -u all
+
+# JavaScript / Bun
+bun audit
+
+# PHP / Composer
+composer audit
+```
+
+- `govulncheck ./...` dijadwalkan di CI Go (harian via cron atau `workflow_dispatch`), bukan di setiap PR; lihat [[stacks/golang/ci-cd-pipeline|CI Go]].
+- Audit JS/PHP dijalankan berkala dan sebelum rilis.
+- Update kerentanan kritis dalam 7 hari; jangan menunda dengan alasan "belum ada waktu".
+
+## CodeQL dan Code Scanning
+
+- Aktifkan CodeQL code scanning untuk repository (default setup atau `github/codeql-action`).
+- Perlakukan temuan seperti bug biasa: perbaiki penyebabnya; jangan hanya menambah suppress komentar.
+- Repo referensi wiki pernah memperbaiki temuan CodeQL; jadikan temuan scanner sebagai bagian alur PR, bukan laporan terpisah yang diabaikan.
+
+## Mengunci Rantai Pasok
+
+- **Pin GitHub Actions** ke commit SHA untuk workflow yang menyentuh kode atau rilis (contoh di boilerplate SaaS); minimal major version yang dirawat.
+- **Arahkan Dependabot ke `dev`** agar pembaruan dependensi mengikuti alur PR dan CI yang sama.
+- **Jangan commit lockfile ganda**; lockfile harus ikut di-commit dan dipakai `--frozen-lockfile` di CI.
+- **Tinjau script instalasi** dari dependensi baru; `bun install --frozen-lockfile --ignore-scripts` di CI mengurangi risiko supply chain pada job yang tidak membutuhkan lifecycle script.
+- Untuk paket internal, gunakan registry privat/workspace dan review perubahan versi.
+
+## Pelaporan Kerentanan
+
+Repo menyediakan `SECURITY.md` dengan jalur GitHub private vulnerability reporting:
+
+- Jangan laporkan celah lewat issue publik.
+- Sertakan deskripsi, langkah reproduksi, versi/commit terdampak, dan dampak.
+- Jangan menyertakan secret atau data pribadi nyata.
+
+## Skill dan Referensi
+
+- Panduan internal: [[notes/security/overview|Security Standards]] dan [[stacks/golang/security-guide|Keamanan Go]].
+- Skill Cloudflare untuk konfigurasi deployment/headers: `cloudflare/skills@cloudflare` dan `cloudflare/skills@wrangler` (temukan lewat `bunx skills find cloudflare`).

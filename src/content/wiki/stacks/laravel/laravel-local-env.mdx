@@ -1,0 +1,64 @@
+---
+title: "PHP & Laravel Local Environment"
+description: "Setup lokal proyek Laravel: PHP dan extension, Composer, artisan, Pint, PHPStan, serta layanan database untuk development dan test."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["setup", "php", "laravel", "composer"]
+isPinned: false
+growthStage: "seedling"
+aliases: ["getting-started/local-environment/php-laravel"]
+redirectFrom: ["getting-started/local-environment/php-laravel"]
+---
+
+## Official Documentation
+
+- [Laravel Documentation](https://laravel.com/docs)
+- [Laravel Installation](https://laravel.com/docs/installation)
+- [Composer Documentation](https://getcomposer.org/doc/)
+- [PHP Documentation](https://www.php.net/docs.php)
+- [Laravel Pint](https://laravel.com/docs/pint)
+
+Stack Laravel dipertahankan sebagai referensi. Environment-nya berbeda dari stack Bun dan Go.
+
+## Prasyarat
+
+| Tool         | Versi / fungsi               | Instalasi                       |
+| ------------ | ---------------------------- | ------------------------------- |
+| PHP          | >= 8.2 dengan extension umum | `brew install php`              |
+| Composer     | dependency manager PHP       | `brew install composer`         |
+| Node/Bun     | build aset (Vite)            | Bun latest atau Node 26         |
+| MySQL/SQLite | database lokal               | Docker Compose atau MySQL lokal |
+| Redis        | cache/queue bila dipakai     | Docker Compose                  |
+
+## Setup Proyek
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan serve
+```
+
+Build aset:
+
+```bash
+bun install
+bun run dev
+```
+
+Dependensi PHP ada di `composer.json` dan `composer.lock`; jangan mencampur dengan package manager JS untuk dependensi PHP.
+
+## Tooling
+
+```bash
+./vendor/bin/pint                 # format
+./vendor/bin/phpstan analyse --memory-limit=2G
+php artisan test
+```
+
+- Konfigurasi lint ada di [[stacks/laravel/lint-format|Linting Laravel]].
+- CI Laravel ada di [[stacks/laravel/ci-cd-pipeline|CI Laravel]].
+- Environment variable mengikuti `.env.example`; laporkan secret lewat jalur privat, bukan issue publik.
+
+Lihat [[getting-started/local-environment/overview|Local Environment Setup]] untuk perbandingan dengan runtime lain.

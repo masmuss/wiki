@@ -1,0 +1,135 @@
+---
+title: "Role, Status, dan Alur Kerja Jira"
+description: "Pola peran produk dan tim di Jira: aktor requirement, reporter/assignee/reviewer/QA, status To Do sampai Done, Definition of Ready/Done, dan bukti komentar."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["project-management", "roles", "workflow", "jira"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Jira Software Cloud Documentation](https://support.atlassian.com/jira-software-cloud/)
+- [What is an Epic](https://support.atlassian.com/jira-software-cloud/docs/what-is-an-epic/)
+- [JQL Advanced Search](https://support.atlassian.com/jira-software-cloud/docs/use-advanced-search-with-jira-query-language-jql/)
+- [Agile Manifesto](https://agilemanifesto.org/)
+- [OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
+
+## Dua Jenis "Role" yang Harus Dibedakan
+
+1. **Aktor produk** — peran pengguna di aplikasi (inputter, approver, verifier, viewer, self-service, external/guardian, admin) yang menentukan izin dan scope data.
+2. **Peran tim di Jira** — reporter/requester, penulis spec, assignee implementasi (BE/FE), reviewer, QA, stakeholder yang memberi feedback/UAT.
+
+Tiket yang baik menyebut **aktor produk** di requirement dan **pemilik pekerjaan** (layer/assignee) di subtask.
+
+## Aktor Produk: Archetype dan Batas Scope
+
+| Archetype             | Contoh perilaku yang ditulis di tiket                                                               |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| **Inputter**          | Boleh membuat/mengubah data pada scope tertentu; validasi dan batas field jelas                     |
+| **Verifier**          | Memeriksa kelengkapan/kebenaran data; boleh menolak/mengembalikan; tidak menandatangani tahap akhir |
+| **Approver**          | Menyetujui tahap tertentu; biasanya tidak menginput data yang disetujuinya                          |
+| **Viewer/observer**   | Hanya membaca; sering dibatasi ke unit/sekolah/jenjang tertentu; tidak boleh mengubah               |
+| **Self-service**      | Hanya data milik sendiri; tidak boleh melihat data rekan/pelamar lain/PII sensitif                  |
+| **External/guardian** | Hanya record yang tertaut ke akunnya (mis. orang tua → anak); tanpa akses modul internal            |
+| **Admin/platform**    | Izin tertinggi yang terbatas; role sistem tidak bisa diubah/dihapus lewat API biasa                 |
+
+Aturan menulis aktor di tiket:
+
+- **Sebut aktor secara eksplisit** di Story/Subtask (bagian `Aktor` atau Acceptance Criteria). Jangan menulis "user" generik bila ada beberapa role.
+- **Sebut batas data (scope)**: "guru hanya kelas yang diampu", "kabid hanya jenjang dalam scope", "orang tua hanya anak yang tertaut", "mismatch org → 404".
+- **Bedakan input vs verify vs approve** (pemisahan tugas): approver tidak menginput; inputter tidak menyetujui; verifier tidak menandatangani.
+- **Role sistem/kustom**: ikuti katalog permission di [[architecture/rbac|RBAC]]. Jangan membuat role baru di deskripsi tanpa usulan ke katalog; role sistem (`is_system`) tidak boleh dihapus/diedit lewat API.
+- **Dampak per aktor** ditulis sebagai Acceptance Criteria per peran atau tabel aktor × aksi bila fitur lintas peran.
+- **Respons pelanggaran**: belum login `401`, tidak punya permission `403`, data di luar scope organisasi `404` agar keberadaan data asing tidak terdeteksi.
+- **Data pribadi** (dokumen karyawan, foto, nilai anak) harus menyebut pemilik, siapa yang boleh membaca, dan audit event bila diubah.
+
+## Peran Tim di Jira
+
+| Peran tim                             | Tanggung jawab                                                                  | Bukti yang diharapkan                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Requester / Stakeholder**           | Memberi kebutuhan/feedback (review UI, kebijakan, temuan QA)                    | Catatan review, label batch (`feedback-<DD-MM>`), contoh data/file                        |
+| **Penulis spec / pemilik Epic-Story** | Menjaga Epic/Story: tujuan, aktor, scope, aturan bisnis, AC, metrik, dependency | Epic/Story lengkap, AC terukur, dependency link, update deskripsi                         |
+| **Assignee (BE/FE)**                  | Mengimplementasikan subtask sesuai kontrak; memperbarui status dan bukti        | PR/branch, test, hasil deploy, AC tercentang, catatan teknis                              |
+| **Reviewer**                          | Meninjau PR: kualitas, batas layer, test, konsistensi kontrak                   | Approval/komentar review; perubahan diminta diperbaiki sebelum merge                      |
+| **QA**                                | Memverifikasi AC di environment nyata, termasuk regresi/out-of-scope            | Subtask `[QA]`, checklist per peran/data, screenshot/request-response, `[BUG]` bila gagal |
+| **Stakeholder / UAT**                 | Menerima hasil di staging/dev, memberi feedback batch                           | Catatan UAT/feedback, tiket baru berlabel tanggal, atau sign-off                          |
+| **OPS / deploy**                      | Menjaga environment, pipeline, konfigurasi                                      | Tiket `[OPS]`, verifikasi environment, catatan rollback                                   |
+
+Aturan delegasi:
+
+- Assignment menentukan **siapa yang mengeksekusi**, bukan siapa yang bertanggung jawab atas scope produk. Penulis Epic/Story tetap menjaga pertanyaan dan prioritas.
+- Jika subtask didelegasikan, tulis konteks yang cukup di deskripsi (kontrak, file area, AC) dan tautkan ke tiket induk; jangan mengandalkan chat.
+- Tiket tanpa assignee harus tetap punya parent/AC dan ditriase rutin (lihat [[project-management/jira-maximizing|Memaksimalkan Jira]]).
+- Kolaborasi lintas layer memakai tautan tiket (BE ↔ FE ↔ QA) dan bukti, bukan komentar "sudah ya" tanpa bukti.
+
+## Status Workflow
+
+| Status          | Kapan dipakai                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| **To Do**       | Belum dikerjakan; sudah lolos Definition of Ready atau menunggu antrean                     |
+| **In Progress** | Sedang dikerjakan; cocok untuk pekerjaan aktif multi-langkah                                |
+| **In Review**   | Implementasi/subtask selesai, menunggu review PR, verifikasi QA, atau keputusan stakeholder |
+| **In Revision** | Dikembalikan untuk revisi setelah review/QA                                                 |
+| **Done**        | AC terpenuhi, bukti lengkap, tidak ada blocker                                              |
+
+Aturan perpindahan status:
+
+- **To Do → In Progress**: setelah DoR terpenuhi dan assignee mulai bekerja; tulis komentar singkat branch/scope.
+- **In Progress → In Review**: setelah PR terkirim dan test lokal lulus; sebutkan PR/link dan test yang dijalankan. Jika belum siap review, jangan pindah hanya untuk terlihat selesai.
+- **In Review → Done**: hanya bila reviewer/QA sudah memverifikasi AC, bukti dicatat, dan PR/merge/deploy selesai; untuk Story pastikan seluruh AC dan subtask kunci beres.
+- **In Review → In Revision**: bila reviewer/QA menemukan kekurangan; tulis temuan spesifik (skenario, data, kondisi) di komentar atau buka `[BUG]`.
+- **Story boleh tetap In Review** saat subtask sudah Done sampai Acceptance Criteria level produk dan QA selesai; Story tidak otomatis Done hanya karena salah satu layer selesai.
+- **Jangan** menutup tiket dengan komentar "sudah" tanpa bukti; **jangan** mengubah status tiket yang bukan milik scope tanpa izin.
+
+## Definition of Ready (siap dikerjakan)
+
+- [ ] Parent Epic/Story dan referensi URD/dokumen jelas
+- [ ] Tujuan/masalah, aktor, cakupan dan out-of-scope tertulis
+- [ ] Aturan bisnis/teknis + kontrak endpoint/data (bila perlu) cukup untuk implementasi
+- [ ] Acceptance Criteria terukur, mencakup peran/edge case
+- [ ] Dependency/blocker ditautkan; tidak menunggu keputusan rahasia di chat
+- [ ] Subtask layer (BE/FE/QA) direncanakan; label dan prioritas diisi
+- [ ] Pertanyaan kontrak/desain diklarifikasi ke pemilik requirement sebelum mulai
+
+## Definition of Done (bukti penyelesaian)
+
+- [ ] Semua Acceptance Criteria relevan tercentang dan diverifikasi
+- [ ] Test lulus (unit/integration/E2E sesuai layer); tanpa skip/retry untuk menyembunyikan kegagalan
+- [ ] PR direview dan di-merge ke branch target; konflik selesai
+- [ ] Deploy/kondisi environment terverifikasi: request/response, screenshot, atau langkah uji dicatat
+- [ ] OpenAPI/dokumentasi diperbarui bila kontrak/endpoint berubah
+- [ ] Data demo/placeholder/mock dibersihkan; tidak ada teks lama atau angka palsu tertinggal
+- [ ] Data uji sementara dihapus/dikembalikan; master yang diubah sementara dipulihkan
+- [ ] Risiko, gap, dan tiket lanjutan dicatat; tidak ada PII/secret di komentar/lampiran
+- [ ] Story Done hanya setelah QA/verifikasi level produk selesai (bukan hanya salah satu layer)
+
+## Komentar: Jejak Kerja, Bukan Obrolan
+
+Komentar yang baik membuat orang lain bisa mengikuti tanpa bertanya ulang:
+
+- **Pertanyaan klarifikasi sebelum implementasi**: daftar bernomor yang spesifik (field, endpoint, perilaku lock/snapshot, sumber data, izin role), mention pemilik, dan minta keputusan ditulis di deskripsi tiket.
+- **Jawaban klarifikasi**: jawab per nomor, sebutkan keputusan final (field, shape, tabel baru, perilaku locked, permission/scope), lalu minta update spesifikasi di deskripsi.
+- **Update progres/temuan**: bagian `Selesai` dan `Masih terbuka` dengan tiket terkait + bukti (test count, PR #, hasil cek layar).
+- **Verifikasi setelah deploy**: sebut environment, daftar perubahan, contoh request/response, skenario/peran yang dicek, dan cleanup data uji.
+- **Hindari**: komentar "done" tanpa konteks, diskusi keputusan penting hanya di komentar tanpa memperbarui deskripsi, atau menempel screenshot yang memuat token/secret.
+
+Template komentar siap pakai ada di [[project-management/templates|Template Tiket & Komentar]].
+
+## Alur QA, BUG, dan UAT
+
+1. **QA verifikasi** dilakukan pada subtask `[QA]` terpisah setelah BE/FE siap; QA memeriksa AC, regresi di luar scope, berbagai role, dan data nyata/kosong.
+2. **QA gagal → `[BUG]`**: buat tiket `[BUG]` dengan gejala, langkah/kondisi, expected vs actual, dampak, dan AC perbaikan; tautkan ke Story/QA. Jangan hanya menulis "gagal" di komentar.
+3. **Perbaikan bug** dikerjakan sebagai `[BE]`/`[FE]` (atau `[BUG]` sesuai skala), lalu QA memverifikasi ulang sebelum Done.
+4. **UAT/feedback stakeholder**: batch review diberi label tanggal (`feedback-<DD-MM>`, `draft-<DD-MM>`) dan ditriase menjadi Story perubahan/subtask baru yang ditautkan ke Epic/Story; gap yang ditunda diberi label `gap` dan dicatat di Epic.
+5. **Placeholder/mock** ditemukan saat audit → buat temuan dan bersihkan sebelum Story dianggap Done.
+
+## Ritme dan Kepemilikan
+
+- **Harian/aktif**: assignee memperbarui tiket yang sedang dikerjakan dan merespons pertanyaan yang di-mention.
+- **Mingguan**: triase tiket baru/unassigned, periksa antrean `In Review` dan `To Do` yang stale (lihat JQL di [[project-management/jira-maximizing|Memaksimalkan Jira]]), perbarui blocker/dependency.
+- **Per batch feedback**: kumpulkan review, buat Story/subtask terpisah dengan label tanggal, tautkan ke Epic/Story, perbarui prioritas bila perlu.
+- **Per milestone/rilis**: perbarui baseline status implementasi Epic/Story berdasarkan status subtask; tinjau gap dan tiket yang ditunda.
+
+Contoh nyata (komentar klarifikasi, update progres, verifikasi deploy) disimpan di draft internal, bukan di halaman publik. Untuk otomasi baca/tulis Jira lewat agent, lihat [[agents/mcp|MCP Servers]].

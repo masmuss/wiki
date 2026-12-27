@@ -1,0 +1,78 @@
+---
+title: "Linting & Formatting React Router"
+description: "Linting dan formatting React Router: Biome 2 di root monorepo, aturan a11y, guard script domain, dan hook Lefthook untuk file staged."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["lint", "format", "biome", "react"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Biome Documentation](https://biomejs.dev/)
+- [Biome Configuration](https://biomejs.dev/reference/configuration/)
+- [shadcn/ui](https://ui.shadcn.com/docs)
+- [Base UI](https://base-ui.com/react/overview/quick-start)
+- [Lefthook](https://lefthook.dev/)
+
+## Konfigurasi
+
+Aplikasi React memakai **Biome 2.5** di root monorepo untuk lint, format, dan organize import. Konfigurasi ada di `biome.json`; aturan aksesibilitas dan style disesuaikan untuk React/JSX. Cara umum konfigurasi Biome ada di [[getting-started/linting-formatting/biome|Biome]] (tool reference).
+
+Script root:
+
+```json
+{
+  "scripts": {
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint .",
+    "lint:fix": "biome lint --write .",
+    "check": "biome check .",
+    "check:fix": "biome check --write ."
+  }
+}
+```
+
+## Guard Script Domain
+
+Di luar Biome, aplikasi React punya pemeriksaan yang tidak bisa diwakili aturan generic:
+
+```bash
+bun run check:errors     # node scripts/check-error-usage.mjs
+bun run check:hr-rules   # node scripts/check-hr-rules.mjs
+```
+
+- Jalankan keduanya di pre-commit/Lefthook dan CI.
+- Jika menambah aturan domain baru, buat script di `scripts/` dan panggil dari hook yang sama agar tidak ada dua sumber kebenaran.
+
+## Lefthook
+
+```yaml
+pre-commit:
+  commands:
+    format:
+      run: bunx --bun @biomejs/biome format --write --no-errors-on-unmatched {staged_files}
+      stage_fixed: true
+    lint:
+      run: bunx --bun @biomejs/biome lint --no-errors-on-unmatched {staged_files}
+    errors:
+      run: bun run check:errors
+    typecheck:
+      run: bun run typecheck
+
+pre-push:
+  commands:
+    build:
+      run: bun run build
+```
+
+## Aturan Praktis
+
+- **Format hanya file staged** di pre-commit; `biome check .` penuh dijalankan di CI.
+- **Prefix `bunx --bun`** memastikan binary Biome berjalan di bawah Bun, konsisten dengan script repo.
+- **Komponen generated**: jangan mengubah manual hasil generate shadcn/ui; jika aturan Biome terlalu ketat, kecualikan path komponen di konfigurasi daripada menambah komentar ignore di file generated.
+- **Jangan menambah linter kedua** (ESLint/Prettier) selama repo sudah memakai Biome.
+
+Hook lain ada di [[getting-started/git-hooks/overview|Git Hooks]]; CI di [[stacks/react-router/ci-cd-pipeline|CI/CD React Router]].

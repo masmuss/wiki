@@ -1,0 +1,156 @@
+---
+title: "React Router Development Standards"
+description: "Standar React Router 8 framework mode: React 19, monorepo Bun + Turborepo, shadcn/ui + Base UI, Biome, Vitest, Playwright, OpenAPI."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["react", "react-router", "frontend", "typescript"]
+isPinned: false
+growthStage: "evergreen"
+---
+
+import FileTree from "@/components/wiki/FileTree.astro";
+
+## Official Documentation
+
+- [React Router Documentation](https://reactrouter.com/home)
+- [React Router Framework Installation](https://reactrouter.com/start/framework/installation)
+- [React Router Routing](https://reactrouter.com/start/framework/routing)
+- [React Router Data Loading](https://reactrouter.com/start/framework/data-loading)
+- [React Router Actions](https://reactrouter.com/start/framework/actions)
+- [React Router Route Module](https://reactrouter.com/start/framework/route-module)
+- [React Router Testing](https://reactrouter.com/start/framework/testing)
+- [React Router Deploying](https://reactrouter.com/start/framework/deploying)
+- [React Documentation](https://react.dev/)
+- [Vite Documentation](https://vite.dev/guide/)
+- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
+- [shadcn/ui](https://ui.shadcn.com/docs)
+- [Base UI](https://base-ui.com/react/overview/quick-start)
+- [React Hook Form](https://react-hook-form.com/docs)
+- [Zod](https://zod.dev/)
+- [openapi-typescript](https://openapi-ts.dev/)
+- [Biome](https://biomejs.dev/)
+- [Vitest](https://vitest.dev/guide/)
+- [Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
+- [Playwright](https://playwright.dev/docs/intro)
+
+## Stack Aktif
+
+Stack React yang dipakai sehari-hari adalah **React Router 8 framework mode** di aplikasi React, bukan Next.js. Next.js dipertahankan sebagai catatan referensi di [[stacks/react-next/overview|React & Next.js (Referensi)]].
+
+| Komponen    | Pilihan di aplikasi React                                                                            |
+| ----------- | ---------------------------------------------------------------------------------------------------- |
+| Framework   | `react-router` 8.4 framework mode (`@react-router/dev`, `@react-router/node`, `@react-router/serve`) |
+| UI runtime  | React 19.2 + React DOM 19.2                                                                          |
+| Build       | Vite 8 + `@tailwindcss/vite` + Tailwind CSS 4                                                        |
+| Bahasa      | TypeScript 5.9 strict; typecheck `react-router typegen && tsc`                                       |
+| Monorepo    | Bun workspaces (`apps/*`, `packages/*`) + Turborepo                                                  |
+| Lint/Format | Biome 2.5 (`biome check .`)                                                                          |
+| Komponen    | shadcn/ui + Base UI (`@base-ui/react`), `lucide-react`                                               |
+| Form        | `react-hook-form` + `@hookform/resolvers` + Zod 4                                                    |
+| Data/API    | Package `@app/api` berisi snapshot OpenAPI + tipe hasil `openapi-typescript`                         |
+| Test        | Vitest (node + jsdom) + Testing Library; Playwright E2E per app                                      |
+| Git hooks   | Lefthook                                                                                             |
+
+## Panduan Stack
+
+- [[stacks/react-router/react-router-local-env|Local Environment Setup]] — Bun workspaces, Turborepo, OpenAPI snapshot, Vitest, Playwright.
+- [[stacks/react-router/lint-format|Linting & Formatting React Router]] — Biome 2 dan guard script domain.
+- [[stacks/react-router/testing-guide|Testing React]] — Vitest per app/package dan Testing Library.
+- [[stacks/react-router/ci-cd-pipeline|CI/CD React Router]] — Turborepo, typegen, cache, Playwright HR.
+- [[stacks/react-router/structure|Struktur Monorepo Bun]] — apps React Router dan packages bersama.
+
+## Struktur Monorepo
+
+<FileTree>
+
+- Aplikasi React/
+  - apps/
+    - auth/ <span class="text-muted-foreground ml-2 text-xs font-sans"># React Router app</span>
+    - hr/ <span class="text-muted-foreground ml-2 text-xs font-sans"># React Router app: portal, rekrutmen, karyawan</span>
+    - school-management/ <span class="text-muted-foreground ml-2 text-xs font-sans"># React Router app</span>
+  - packages/
+    - api/ <span class="text-muted-foreground ml-2 text-xs font-sans"># klien + snapshot OpenAPI</span>
+    - auth/ <span class="text-muted-foreground ml-2 text-xs font-sans"># logika auth bersama</span>
+    - shared/ <span class="text-muted-foreground ml-2 text-xs font-sans"># tipe, util, konstanta</span>
+    - typescript-config/ <span class="text-muted-foreground ml-2 text-xs font-sans"># tsconfig bersama</span>
+    - ui/ <span class="text-muted-foreground ml-2 text-xs font-sans"># shadcn/ui + Base UI primitives</span>
+  - package.json <span class="text-muted-foreground ml-2 text-xs font-sans"># workspaces + script turbo</span>
+  - turbo.json
+  - biome.json
+  - lefthook.yml
+
+</FileTree>
+
+Detail workspace dan perintah root ada di [[stacks/react-router/structure|Struktur Monorepo Bun]]; setup lokal di [[react-router-local-env|React Router Local Environment Setup]].
+
+## Routing dan Route Module
+
+- Route didefinisikan di `app/routes.ts` (config-based routing), tiap route adalah route module di `app/routes/*.tsx`, entry root di `app/root.tsx`.
+- Satu app dalam satu folder `apps/<name>`; URL app berbeda host/path di belakang proxy. Navigasi internal memakai komponen `Link`/`NavLink` dari `react-router`, bukan `<a href>` untuk route internal.
+- Route module memuat `loader` (baca data), `action` (mutasi), `Component`/`ErrorBoundary` (UI). Tipe loader dibuat oleh `react-router typegen`; jangan menulis tipe data loader manual.
+- **Server vs client**: loader/action berjalan di server; jangan mengimpor modul server (`fs`, secret) ke komponen client. Gunakan module boundary untuk memisahkan `server` dan `client` code.
+
+```tsx
+// apps/hr/app/routes/healthz.ts
+export function loader() {
+  return Response.json({ ok: true });
+}
+```
+
+## Data Loading dan Mutasi
+
+- Baca data lewat `loader` + `useLoaderData` (atau `Route.LoaderArgs`), bukan `useEffect` fetch untuk data halaman.
+- Mutasi lewat `action` + `<Form method="post">` atau `useFetcher` untuk mutasi non-navigasi (toggle, simpan draft).
+- Revalidasi otomatis setelah action selesai; gunakan `shouldRevalidate` hanya bila perlu menghindari reload yang tidak penting.
+- Data table dan filter halaman membaca `request.url`/`URLSearchParams` di loader agar state bisa di-bookmark (filter, pencarian, halaman).
+- Untuk data yang dipakai banyak fitur, expose service di `app/features/<domain>/lib` + `services/`, lalu panggil dari loader.
+
+## Tipe API dan OpenAPI
+
+`packages/api` menyimpan `schema/openapi.json` dan `src/schema.d.ts` (generated dengan `openapi-typescript`). Script root:
+
+```bash
+bun run schema:fetch   # ambil ulang OpenAPI dari backend lalu generate tipe
+```
+
+- Jangan menulis ulang tipe request/response API secara manual; impor dari `@app/api`.
+- Jika backend berubah, refresh snapshot di commit terpisah agar diff kontrak API terlihat jelas saat review.
+- Package app memakai workspace alias `@app/api`, `@app/auth`, `@app/shared`, `@app/ui`.
+
+## UI, Form, dan Styling
+
+- Komponen generik di `packages/ui` (shadcn/ui + Base UI) dan `lucide-react` untuk ikon; jangan menambah library ikon kedua.
+- Tailwind CSS 4 lewat plugin `@tailwindcss/vite`; token warna semantik di CSS, bukan raw hex/kelas warna ad-hoc.
+- Form memakai `react-hook-form` + `@hookform/resolvers` + Zod; error per field ditampilkan konsisten.
+- Komponen fitur ada di `app/features/<domain>` (lib, komponen, service); halaman di `app/routes` tipis.
+- Gunakan `<Suspense>`/`HydrateFallback` untuk lazy route/chunk yang berat; `recharts` dipakai untuk chart di `hr`.
+
+## Autentikasi dan Otorisasi
+
+- Sesi dan role berasal dari backend SSO/layanan Go; frontend tidak menyimpan token sensitif di `localStorage`.
+- Guard route dilakukan di loader/action server (redirect/401) dan UI hanya menyembunyikan aksi; otorisasi selalu dicek server.
+- Halaman callback SSO ada di `apps/auth`; app lain mengarahkan ke sana bila sesi tidak valid.
+- `@app/auth` menyimpan helper bersama untuk sesi dan redirect.
+
+## Testing
+
+- **Unit/logika**: Vitest environment `node` di `app/features/**/lib/*.test.ts` (tahapan rekrutmen, format rupiah, validasi dokumen, jadwal, offboarding).
+- **Komponen**: Vitest + jsdom + `@testing-library/react` di `packages/ui` (`src/**/*.test.tsx`), setup di `src/test/setup.ts`.
+- **E2E**: Playwright per app; `bun run test:e2e:hr` menjalankan `playwright test -c apps/hr/playwright.config.ts`.
+- Detail di [[stacks/react-router/testing-guide|Testing React]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
+
+## Lint, Format, dan Git Hooks
+
+- Biome di root: `bun run check` / `bun run check:fix`; aturan a11y disesuaikan per proyek.
+- Script guard khusus: `check:errors` (aturan error envelope) dan `check:hr-rules` (aturan domain HR).
+- Lefthook pre-commit: Biome format/lint staged, `bun run check:errors`, typecheck; pre-push menjalankan build. Detail di [[getting-started/linting-formatting/biome|Biome]] dan [[getting-started/git-hooks/lefthook|Lefthook]].
+
+## CI/CD
+
+- Job memanggil script Turbo di root (`bun run lint`, `bun run typecheck`, `bun run test`, `bun run build`); cache `node_modules` dipakai bersama.
+- Typecheck `react-router typegen && tsc` per app; build `react-router build`.
+- Pola workflow ada di [[stacks/react-router/ci-cd-pipeline|CI/CD React Router]]; deploy mengikuti [[deployment]].
+
+## Local Environment Setup
+
+Setup lengkap environment development React Router (Bun, Turborepo, Biome, Lefthook, OpenAPI snapshot, Vitest, Playwright) → [[react-router-local-env|React Router Local Environment Setup]].

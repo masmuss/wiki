@@ -1,0 +1,114 @@
+---
+title: "Troubleshooting Go"
+description: "Debugging Go sistematis: peta gejala, nil pointer, race, deadlock, pprof, Delve, GODEBUG, GOFLAGS/GOMEMLIMIT, goose, dan endpoint yang mematikan proses."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["troubleshooting", "go", "golang", "pprof"]
+isPinned: false
+growthStage: "budding"
+aliases: ["notes/troubleshooting/golang"]
+redirectFrom: ["notes/troubleshooting/golang"]
+---
+
+## Official Documentation
+
+- [Go Documentation](https://go.dev/doc/)
+- [Go Testing](https://pkg.go.dev/testing)
+- [pprof](https://pkg.go.dev/net/http/pprof)
+- [Go Blog: Profiling Go Programs](https://go.dev/blog/pprof)
+- [GODEBUG](https://go.dev/doc/godebug)
+- [Delve](https://github.com/go-delve/delve)
+- [Goose](https://pressly.github.io/goose/)
+- [Go Race Detector](https://go.dev/doc/articles/race_detector)
+
+## Peta Gejala
+
+| Gejala                        | Langkah pertama                                                      |
+| ----------------------------- | -------------------------------------------------------------------- |
+| Build tidak compile           | baca error lengkap, cek build tag, `go list ./...`, `go vet ./...`   |
+| Output salah / logic bug      | tulis failing test, cek error handling, nil, off-by-one              |
+| Crash / panic                 | `GOTRACEBACK=all ./app`, `go test -race ./...`, baca stack trace     |
+| Kadang jalan, kadang gagal    | `go test -race ./... -count=10`                                      |
+| Program hang / deadlock       | `curl localhost:6060/debug/pprof/goroutine?debug=2` bila pprof aktif |
+| CPU tinggi / lambat           | CPU profile pprof, benchmark                                         |
+| Memori naik terus             | heap profile, cek goroutine leak, defer di loop                      |
+| Laptop freeze saat build/test | `GOFLAGS=-p=2`, `GOMEMLIMIT=5GiB`, batasi `-p`/`GOMAXPROCS`          |
+
+## Common Bugs Go
+
+- **Nil pointer**: cek nilai sebelum dereference, terutama pointer dari map atau hasil query.
+- **Typed nil interface**: `var err *MyError = nil; var e error = err` menghasilkan `e != nil`. Kembalikan `nil` literal atau pastikan tipe interface benar.
+- **Variable shadowing**: `err` yang di-shadow di dalam `if` tidak terlihat di luar; aktifkan `govet`/`shadow` di golangci-lint.
+- **Slice/map**: slice alias berbagi backing array; map tidak aman untuk akses konkuren (gunakan mutex atau `sync.Map` bila tepat).
+- **`defer` di dalam loop**: defer baru jalan saat fungsi selesai; bungkus per iterasi atau tutup manual.
+- **Error ditelan**: `_ = fn()` menyembunyikan kegagalan; selalu periksa, termasuk error dari `Close`.
+- **Context**: jangan memakai `context.Background()` di handler; teruskan `ctx` request. Untuk pekerjaan latar, pakai `context.WithoutCancel(ctx)` atau context sendiri.
+- **JSON unmarshal**: field tipe salah memberi error yang harus diperiksa; jangan abaikan `json.Unmarshal`.
+- **Resource leak**: tutup `rows`, `resp.Body`, file; cek `defer rows.Close()` setelah error check.
+
+## Pprof dan Delve
+
+Aktifkan pprof hanya di environment yang aman (di belakang auth atau network internal):
+
+```go
+import _ "net/http/pprof"
+```
+
+Ambil profil:
+
+```bash
+go tool pprof http://localhost:6060/debug/pprof/goroutine?debug=2
+go tool pprof http://localhost:6060/debug/pprof/heap
+go tool pprof http://localhost:6060/debug/pprof/profile?seconds=30
+```
+
+Debug dengan Delve:
+
+```bash
+dlv debug ./cmd/server --headless --listen=:2345
+dlv test ./internal/modules/auth/app
+```
+
+GODEBUG untuk tracing GC/scheduler: `GODEBUG=gctrace=1 ./app`.
+
+## Masalah Proyek Go
+
+### `go mod tidy` menggantung atau lambat
+
+```bash
+export GOPROXY=https://proxy.golang.org,direct
+export GOSUMDB=sum.golang.org
+go mod tidy
+```
+
+### Build/test memicu swap di laptop 8 GB
+
+```bash
+GOFLAGS=-p=2 GOMEMLIMIT=5GiB go build ./cmd/...
+go test -p 2 ./...
+task test:safe   # integration dengan GOMAXPROCS=2 nice -n 10
+```
+
+### Build gagal: undefined variable / file tidak ikut terkompilasi
+
+Cek build tag (`//go:build integration`) dan ekstensi `_test.go` yang hanya ikut saat `go test`. Jalankan `go list ./...` untuk memastikan package terdaftar.
+
+### Migration gagal (goose)
+
+```bash
+go run github.com/pressly/goose/v3/cmd/goose@latest \
+  -dir internal/outbound/database/migrations \
+  postgres "host=localhost port=5432 user=... dbname=... sslmode=disable" up
+```
+
+Atau lewat Taskfile: `task migrate`. Pastikan `goose_db_version` ada dan file migrasi valid.
+
+### Endpoint "get all" membuat proses mati
+
+Jangan memanggil `log.Fatal`/`os.Exit` di handler atau goroutine. Kembalikan error lewat `apperr` dan `response.WriteAppError`; pastikan goroutine tidak memakai `ctx` request yang sudah selesai dan tidak menulis ke channel yang sudah ditutup. Cek log terstruktur dengan `request_id`.
+
+### Mock stale setelah ubah interface
+
+Jalankan `task mocks` lalu commit hasil `test/mocks`; `pre-push` menjalankan `task mocks:check` untuk mendeteksi mock usang sebelum push.
+
+Kembali ke [[notes/troubleshooting/overview|Troubleshooting Guide]]; detail test Go di [[stacks/golang/testing-guide|Testing Go]].

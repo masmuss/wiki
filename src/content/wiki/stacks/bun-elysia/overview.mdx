@@ -1,0 +1,168 @@
+---
+title: "Bun & Elysia Development Standards"
+description: "Standar backend Bun + Elysia: modular monolith, Drizzle + MySQL, Better Auth OTP, event bus, rate limit Redis, React Email, Pino, dan bun test."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["bun", "elysia", "typescript", "backend"]
+isPinned: false
+growthStage: "budding"
+---
+
+import FileTree from "@/components/wiki/FileTree.astro";
+
+## Official Documentation
+
+- [Bun Documentation](https://bun.sh/docs)
+- [Elysia Documentation](https://elysiajs.com/)
+- [Elysia Routing](https://elysiajs.com/essential/route.html)
+- [Elysia Plugins](https://elysiajs.com/essential/plugin.html)
+- [Elysia Validation](https://elysiajs.com/essential/validation.html)
+- [Drizzle ORM](https://orm.drizzle.team/docs/overview)
+- [Better Auth](https://www.better-auth.com/docs)
+- [Better Auth + Elysia](https://www.better-auth.com/docs/integrations/elysia)
+- [React Email](https://react.email/)
+- [Resend Documentation](https://resend.com/docs)
+- [Pino](https://getpino.io/)
+- [elysia-rate-limit](https://github.com/rayriffy/elysia-rate-limit)
+- [Biome](https://biomejs.dev/)
+- [Lefthook](https://lefthook.dev/)
+
+## Ringkasan
+
+Stack ini diambil dari proyek referensi e-commerce — backend e-commerce **modular monolith** dengan Bun + Elysia. Ini adalah stack backend Bun yang aktif; Hono tetap dipertahankan sebagai referensi di [[stacks/bun-hono/overview|Bun & Hono]].
+
+| Kebutuhan        | Pilihan di referensi e-commerce                                       |
+| ---------------- | --------------------------------------------------------------------- |
+| Runtime          | Bun (`bun run --watch src/index.ts`)                                  |
+| Framework HTTP   | Elysia + `@elysia/openapi` untuk dokumentasi Swagger `/docs`          |
+| Validasi         | TypeBox (`drizzle-typebox`) pada skema module                         |
+| Database         | MySQL 8.4 + Drizzle ORM (`mysql2`), migrasi `drizzle-kit`             |
+| Auth             | Better Auth (email + password, email OTP) + plugin Elysia             |
+| Session/rate lim | Redis (`ioredis`, `@better-auth/redis-storage`) + `elysia-rate-limit` |
+| Email            | React Email + Resend; preview `email:dev`                             |
+| Arsitektur       | Modular monolith + `EventBus` in-memory                               |
+| Logging          | Pino (JSON) + middleware HTTP request log                             |
+| Lint/Format      | Biome 2.5                                                             |
+| Git hooks        | Lefthook                                                              |
+| Test             | `bun test` (unit, E2E auth, HTTP smoke)                               |
+
+## Panduan Stack
+
+- [[stacks/bun-elysia/lint-format|Linting & Formatting Bun + Elysia]] — Biome 2 dan typecheck `tsc`.
+- [[stacks/bun-elysia/ci-cd-pipeline|CI/CD Bun + Elysia]] — MySQL/Redis service, `bun test`, E2E OTP, Docker.
+- [[guides/ci-cd/quality-gates|Quality gates tambahan]] — fallow, CodeQL, audit, rilis.
+- [[standards/project-structure/overview|Project Structure Standards]] — aturan root dan README lintas stack.
+
+## Struktur Proyek
+
+<FileTree>
+
+- Referensi e-commerce/
+  - src/
+    - index.ts <span class="text-muted-foreground ml-2 text-xs font-sans"># entry point + agregasi route</span>
+    - core/
+      - db.ts
+      - redis.ts
+      - env.ts <span class="text-muted-foreground ml-2 text-xs font-sans"># validasi environment</span>
+      - logger.ts
+      - event-bus.ts
+      - service.ts
+    - plugins/
+      - auth.ts
+      - iam.ts <span class="text-muted-foreground ml-2 text-xs font-sans"># macro permission RBAC</span>
+      - error.ts
+      - rate-limit.ts
+      - otp-rate-limit.ts
+    - modules/
+      - auth/
+      - iam/
+      - mailer/
+      - orders/
+      - products/
+      - users/
+    - emails/ <span class="text-muted-foreground ml-2 text-xs font-sans"># template React Email</span>
+  - drizzle/ <span class="text-muted-foreground ml-2 text-xs font-sans"># SQL migration</span>
+  - scripts/ <span class="text-muted-foreground ml-2 text-xs font-sans"># seed + util</span>
+  - test/
+  - docker/
+  - package.json
+
+</FileTree>
+
+## Modular Monolith dan Event Bus
+
+- Setiap domain tinggal di `src/modules/<domain>/` dengan `index.ts` (plugin Elysia), `service.ts`, `schema.ts`, `types.ts`, dan `listeners.ts`.
+- Komunikasi lintas modul yang tidak harus sinkron dilakukan lewat `EventBus` in-memory (`src/core/event-bus.ts`), mis. checkout → reservasi stok dan pembuatan order.
+- Handler tetap tipis: validasi di skema, logika bisnis di service, efek samping lintas modul lewat event.
+- Plugin bersama di `src/plugins/`: auth, IAM macro (`iam: { permission: "..." }`), error handler, dan rate limit.
+
+```ts
+// contoh pola module + service
+export const orders = new Elysia({ prefix: "/orders" }).use(auth).post(
+  "/checkout",
+  async ({ body, store }) => {
+    const order = await orderService.checkout(store.userId, body);
+    return { data: order };
+  },
+  { body: checkoutSchema },
+);
+```
+
+- Validasi request memakai skema TypeBox (dengan `drizzle-typebox` agar tipe sejalan dengan tabel Drizzle); jangan memvalidasi manual di body handler.
+- Error dilempar dengan tipe konsisten dan ditangani plugin `error.ts` sehingga respons error seragam.
+
+## Database dan Migrasi
+
+- Drizzle + MySQL 8.4; schema per modul di `src/modules/<domain>/schema.ts`, konfigurasi `drizzle.config.ts`.
+- Script: `bun run db:generate`, `bun run db:check`, `bun run db:migrate`, `bun run db:push`, `bun run db:seed`, `bun run db:studio`.
+- Gunakan `db:migrate` (file SQL di `drizzle/`) untuk perubahan skema; `db:push` hanya untuk eksperimen lokal.
+- Docker Compose dev (`docker/compose.yml`): MySQL + app; `bun run docker:dev`, `docker:down`, `docker:logs`, `docker:migrate`, `docker:seed`.
+- Env database (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USER`, `DB_PASSWORD`, dll) divalidasi di `src/core/env.ts`.
+
+## Auth, IAM, dan Email
+
+- **Better Auth** menangani email + password dan email OTP; sesi disimpan di MySQL dengan Redis sebagai secondary storage untuk akses cepat dan rate limit.
+- Plugin `auth.ts` memasang handler Better Auth di Elysia; `iam.ts` menyediakan macro permission untuk fine-grained RBAC pada route.
+- **OTP rate limit** punya plugin terpisah (`otp-rate-limit.ts`) dengan test lifecycle; pastikan path limiter disesuaikan saat rute berubah.
+- **Rate limit global** 100 req/menit dan auth 10 req/menit via `elysia-rate-limit`.
+- **Email** dibuat dengan React Email (`src/emails/*.tsx`) dan dikirim lewat Resend (`src/modules/mailer`); `bun run email:dev` untuk preview template di port 3001.
+- Cookie/sesi mengikuti panduan Better Auth: secret >= 32 karakter, `trustedOrigins`, `useSecureCookies` di produksi.
+
+## Logging dan OpenAPI
+
+- **Pino** untuk log JSON terstruktur + middleware request logging; jangan log secret, token OTP, atau password.
+- **OpenAPI** dihasilkan `@elysia/openapi` dan dapat diakses di `/docs`; skema module mendokumentasikan body/response.
+- Plugin `error.ts` memetakan error domain ke status HTTP yang konsisten.
+
+## Testing
+
+```bash
+bun test                                  # unit + integration
+AUTH_E2E=1 bun test test/modules/auth/auth-e2e.test.ts
+AUTH_HTTP_E2E=1 bun test test/modules/auth/http-smoke.test.ts
+```
+
+- Test auth mencakup alur OTP, reset password kedaluwarsa, kegagalan pengiriman email (audit), dan rate limit.
+- Jalankan test yang membutuhkan env/DB dengan `--env-file=.env.local`.
+- Unit test domain (service, schema) cepat dan tidak menyentuh jaringan; E2E memakai HTTP nyata ke app.
+
+## Lint, Hooks, dan CI
+
+- Biome: `bun run format`, `bun run lint`, `bun run check` (dengan `--fix` pada lint/check).
+- Lefthook (`prepare: lefthook install`) untuk pre-commit format/lint.
+- Workflow CI/CD mengikuti pola Bun di [[stacks/bun-elysia/ci-cd-pipeline|CI/CD Bun + Elysia]]; test service database dijalankan untuk test integrasi E2E.
+
+## Quick Start
+
+```bash
+bun install
+cp .env.example .env.local
+# isi DB_*, BETTER_AUTH_URL, BETTER_AUTH_SECRET (>= 32 karakter)
+bun run docker:dev
+bun run db:migrate
+bun run db:seed
+bun run dev        # API + Swagger di /docs
+bun run email:dev  # preview React Email di :3001
+```
+
+_Referensi: proyek referensi e-commerce._ Bandingkan dengan [[stacks/bun-hono/overview|Bun & Hono]] dan lihat [[standards/project-structure/overview|Project Structure]].

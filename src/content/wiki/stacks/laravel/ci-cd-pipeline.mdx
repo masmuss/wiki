@@ -1,0 +1,77 @@
+---
+title: "CI untuk Laravel"
+description: "Workflow GitHub Actions untuk proyek Laravel: setup PHP dan Composer, service MySQL dengan health check, Pint, PHPStan, dan artisan test."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["ci-cd", "laravel", "php", "github-actions"]
+isPinned: false
+growthStage: "seedling"
+aliases: ["guides/ci-cd/laravel"]
+redirectFrom: ["guides/ci-cd/laravel"]
+---
+
+## Official Documentation
+
+- [Laravel Documentation](https://laravel.com/docs)
+- [Laravel Pint](https://laravel.com/docs/pint)
+- [PHPStan](https://phpstan.org/)
+- [shivammathur/setup-php](https://github.com/shivammathur/setup-php)
+- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+
+Stack Laravel dipertahankan sebagai referensi. Workflow-nya memakai PHP dan MySQL, bukan Bun sebagai runtime utama.
+
+```yaml
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, pdo_mysql
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env
+      - run: php artisan key:generate
+      - run: php artisan migrate --force
+      - run: ./vendor/bin/pint --test
+      - run: ./vendor/bin/phpstan analyse --memory-limit=2G
+      - run: php artisan test
+```
+
+## Catatan
+
+- **Versi PHP** mengikuti `composer.json`; samakan di lokal dan CI.
+- **Health check MySQL** harus cocok dengan kredensial service; jangan pakai nama database yang tidak ada.
+- **`migrate --force`** hanya untuk environment test/CI.
+- **Composer cache**: tambahkan `actions/cache` untuk `~/.cache/composer/files` bila install jadi bottleneck.
+- **Pint dan PHPStan** dijalankan sebagai langkah terpisah agar kegagalan gaya kode dan error tipe mudah dibedakan ([[stacks/laravel/lint-format|Linting Laravel]]).
+- **Frontend assets** dibangun dengan Bun/Node hanya bila test membutuhkan hasil build (`bun install && bun run build`).
+
+Lihat [[guides/ci-cd/overview|CI/CD Pipeline]] untuk aturan umum.

@@ -1,111 +1,140 @@
 ---
 title: "Analytics & Monitoring"
-description: "Setup analytics dan monitoring untuk aplikasi."
+description: "Observability: slog JSON dan request_id, Loki/Alloy/Grafana, metrik Prometheus, health checks, Pino di Elysia, dan alert."
 createdAt: 2026-07-09
-updatedAt: 2026-07-09
+updatedAt: 2026-12-27
 tags: ["analytics", "monitoring", "observability"]
 isPinned: false
-growthStage: "seedling"
+growthStage: "budding"
 ---
 
-## Frontend Analytics
+## Official Documentation
 
-### Google Analytics 4 (GA4)
+- [Prometheus Documentation](https://prometheus.io/docs/introduction/overview/)
+- [Grafana Documentation](https://grafana.com/docs/)
+- [Grafana Loki](https://grafana.com/docs/loki/latest/)
+- [Grafana Alloy](https://grafana.com/docs/alloy/latest/)
+- [OpenTelemetry Documentation](https://opentelemetry.io/docs/)
+- [Pino](https://getpino.io/)
+- [Google Analytics 4](https://developers.google.com/analytics/devguides/collection/ga4)
+- [Sentry Documentation](https://docs.sentry.io/)
 
-Setup untuk Astro / Next.js / SvelteKit:
+## Prinsip
 
-```ts
-// lib/analytics.ts
-export function trackEvent(name: string, params?: Record<string, any>) {
-    if (typeof window !== 'undefined' && window.gtag) {
-        window.gtag('event', name, params);
-    }
-}
+- **Observability tanpa kode per handler** (layanan Go): logging request, validation, query, metrics, dan audit dipasang di layer middleware/infrastruktur; endpoint baru otomatis dapat logging dan metrics.
+- **Satu request, satu baris log**; error dan event bisnis ditambahkan hanya bila relevan.
+- **`request_id`** mengikat seluruh log satu request; klien dan support bisa menyebut ID ini.
+- **Jangan log body request, secret, atau PII** (NIK, password, token, OTP). Identitas dibatasi `user_id`, `org_id`, `email` (untuk korelasi akun) dan pelaporan error memakai kode.
+- Metric **jangan** memakai path mentah ber-kardinalitas tinggi; gunakan pola route chi (`/employees/{id}`).
 
-// Usage
-<button onclick={() => trackEvent('download_cv', { format: 'pdf' })}>
-    Download CV
-</button>
-```
+## Logging di layanan Go (Go + slog)
 
-### Privacy-First Alternatif
+| Layer      | Lokasi                             | Isi                                                                                                              | Level                 |
+| ---------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------- |
+| Transport  | `inbound/middleware.RequestLogger` | `request_id`, `method`, `route`, `status`, `bytes`, `duration`, `ip`, `user_agent`, `user_id`, `org_id`, `email` | INFO; ERROR untuk 5xx |
+| Validation | paket validate aplikasi            | bind/decode gagal, field yang gagal                                                                              | WARN                  |
+| Data       | logger database aplikasi           | error SQL, **slow query (>200 ms)**, statement lain                                                              | ERROR / WARN / DEBUG  |
+| Business   | service (`log.InfoContext`, dll.)  | event domain penting                                                                                             | bebas                 |
+| Security   | paket audit aplikasi               | auth failure, aksi sensitif                                                                                      | INFO / WARN           |
 
-- **Plausible**: Lightweight, no cookie, open source.
-- **Umami**: Self-hosted analytics.
-- **PostHog**: Product analytics + feature flags.
+- `logger.ContextHandler` menyalin `request_id` dari context ke setiap log downstream.
+- Format ditentukan `APP_DEBUG`: `true` = text handler level debug (lokal), `false` = JSON handler level info (production). Variabel `LOG_LEVEL` dicadangkan; jangan menambah handler manual di handler.
+- Route tak dikenal dicatat sebagai `unmatched`.
+- Query sukses diam di info (terlihat di debug); hanya request line yang muncul untuk request sehat.
 
-## Backend Monitoring
-
-### Structured Logging
-
-Go dengan slog:
-
-```go
-logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-logger.Info("user_created", "user_id", user.ID, "email", user.Email)
-```
-
-Output:
+Contoh log:
 
 ```json
 {
-  "time": "2026-07-09T10:00:00Z",
+  "time": "2026-12-26T10:00:00Z",
   "level": "INFO",
-  "msg": "user_created",
-  "user_id": "123",
-  "email": "test@example.com"
+  "msg": "http_request",
+  "request_id": "abc-123",
+  "method": "POST",
+  "route": "/employees",
+  "status": 201,
+  "duration": 12,
+  "user_id": "...",
+  "org_id": "..."
 }
 ```
 
-### Metrics
+Query di Loki (Grafana):
 
-Prometheus + Grafana untuk Go services:
-
-```go
-import "github.com/prometheus/client_golang/prometheus"
-
-var requestDuration = prometheus.NewHistogramVec(
-    prometheus.HistogramOpts{
-        Name: "http_request_duration_seconds",
-        Help: "HTTP request duration",
-    },
-    []string{"method", "path", "status"},
-)
+```logql
+{container="api"} | json | request_id="abc-123"
+{container="api"} | json | stage="validate"
+{container="api"} | json | level="ERROR" | msg="http_request"
+{container="api"} | json | msg="slow query"
 ```
 
-### Health Checks
+Stack pengumpul log: **Alloy** mengirim ke **Loki**, **Grafana** sebagai UI; log container ditulis JSON ke stdout (Docker `json-file` dengan rotasi atau driver log).
 
-Setiap service harus expose:
+## Metrics Prometheus (layanan Go)
 
-```
-GET /health → {"status": "ok"}
-GET /ready → {"status": "ok"}  // DB connected, dependencies ready
-```
+`GET /metrics` mengekspos format Prometheus dari paket metrics aplikasi (tanpa auth di route; batasi akses di level jaringan/proxy).
 
-## Error Tracking
+| Metrik                          | Tipe      | Label                       | Arti                                                                            |
+| ------------------------------- | --------- | --------------------------- | ------------------------------------------------------------------------------- |
+| `http_requests_total`           | counter   | `method`, `route`, `status` | Total request HTTP                                                              |
+| `http_request_duration_seconds` | histogram | `method`, `route`           | Latensi request                                                                 |
+| `db_queries_total`              | counter   | `operation`, `status`       | Operasi DB (`query`, `create`, `update`, `delete`, `row`, `raw` × `ok`/`error`) |
+| `db_query_duration_seconds`     | histogram | `operation`                 | Latensi operasi DB                                                              |
+| runtime Go                      | otomatis  | —                           | `process_*`, `go_memstats_*`, `go_goroutines`                                   |
 
-- **Sentry**: Universal error tracking (JS, Go, PHP, Flutter).
-- Setup di production only:
+- `gorm.ErrRecordNotFound` dihitung `status="ok"` — not found adalah hasil bisnis normal, bukan kegagalan DB.
+- PromQL dasar:
+  - RPS: `sum(rate(http_requests_total[1m]))`
+  - Error ratio 5xx: `sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))`
+  - p95 latency: `histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket[5m])))`
+- Alert: 5xx ratio > 1% (5m), p95 latency > 500ms, DB error rate, disk > 85%, memory > 90%, `MinioDown`, `MinioDiskOffline`, `MinioUsageHigh`, freshness backup (`backup_last_success_unixtime` dari script backup layanan Go).
 
-```ts
-// Astro / Next.js
-import * as Sentry from "@sentry/browser";
+## Health Checks
 
-Sentry.init({
-  dsn: import.meta.env.PUBLIC_SENTRY_DSN,
-  environment: import.meta.env.MODE,
-  tracesSampleRate: 0.1,
-});
-```
+| Endpoint                | Fungsi                                                    |
+| ----------------------- | --------------------------------------------------------- |
+| `/healthz`              | Liveness ringan (proses hidup)                            |
+| `/healthz/live`         | Alternatif liveness                                       |
+| `/readyz`               | Readiness: dependensi siap (DB/Redis)                     |
+| `/health`               | Dipakai image Bun/SvelteKit (boilerplate SaaS Dockerfile) |
+| `/healthz` (HTTP smoke) | Elysia/referensi e-commerce health                        |
 
-## Alerts
+Health/readiness tidak boleh melakukan query berat atau menulis log berlebihan; Docker/CI memakainya untuk `HEALTHCHECK` dan `depends_on: service_healthy`.
 
-Setup alerting untuk:
+## Logging di Bun/Elysia (referensi e-commerce)
 
-- Error rate > 1%
-- Response time > 500ms (p95)
-- Database connection pool > 80%
-- Disk usage > 85%
-- Memory usage > 90%
+- **Pino** JSON di production, `pino-pretty` hanya saat non-production.
+- **Redact** path sensitif: `req.headers.cookie`, `req.headers.authorization`, `headers.cookie`, `headers.authorization`, `password`, `*.password` → `[REDACTED]`.
+- Plugin `requestLogger`: mencatat `method`, `path`, `status`, `durationMs`; melewati `/docs` dan `/health`; `withOrderId(orderId)` membuat child logger untuk korelasi order.
+- `LOG_LEVEL` dari env; saat test `silent`.
 
-Gunakan PagerDuty, Opsgenie, atau Slack webhook.
+## Frontend Analytics
+
+Repo frontend saat ini **tidak memasang** Google Analytics, Sentry, atau pixel pihak ketiga secara default. Prioritaskan privasi dan performa:
+
+- Ukur kualitas dengan **Lighthouse CI** dan Playwright/axe yang sudah ada (lihat [[guides/ci-cd/quality-gates|Quality Gates]]), bukan skrip tracking.
+- Jika produk butuh analytics, pilih salah satu dengan persetujuan: Plausible/Umami (privacy-first, tanpa cookie) atau PostHog (product analytics + flag) — muat setelah consent, jangan memblokir render.
+- Bila memakai GA4/Sentry di masa depan: inisialisasi hanya di production, anonimkan PII, jangan kirim token/email; tambahkan domain ke CSP (`script-src`/`connect-src`) dan perbarui `public/_headers`.
+- Error tracking frontend (Sentry) mengikuti aturan redaksi yang sama dengan backend: tanpa body request dan tanpa secret.
+
+## Menambah Endpoint Baru
+
+Di layanan Go (lihat `docs/observability.md`):
+
+1. Daftarkan route lewat `RouteRegistrar` modul; middleware logging/metrics/request ID sudah terpasang global.
+2. Definisikan operasi OpenAPI (swaggest) agar endpoint muncul di `/docs`.
+3. Kembalikan error lewat `apperr` + `response.WriteAppError` agar status dan `request_id` tercatat di log.
+4. Jangan menambah log level INFO untuk setiap langkah sukses; cukup event bisnis penting.
+5. Tambahkan test handler (status, envelope) dan, bila relevan, test bahwa error 5xx disanitasi (`common.internal`).
+
+## Checklist
+
+- [ ] Log JSON ke stdout; level sesuai environment
+- [ ] `request_id` ada di semua log request dan header error (`X-Request-ID`)
+- [ ] Tidak ada secret/body/PII di log dan metric label
+- [ ] `/metrics` dan `/health*` tersedia; akses `/metrics` dibatasi jaringan
+- [ ] Slow query threshold aktif dan terlihat di log
+- [ ] Alert error rate, latency, resource, backup freshness terpasang
+- [ ] Analytic pihak ketiga (jika ada) dengan consent + CSP diperbarui
+
+Lihat [[architecture/auth-and-sso|Authentication & SSO]] untuk audit auth, [[notes/performance|Performance Optimization]] untuk profiling, dan [[guides/deployment|Deployment Guide]] untuk operasional.

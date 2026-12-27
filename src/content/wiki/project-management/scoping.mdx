@@ -1,0 +1,166 @@
+---
+title: "Scoping & Requirements"
+description: "Cara scoping pekerjaan di Jira dari URD: Epic, Story requirement [REQ-xxx], aktor, cakupan dan out-of-scope, aturan bisnis, NFR, gap, dependency link, dan DoR."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["project-management", "scoping", "requirements", "jira"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Jira Software Cloud Documentation](https://support.atlassian.com/jira-software-cloud/)
+- [What is an Epic](https://support.atlassian.com/jira-software-cloud/docs/what-is-an-epic/)
+- [JQL Advanced Search](https://support.atlassian.com/jira-software-cloud/docs/use-advanced-search-with-jira-query-language-jql/)
+- [Agile Manifesto](https://agilemanifesto.org/)
+
+## Hierarki Requirement
+
+```mermaid
+flowchart TD
+  A["URD (dokumen sumber)"] --> B["Epic: URD <domain>"]
+  B --> C["Story requirement: [REQ-<domain>-NNN]"]
+  B --> D["Story NFR: [NFR-<domain>-NNN]"]
+  B --> E["Story perubahan/feedback"]
+  C --> F["Subtask [BE]"]
+  C --> G["Subtask [FE]"]
+  C --> H["Subtask [QA]"]
+  E --> F
+  E --> G
+  E --> H
+```
+
+- **Epic** untuk satu domain URD (mis. `Epic: URD HR — Rekrutmen`), bukan untuk satu fitur kecil.
+- **Story requirement** memakai kode `[REQ-<domain>-NNN]`; NFR memakai `[NFR-<domain>-NNN]`.
+- **Story perubahan** untuk feedback/review yang tidak berasal dari URD, tetap ditautkan ke Epic/Story yang terdampak.
+- **Subtask** untuk deliverable satu layer; **Task** untuk pekerjaan di luar alur fitur (schema/migrasi data, audit, spesifikasi).
+
+## Isi Epic (URD → Epic)
+
+| Bagian Epic                   | Isi wajib                                                                                      |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Tujuan**                    | Hasil bisnis yang ingin dicapai dalam 1–2 kalimat                                              |
+| **Sumber & status URD**       | Nama/versi URD, penulis, tanggal, status review                                                |
+| **Aktor**                     | Semua peran yang berinteraksi dan yang tidak boleh mengakses                                   |
+| **Ruang lingkup**             | Daftar requirement yang dicakup **dan hal yang secara eksplisit di luar scope**                |
+| **Status implementasi**       | Tabel bobot selesai/total per kelompok (functional/NFR), selalu dengan **baseline bertanggal** |
+| **Metrik implementasi**       | Rumus yang dipakai, mis. `Σ Story Point subtask Done ÷ Σ Story Point seluruh subtask × 100%`   |
+| **Dependency links**          | Relasi `Blocks` antar requirement/story untuk alur hulu-hilir                                  |
+| **Functional/NFR story list** | Tautan ke seluruh Story requirement dan NFR                                                    |
+| **Gap & ditunda**             | Pekerjaan yang belum selesai/ditunda beserta alasan dan tiket lanjutan                         |
+| **Referensi**                 | Path URD, lampiran, dokumen pendukung, keputusan/ADR                                           |
+
+Aturan Epic:
+
+- **Baseline diberi tanggal** dan angka diperbarui dari perubahan status subtask, bukan diedit manual tanpa jejak.
+- **Di luar scope eksplisit** ditulis di Epic; permintaan baru di luar itu dibuat Story terpisah (lihat bagian out-of-URD).
+- **Aktor wajib lengkap** agar Story turunan tahu siapa yang terdampak dan siapa yang tidak boleh mengakses.
+- **Tautkan dependency** yang benar-benar menghalangi, bukan sekadar "related".
+
+## Isi Story Requirement (`[REQ-<domain>-NNN]`)
+
+| Bagian Story               | Isi wajib                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| **Judul**                  | `[REQ-<domain>-NNN] <nama requirement spesifik>`                               |
+| **Tujuan**                 | Hasil yang diinginkan dalam 1–2 kalimat                                        |
+| **Aktor**                  | Daftar peran yang memakai fitur                                                |
+| **Cakupan URD**            | Bullet hal-hal yang termasuk requirement (field, aksi, filter, ekspor, dll.)   |
+| **Aturan bisnis & teknis** | Keputusan yang mengikat: format/enum, batas akses, audit, urutan, idempotensi  |
+| **Endpoint utama**         | Daftar endpoint/aksi kunci                                                     |
+| **Acceptance Criteria**    | Checklist terukur yang menjadi syarat Done                                     |
+| **Status implementasi**    | Tabel bobot per layer BE/FE/QA + total, dengan baseline tanggal (bila dipakai) |
+| **Metrik implementasi**    | Rumus Story Point subtask (sama seperti Epic)                                  |
+| **Subtask**                | Daftar tautan subtask per layer: BE, FE, QA                                    |
+| **Gap**                    | Yang belum selesai/ditunda, alasan, dan tiket lanjutan                         |
+| **Referensi**              | URD, dokumen desain, ADR, tiket terkait                                        |
+
+Aturan Story requirement:
+
+- **Satu requirement satu Story.** Jangan menggabungkan dua requirement berbeda hanya karena dikerjakan bersamaan.
+- **Aturan bisnis harus bisa diuji.** Tulis "akses dokumen pribadi dibatasi pemilik/HR; pelanggaran scope mengembalikan 404" — bukan "akses aman".
+- **Acceptance Criteria mencakup peran dan kasus negatif**: role tanpa izin, mismatch organisasi, data kosong/parsial, batas ukuran/baris.
+- **Subtask ditautkan di Story**; Story tetap `In Review` sampai Acceptance Criteria level produk terpenuhi walau subtask sudah `Done`.
+- **Perbarui deskripsi saat keputusan berubah**; jangan hanya menaruh keputusan di komentar karena komentar mudah hilang dari konteks pembaca baru.
+
+## Story Perubahan dari Feedback
+
+Tidak semua pekerjaan berawal dari URD. Review UI/UX, feedback stakeholder, QA, dan keputusan produk sering menghasilkan Story perubahan:
+
+- **Judul domain-first** yang menyebut perilaku yang berubah, mis. `[HR] Pemisahan jalur rekrutmen internal dan eksternal`, `[BE+FE] Penerima notifikasi dinamis (To/Cc/Bcc)`, `[FE] Urutan panel seleksi sesuai tahapan`.
+- **Metadata awal**: baris `**Status:** Siap dikerjakan` / `**Rujukan catatan:** Review UI/UX <topik>, <tanggal> — "<ringkasan temuan>"`.
+- **Deskripsi**: perilaku yang diinginkan dan konteks produk.
+- **Temuan**: kondisi saat ini dengan bukti `file:line`, nama tabel/endpoint, perilaku layar; sertakan tabel perbandingan bila ada (mis. jalur eksternal vs internal, role A vs role B).
+- **Acceptance Criteria**: checklist dampak perubahan **dan perilaku yang tidak boleh berubah** (regression/out-of-scope).
+- **Label batch**: `feedback-<DD-MM>`, `draft-<DD-MM>`, `stakeholder-followup`, `uat`, `gap` untuk menelusuri asal permintaan.
+- **Parent**: tempel ke Epic URD bila relevan, atau ke Story induk bila perubahan bagian dari fitur besar.
+
+## Di Luar URD (Out-of-URD / External)
+
+Kebutuhan kadang sah tetapi tidak ada di URD (template resmi baru, permintaan yayasan, kepatuhan). Polanya:
+
+- **Label**: `out-of-urd`, `descoped`; boleh memakai penanda `[ext]` pada judul Story.
+- **Story tetap lengkap**: Latar, Masalah, Cakupan, **Di luar cakupan**, Acceptance Criteria, Catatan.
+- **Sebutkan sumber**: dokumen/vault analisis, lampiran, atau pemberi requirement; jelaskan mengapa di luar URD.
+- **Butuh sign-off**: jangan mengimplementasikan di luar scope tanpa persetujuan stakeholder; catat siapa yang menyetujui di komentar/tiket dan buat tiket lanjutan bila ditunda.
+- **Jangan menyisipkan diam-diam** ke Story URD lain; buat Story terpisah dan tautkan ke Epic/Story terdampak.
+
+## Aktor dan Role dalam Requirement
+
+Tiket adalah tempat pertama role diterjemahkan menjadi perilaku. Jangan menulis "user" generik bila ada beberapa role.
+
+| Archetype aktor         | Perilaku yang harus dinyatakan di deskripsi/AC                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| **Inputter**            | Data apa yang boleh dibuat/diubah, pada scope mana, validasi apa yang berlaku               |
+| **Verifier**            | Apa yang diverifikasi, kapan boleh menolak/mengembalikan, hasil verifikasi apa yang dicatat |
+| **Approver**            | Tahap apa yang disetujui, apakah boleh juga input (biasanya tidak), efek ke status record   |
+| **Viewer / observer**   | Hanya baca; field apa yang terlihat; apakah boleh lintas unit/sekolah                       |
+| **Self-service**        | Hanya data milik sendiri; data mana yang tidak boleh terlihat (PII, gaji, pelamar lain)     |
+| **External / guardian** | Hanya record yang tertaut ke akunnya (mis. orang tua → anak); tanpa akses modul internal    |
+| **Admin / platform**    | Izin tertinggi yang terbatas; role sistem tidak bisa diedit/dihapus lewat API biasa         |
+
+Aturan menulis aktor:
+
+- **Sebut batas data (scope)**, bukan hanya aksi: "guru hanya kelas yang diampu", "kabid hanya jenjang dalam scope", "orang tua hanya anak yang tertaut".
+- **Bedakan input vs verify vs approve** (pemisahan tugas): approver tidak menginput; inputter tidak menyetujui; verifier tidak menandatangani.
+- **Sebut respons pelanggaran**: belum login `401`, tanpa permission `403`, mismatch organisasi/scope `404` agar data asing tidak terdeteksi.
+- **Ikuti katalog role/permission**; jangan membuat role baru di tiket tanpa usulan ke katalog ([[architecture/rbac|RBAC]]).
+- **Untuk fitur lintas peran**, buat Acceptance Criteria per aktor atau tabel aktor × aksi.
+- **Data pribadi** (dokumen karyawan, foto, nilai anak) wajib menyebut pemilik, siapa yang boleh membaca, dan audit event bila diubah.
+
+## NFR dan Constraint Lintas Fitur
+
+- **NFR ditulis sebagai Story/NFR terpisah** (`[NFR-<domain>-NNN]`) agar bisa diukur dan dijadwalkan, bukan kalimat "harus cepat" di Story fitur.
+- **Constraint teknis yang mengikat** ditulis di Aturan bisnis & teknis: zona waktu (`Asia/Jakarta`), enum/status yang diizinkan, batas ukuran/baris, kontrak response data-only vs file, idempotensi, audit event, rate limit, akses file.
+- **Keputusan lintas layer** (kontrak API, struktur tabel/snapshot, izin) ditulis eksplisit di Story/Subtask BE dan dirujuk oleh subtask FE/QA. Bila keputusan belum jelas, buat pertanyaan klarifikasi sebelum implementasi lalu perbarui deskripsi setelah dijawab.
+
+## Dependency dan Gap
+
+- **Issue link `Blocks`** untuk ketergantungan hulu-hilir yang benar-benar menghalangi (mis. perencanaan → lowongan → screening → interview → offering).
+- **Urutan pengembangan** tercermin di dependency link; jangan menandai Story siap dikerjakan bila blocker belum selesai.
+- **Gap** dicatat di Epic/Story (`## Gap`) beserta alasan dan tiket lanjutan; jangan hilang begitu saja saat Story Done.
+- **Baseline** bila memakai progres story point: catat tanggal dan rumusnya agar angka dapat direproduksi.
+
+## Definition of Ready (Scoping Selesai)
+
+- [ ] Parent Epic/Story dan referensi URD/dokumen jelas
+- [ ] Tujuan dan masalah dirumuskan (1–2 kalimat)
+- [ ] Aktor/role dan batas scope data disebut
+- [ ] Cakupan dan **out-of-scope** tertulis
+- [ ] Aturan bisnis & teknis + kontrak endpoint/data (bila ada) jelas
+- [ ] Acceptance Criteria terukur, termasuk kasus negatif/peran
+- [ ] Dependency (blocker/blocked) ditautkan
+- [ ] Subtask layer (BE/FE/QA) direncanakan dan ditautkan
+- [ ] Label area/requirement/batch dan prioritas diisi
+- [ ] Pertanyaan terbuka diklarifikasi (mention owner di komentar)
+
+## Kesalahan Scoping yang Harus Dihindari
+
+- Story berisi solusi implementasi detail tanpa requirement/actor/AC.
+- Menggabungkan beberapa requirement/domain dalam satu Epic atau Story besar.
+- Menulis "di luar scope" hanya di kepala, tidak di tiket; atau menyisipkan pekerjaan out-of-URD tanpa sign-off.
+- Aktor disebut "admin" padahal ada beberapa level admin dengan izin berbeda.
+- Tidak menautkan dependency sehingga pekerjaan dianggap bisa paralel padahal terblokir.
+- Meninggalkan deskripsi kosong dan mengandalkan percakapan chat (tiket adalah sumber kebenaran).
+
+Contoh nyata dan angka pendukung disimpan di draft internal, bukan di halaman publik. Lihat [[project-management/tickets|Aturan Membuat Ticket]] dan [[project-management/templates|Template Tiket & Komentar]].

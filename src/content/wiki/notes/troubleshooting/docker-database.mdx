@@ -1,0 +1,61 @@
+---
+title: "Troubleshooting Docker dan Database"
+description: "Debug container Docker, permission volume, migrasi goose dan Drizzle, connection refused, serta import Excel yang gagal dengan status 422."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["troubleshooting", "docker", "database"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [Docker Documentation](https://docs.docker.com/)
+- [Docker Compose Documentation](https://docs.docker.com/compose/)
+- [Goose](https://pressly.github.io/goose/)
+- [Drizzle Documentation](https://orm.drizzle.team/docs/overview)
+- [Laravel Migrations](https://laravel.com/docs/migrations)
+- [PostgreSQL Documentation](https://www.postgresql.org/docs/)
+
+## Docker
+
+### Container tidak mau start
+
+```bash
+docker logs <container_id>
+docker inspect <container_id> | grep -A 20 Env
+```
+
+Periksa juga health check dan port yang sudah dipakai (`lsof -i :5432`).
+
+### Permission denied pada volume
+
+```bash
+docker exec -it <container_id> chown -R 1000:1000 /app
+```
+
+Pastikan user di Dockerfile dan volume mount memakai UID yang sama.
+
+### Environment salah di dalam container
+
+- Bandingkan `.env` lokal dengan env yang di-inject ke container (`docker compose config`).
+- Di Go, konfigurasi dibaca dari env dengan prefix tertentu; cek nama variabel di `.env.example`.
+- Jangan menaruh secret nyata di file compose yang di-commit.
+
+## Database
+
+### Migration gagal
+
+- **Go (goose)**: `go run github.com/pressly/goose/v3/cmd/goose@latest -dir db/migrations postgres "host=localhost port=5432 user=... dbname=... sslmode=disable" up` atau `task migrate`.
+- **Drizzle**: `bun run db:check`, lalu `bun run db:generate` dan `bun run db:migrate`. Unique index parsial bisa gagal bila ada data duplikat; selesaikan duplikat secara eksplisit sebelum migrate (contoh boilerplate SaaS: subscription aktif/trialing).
+- **Laravel**: `php artisan migrate:status`, lalu perbaiki migrasi atau data yang menghalangi.
+
+### Connection refused
+
+Cek `docker ps`, port (`lsof -i :5432`), dan connection string di `.env`. Test integrasi boilerplate SaaS memakai Postgres di port 5433, sedangkan dev di 5432. Di CI, health check service harus menyebut nama database yang benar.
+
+### Import Excel gagal 422
+
+Parsing file dilakukan di frontend; frontend mengirim JSON `rows` ke API. Bila API membalas 422, baca detail error per baris di body response (`line`, `column`, `message`), bukan hanya status. Biasanya karena format kolom/tanggal tidak sesuai template, nilai enum tidak dikenal, atau referensi (kelas/role) tidak ditemukan di server. Perbaiki di frontend (parser/validasi) atau data sumber; API tetap memvalidasi ulang walaupun frontend sudah memeriksa.
+
+Kembali ke [[notes/troubleshooting/overview|Troubleshooting Guide]] atau [[guides/testing/overview|Testing Standards]] untuk test integrasi.

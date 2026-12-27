@@ -1,0 +1,95 @@
+---
+title: "Testing React dengan Vitest"
+description: "Testing React Router: Vitest per app/package, test fungsi murni di app, Testing Library untuk komponen UI, dan Playwright E2E."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["testing", "react", "vitest", "testing-library"]
+isPinned: false
+growthStage: "budding"
+aliases: ["guides/testing/react-vitest"]
+redirectFrom: ["guides/testing/react-vitest"]
+---
+
+## Official Documentation
+
+- [Vitest Documentation](https://vitest.dev/guide/)
+- [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
+- [Testing Library User Event](https://testing-library.com/docs/user-event/intro)
+- [React Router Testing](https://reactrouter.com/start/framework/testing)
+
+Aplikasi React adalah monorepo Bun + Turborepo dengan tiga app React Router (`auth`, `hr`, `school-management`) dan package bersama (`api`, `auth`, `shared`, `typescript-config`, `ui`). Test dijalankan per app/package lewat Vitest dan dikoordinasikan dengan `turbo run test`.
+
+## Konfigurasi per Package
+
+Contoh app `hr` (`apps/hr/vitest.config.ts`):
+
+```ts
+/// <reference types="vitest/config" />
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    environment: "node",
+    include: ["app/**/*.test.ts"],
+  },
+  resolve: {
+    alias: { "~": `${import.meta.dirname}/app` },
+  },
+});
+```
+
+Komponen React di `packages/ui` memakai jsdom dan Testing Library:
+
+```ts
+export default defineConfig({
+  test: {
+    environment: "jsdom",
+    globals: true,
+    setupFiles: ["./src/test/setup.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
+    css: false,
+  },
+});
+```
+
+- App logic diuji di environment `node` pada file `app/features/<domain>/lib/*.test.ts`.
+- Komponen (`packages/ui/src/components/**/*.test.tsx`) memakai `@testing-library/react` dan setup di `src/test/setup.ts`.
+- `css: false` mempercepat test komponen yang tidak memeriksa style.
+
+## Contoh Test Fungsi Murni
+
+```ts
+import { describe, expect, it } from "vitest";
+import { normalizeStageId, isTransitionAllowed } from "./recruitment";
+
+describe("recruitment stage metadata", () => {
+  it("normalizes legacy administrative selection to SHORTLISTED", () => {
+    expect(normalizeStageId("ADMINISTRATIVE_SELECTION")).toBe("SHORTLISTED");
+    expect(normalizeStageId("TEST")).toBe("TEST_TERTULIS");
+  });
+
+  it("keeps external and internal pipelines separated", () => {
+    expect(isTransitionAllowed("EXTERNAL", "INTERNAL")).toBe(false);
+  });
+});
+```
+
+Logika tahapan rekrutmen, format rupiah, validasi dokumen, jadwal, dan offboarding tinggal di `features/<domain>/lib` sehingga bisa diuji tanpa browser.
+
+## Komponen
+
+- Render dengan Testing Library dan cari elemen dengan role/label (`getByRole`, `getByLabelText`), bukan class CSS.
+- Untuk komponen yang memanggil API, mock layer service (`vi.mock`) atau berikan prop handler; jangan menembak server sungguhan.
+- Test state penting (error, loading, disabled) alih-alih menghitung jumlah render.
+
+## Menjalankan
+
+```bash
+bun run test                 # turbo run test (semua app/package)
+bunx --bun vitest run        # di dalam app/package tertentu
+bun run typecheck
+```
+
+Test E2E untuk app `hr` dijalankan dengan Playwright melalui `bun run test:e2e:hr` (lihat [[guides/testing/e2e-playwright|E2E Playwright]]).
+
+Lihat [[guides/testing/overview|Testing Standards]] untuk penamaan file dan CI.

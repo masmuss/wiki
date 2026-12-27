@@ -1,0 +1,98 @@
+---
+title: "CI/CD Astro"
+description: "CI/CD Astro: validate berbudget, test affected, job quality browser, sharding E2E, fallow, CodeQL, dan deploy Cloudflare."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["ci-cd", "astro", "github-actions", "cloudflare"]
+isPinned: false
+growthStage: "evergreen"
+---
+
+## Official Documentation
+
+- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+- [Workflow Syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- [Astro Cloudflare Deployment](https://docs.astro.build/en/guides/deploy/cloudflare/)
+- [oven-sh/setup-bun](https://github.com/oven-sh/setup-bun)
+- [Playwright CI](https://playwright.dev/docs/ci)
+- [hk](https://hk.jdx.dev/)
+- [Fallow](https://github.com/fallow-rs/fallow)
+- [semantic-release](https://semantic-release.gitbook.io/semantic-release/)
+
+## Prinsip
+
+- Aturan umum (trigger, permission, concurrency, pin action) ada di [[guides/ci-cd/overview|CI/CD Pipeline]].
+- **Validasi tunggal**: CI memanggil script yang sama dengan lokal (`bun run validate`) agar budget dan pemeriksaan setara.
+- **Test affected di PR, suite penuh di `dev`/`main`** (`test:affected` vs `test`).
+- **Cache yang benar**: `actions/cache` untuk `node_modules` dengan key OS + arsitektur + versi Bun + `bun.lock`; env `BUN_RUNTIME_TRANSPILER_CACHE_PATH` diarahkan ke `node_modules/.cache/bun-transpiler`.
+
+## Workflow Dasar (referensi wiki)
+
+```yaml
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+          fetch-depth: 1
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - uses: actions/cache/restore@v6
+        id: cache
+        with:
+          path: node_modules
+          key: node_modules-${{ runner.os }}-${{ runner.arch }}-bun-1.5.0-${{ hashFiles('bun.lock') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: bun install --frozen-lockfile
+      - run: bun scripts/validate.mjs --only lint,format,links
+```
+
+- Repo ini memasang budget per perintah di `scripts/budgets.mjs` (waiting 5s, setup 15s, job 35s; PR p50 60s / p95 120s) dan mengeceknya dengan `scripts/job-budget.mjs`; `bun run audit:ci` membaca persentil workflow.
+- Cache `node_modules` hanya disimpan pada push ke `dev`/`main`; binary `fallow` dihapus sebelum cache disimpan agar tidak ikut terbawa.
+- Node 26 dipin lewat `.nvmrc` untuk job typecheck/build yang membutuhkan Node (`node-version-file: .nvmrc`).
+
+## Job dan Quality Gates
+
+| Job / workflow          | Isi                                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| `lint`/`format`/`links` | Oxlint type-aware, `bun fmt --check`, `check:links` (dan `check:external-links` manual)   |
+| `typecheck`             | `bun run check` (Astro sync + checker Bun + content mapper, `tsconfig.check.json`)        |
+| `test`                  | `bun test --isolate=modules --randomize`; `test:affected` di PR, `test` penuh di dev/main |
+| `build`                 | `bun run build` + Pagefind index                                                          |
+| `quality`               | Playwright smoke terhadap `dist/` + axe light/dark + Lighthouse CI                        |
+| `fallow.yml`            | `fallow-rs/fallow@v4` audit kode berubah + sticky comment                                 |
+| `external-links.yml`    | cron mingguan untuk `check:external-links`, tidak memblokir PR                            |
+| Code scanning           | CodeQL untuk temuan statis keamanan                                                       |
+| Release                 | semantic-release setelah CI hijau di `main` atau branch rilis                             |
+
+## Referensi blog: E2E Sharding dan Budget
+
+- E2E dijalankan sebagai matrix shard; pembagian file memakai catatan waktu (`scripts/shard.ts`), bukan jumlah test.
+- Gunakan `bun test --preload ./tests/setup/astro-preload.ts --randomize` untuk unit; E2E Playwright tanpa retry (`retries: 0`) dengan visual regression `maxDiffPixelRatio: 0.05`.
+- Cache install Bun (`~/.bun/install/cache`) dengan key `bun.lock`; setiap job diberi `timeout-minutes`.
+- Detail test ada di [[stacks/astro/testing-guide|Testing Astro & Bun Test]]; lint di [[stacks/astro/lint-format|Linting Astro]].
+
+## Deploy
+
+- **Cloudflare Pages**: `bun run deploy:cloudflare` (`bunx wrangler pages deploy`) setelah job build/quality hijau.
+- Header keamanan dari `public/_headers` sudah ikut ter-deploy; cek setelah deploy (lihat [[notes/security/headers-csp-cors|Headers, CSP, dan CORS]]).
+- Untuk perubahan konten saja, `check:links` dan `validate` lokal wajib lulus sebelum push; CI tetap memvalidasi.

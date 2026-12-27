@@ -4,13 +4,13 @@ This directory contains reference documentation for maintainers and for AI agent
 
 ## Files
 
-| File                                     | Content                                                                       |
-| ---------------------------------------- | ----------------------------------------------------------------------------- |
-| [`architecture.md`](./architecture.md)   | Routes, layouts, component layers, content pipeline, and hosting              |
-| [`design-system.md`](./design-system.md) | Tokens, typography, editorial patterns, accessibility, and screenshot rules   |
-| [`testing-ci.md`](./testing-ci.md)       | Checks, budgets, hooks, CI jobs, browser quality, and release flow            |
-| [`writing-guide.md`](./writing-guide.md) | Note style, frontmatter, categories, tags, linking, and recommended structure |
-| `assets/`                                | Desktop preview screenshots referenced by the README                          |
+| File                                     | Content                                                                                              |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [`architecture.md`](./architecture.md)   | Routes, layouts, component layers, content pipeline, and hosting                                     |
+| [`design-system.md`](./design-system.md) | Tokens, typography, editorial patterns, accessibility, and screenshot rules                          |
+| [`testing-ci.md`](./testing-ci.md)       | Checks, budgets, hooks, CI jobs, browser quality, and release flow                                   |
+| [`writing-guide.md`](./writing-guide.md) | Note style, frontmatter, categories, tags, linking, publication redaction, and recommended structure |
+| `assets/`                                | Desktop preview screenshots referenced by the README                                                 |
 
 ## Reading Order
 
@@ -38,9 +38,26 @@ bun run dev
 
 Use `bun run build && bun run preview` when testing search, because Pagefind reads the production output. Run `bun run validate` before pushing.
 
+## Content Map
+
+Wiki notes in `src/content/wiki/` follow the register in [`writing-guide.md`](./writing-guide.md):
+
+- `getting-started/` — local environment, git hooks, linting/formatting, commit convention, editor config.
+- `standards/` — naming, project structure, API design.
+- `git/` — branching and workflow.
+- `architecture/` — auth/SSO, RBAC, clean architecture, DI, database, caching, file storage.
+- `stacks/` — per-stack standards plus stack-specific lint, testing, CI/CD, structure, security, and troubleshooting notes.
+- `project-management/` — Jira playbook: scoping, ticket rules, templates, roles, workflow, JQL.
+- `projects/` — dated case studies and source evidence behind the playbooks.
+- `agents/` — AI agents, skills locations and categories, MCP servers, and `AGENTS.md`/docs conventions.
+- `guides/` — onboarding, testing, CI/CD, deployment, Docker, design system, Excel, offline-first backup, filterable tables.
+- `notes/` — security, performance, troubleshooting, analytics/monitoring.
+
+The wiki hub is `src/content/wiki/index.mdx`; `README.md` gives the content tree and `docs/writing-guide.md` is the authoring contract.
+
 ## Documentation Rules
 
 - Keep root [`AGENTS.md`](../AGENTS.md) as the single entry point for agent instructions and link here for detail.
 - Keep README user-facing. Put maintainer internals and authoring conventions in this folder.
 - Update the matching document in the same change when behavior, tokens, commands, or content rules change.
-- Use English, matching the rest of the repository.
+- Use English, matching the rest of the repository; wiki note prose is Indonesian by garden convention.

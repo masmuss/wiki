@@ -1,135 +1,162 @@
 ---
 title: "Database Design"
-description: "Prinsip desain database untuk PostgreSQL."
+description: "Panduan database per stack: PostgreSQL dengan GORM+pgx dan goose, Drizzle + Bun SQL, MySQL 8.4, migrasi, index hot read path, dan SQLite untuk test."
 createdAt: 2026-07-09
-updatedAt: 2026-07-09
-tags: ["architecture", "database", "postgresql"]
+updatedAt: 2026-12-27
+tags: ["architecture", "database", "postgresql", "migration"]
 isPinned: false
 growthStage: "evergreen"
 ---
 
-## Preferred DB: PostgreSQL
+## Official Documentation
 
-Default untuk semua project backend (Go, Laravel, NestJS, Bun/Hono).
+- [PostgreSQL Documentation](https://www.postgresql.org/docs/)
+- [PostgreSQL Indexes](https://www.postgresql.org/docs/current/indexes.html)
+- [PostgreSQL EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html)
+- [GORM Documentation](https://gorm.io/docs/)
+- [pgx](https://github.com/jackc/pgx)
+- [Goose Migrations](https://pressly.github.io/goose/)
+- [Drizzle Documentation](https://orm.drizzle.team/docs/overview)
+- [Drizzle Kit](https://orm.drizzle.team/docs/kit-overview)
+- [SQLite Documentation](https://www.sqlite.org/docs.html)
+- [MySQL Documentation](https://dev.mysql.com/doc/)
 
-### Schema Design
+## Database dan Tooling per Stack
 
-1. **Use snake_case** untuk nama tabel dan kolom.
-2. **Tabel plural**: `users`, `posts`, `orders`.
-3. **Foreign key naming**: `user_id`, `post_id`.
-4. **Timestamps**: `created_at`, `updated_at`, `deleted_at` (soft delete jika perlu).
-5. **Primary Key**: Default gunakan format **Prefixed NanoID/ULID** sebagai `VARCHAR` (contoh: `usr_2v6d8x1`) yang diekspos sebagai string di API. Jika internal menggunakan `SERIAL/BIGINT`, jangan diekspos ke public API (gunakan kolom UUID eksternal).
+| Stack / Proyek                      | Database            | Akses data / ORM                   | Migrasi                                      |
+| ----------------------------------- | ------------------- | ---------------------------------- | -------------------------------------------- |
+| layanan Go                          | PostgreSQL          | GORM + driver `pgx/v5`             | `AutoMigrate` + upgrade idempoten (transisi) |
+| starter Go                          | PostgreSQL          | GORM + `pgx/v5`                    | **goose** SQL di `db/migrations`             |
+| boilerplate SaaS (SvelteKit)        | PostgreSQL 16       | Drizzle + **Bun SQL** saat runtime | Drizzle Kit (`drizzle/` SQL + meta)          |
+| referensi e-commerce (Bun + Elysia) | MySQL 8.4           | Drizzle + `mysql2`                 | Drizzle Kit (`drizzle/` SQL + meta)          |
+| aplikasi React                      | — (data lewat API)  | Snapshot OpenAPI + tipe klien      | —                                            |
+| aplikasi lokal-first                | IndexedDB (browser) | `idb` + repository                 | Migrasi versi IndexedDB                      |
+| Laravel (referensi)                 | MySQL/PostgreSQL    | Eloquent                           | Eloquent migrations                          |
 
-### Panduan Tipe Data
+Prinsip: pilih satu jalur akses data per repo, jangan mencampur ORM dan raw query pada entitas yang sama tanpa alasan.
 
-| Data         | PostgreSQL Type | Kapan Digunakan                                                                                                      |
-| ------------ | --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| ID / PK      | `VARCHAR(32)`   | Untuk NanoID/ULID/Prefixed ID (cth: `usr_xyz`)                                                                       |
-| String       | `VARCHAR(255)`  | Email, Nama, Title, dll                                                                                              |
-| Teks         | `TEXT`          | Deskripsi, Artikel, JSON string fallback                                                                             |
-| Uang / Saldo | `DECIMAL(15,2)` | Harga, saldo (hindari tipe `FLOAT` untuk uang)                                                                       |
-| Waktu        | `TIMESTAMPTZ`   | **Selalu** gunakan _timezone-aware_ (contoh: `created_at`)                                                           |
-| Dinamis      | `JSONB`         | Metadata, seting user, array data tanpa struktur pasti                                                               |
-| Enum         | `VARCHAR`       | Hindari native `ENUM` PostgreSQL (sulit di-alter). Gunakan `VARCHAR` dengan `CHECK` constraint atau tabel referensi. |
+## Migrasi
 
-### Contoh Skema SQL Terstruktur
+### goose vs AutoMigrate (Go)
 
-```sql
-CREATE TABLE users (
-    id VARCHAR(32) PRIMARY KEY,
-    email VARCHAR(255) UNIQUE NOT NULL,
-    status VARCHAR(50) DEFAULT 'active' CHECK (status IN ('active', 'inactive', 'banned')),
-    metadata JSONB DEFAULT '{}'::jsonb,
-    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    deleted_at TIMESTAMPTZ NULL
-);
+**Standar untuk proyek baru: goose.** starter Go sudah bermigrasi penuh ke goose dan meninggalkan AutoMigrate:
 
-CREATE TABLE orders (
-    id VARCHAR(32) PRIMARY KEY,
-    user_id VARCHAR(32) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    total_amount DECIMAL(15,2) NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-);
+```bash
+go run github.com/pressly/goose/v3/cmd/goose@latest \
+  -dir db/migrations \
+  postgres "host=... port=5432 user=... password=... dbname=... sslmode=disable" up
 ```
-
-### Migration Strategy
-
-Gunakan migration tool sesuai stack:
-
-| Stack   | Tool                |
-| ------- | ------------------- |
-| Go      | Atlas / goose       |
-| Laravel | Eloquent migrations |
-| NestJS  | TypeORM / Prisma    |
-| Bun     | Drizzle ORM         |
-
-#### Contoh Penamaan File Migrasi
-
-Gunakan format prefix timestamp untuk menghindari _conflict_:
-
-- `20260710123000_create_users_table.sql` (Raw SQL / goose)
-- `2026_07_10_123000_create_users_table.php` (Laravel)
-
-#### Contoh Isi File Migrasi (Goose/SQL)
 
 ```sql
 -- +goose Up
-CREATE TABLE posts (
-    id VARCHAR(32) PRIMARY KEY,
-    title VARCHAR(255) NOT NULL,
-    body TEXT
+CREATE TABLE users (
+    id UUID PRIMARY KEY,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    status VARCHAR(50) NOT NULL DEFAULT 'active',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- +goose Down
-DROP TABLE posts;
+DROP TABLE users;
 ```
 
-### Indexing
+File migrasi berada di `db/migrations/`, dibuat dengan `task make:migration` (atau `goose create`), dijalankan/di-rollback dengan `task migrate` dan `task migrate:rollback`.
 
-- **B-Tree (Default)**: Untuk pencarian exact match, inequality (`>`, `<`), dan sorting. Selalu index kolom Foreign Key dan kolom yang sering di-`ORDER BY`.
-  - Contoh: `CREATE INDEX idx_orders_user_id ON orders(user_id);`
-- **GIN Index**: Wajib untuk pencarian _full-text search_ atau mencari key di dalam kolom `JSONB`.
-  - Contoh: `CREATE INDEX idx_users_metadata ON users USING GIN (metadata);`
-- **Partial Index**: Sangat disarankan untuk memfilter data aktif guna menghemat memori.
-  - Contoh: `CREATE INDEX idx_users_active_email ON users(email) WHERE deleted_at IS NULL;`
-- **Composite Index**: Jika sering filter berdasarkan 2 kolom bersamaan (`WHERE category_id = 1 AND status = 'active'`). Urutan kolom di index itu penting (Left-most prefix rule).
-- **Hindari Over-indexing**: Setiap index memperlambat proses `INSERT` dan `UPDATE`.
-- Selalu cek dengan `EXPLAIN ANALYZE` sebelum _deploy_ index ke production.
+**AutoMigrate masih berjalan di layanan Go** untuk kompatibilitas, tetapi punya batasan yang harus diketahui:
 
-### Soft Delete
+- AutoMigrate **tidak** menghapus kolom, me-rename data dengan aman, atau mengubah constraint/CHECK yang sudah ada; perubahan seperti itu membutuhkan langkah upgrade manual sebelum/sesudah AutoMigrate (`postgresUpgrades` idempoten dan pre-migration normalization di `internal/outbound/database/database.go`).
+- Index yang tidak bisa dikelola AutoMigrate dibuat eksplisit di `createIndexes` (partial index, partial unique index, composite index).
+- Test `all_models_test.go` memastikan semua model terdaftar; test migrasi (mis. BOSP) menjalankan AutoMigrate pada SQLite.
+- Jangan mengandalkan AutoMigrate untuk produksi; perubahan skema baru di proyek Go sebaiknya memakai goose. Untuk layanan Go, tambahkan langkah upgrade eksplisit dan test migrasi.
 
-Pakai `deleted_at timestamp NULL DEFAULT NULL`.
-Query default pakai `WHERE deleted_at IS NULL`.
+### Drizzle (SvelteKit dan Elysia)
 
-### Connection Pool
+```bash
+bun run db:generate   # generate SQL + snapshot di drizzle/
+bun run db:migrate    # apply migration
+bun run db:check      # cek konsistensi schema/migration
+```
 
-- Go: `SetMaxOpenConns(25)`, `SetMaxIdleConns(10)`.
-- NestJS/Prisma: Default pool cukup, adjust berdasarkan load.
+- **SvelteKit (boilerplate SaaS)**: runtime, seed, email worker, dan test memakai **Bun SQL** (`drizzle-orm/bun-sql`); package `postgres` hanya dev dependency untuk Drizzle Kit. Test `tests/integration/db-driver.bun.spec.ts` memastikan driver runtime benar.
+- **Elysia (referensi e-commerce)**: Drizzle + `mysql2` untuk MySQL 8.4; port dev 3307 di Compose; migrasi lewat `bun run db:migrate` / `docker:migrate`, seed lewat `db:seed`.
+- `db:push` hanya untuk eksperimen lokal cepat; perubahan yang akan dirilis memakai file migrasi SQL yang di-commit bersama snapshot meta.
+- Unique index parsial (mis. subscription aktif/trialing) bisa gagal saat migrate bila ada duplikat; selesaikan duplikat secara eksplisit sebelum menjalankan migrasi.
 
-## MySQL (Alternatif Relasional)
+## Desain Skema PostgreSQL
 
-Meskipun PostgreSQL adalah default, jika _project_ mengharuskan penggunaan MySQL, ikuti panduan berikut:
+1. **snake_case** untuk tabel dan kolom (tabel generated Better Auth mengikuti konvensi tool).
+2. **Tabel plural**: `users`, `orders`, `attachments`.
+3. **Foreign key**: `<entity>_id`; selalu index kolom FK yang dipakai untuk lookup/join.
+4. **Timestamps**: `created_at`, `updated_at` (`TIMESTAMPTZ`), `deleted_at` nullable untuk soft delete; query default `WHERE deleted_at IS NULL`.
+5. **Primary key**: repo Go memakai `UUID` (stdlib `uuid` di Go 1.27 / `uuid` di GORM). Jika memilih prefixed ID untuk API eksternal, gunakan `VARCHAR(32)` yang konsisten di seluruh repo; jangan mencampur UUID dan prefixed ID di tabel yang sama.
 
-1. **Storage Engine**: Selalu gunakan `InnoDB`.
-2. **Collation & Charset**: Gunakan `utf8mb4` dan `utf8mb4_unicode_ci` (atau `utf8mb4_0900_ai_ci` di MySQL 8+) agar mendukung _emoji_.
-3. **Tipe Data Ekuivalen**:
-   - **Waktu**: Gunakan `DATETIME` (simpan semua waktu dalam zona UTC secara default).
-   - **Boolean**: Gunakan `TINYINT(1)`.
-   - **Dinamis**: Gunakan tipe data `JSON`.
-   - **ID/PK**: Gunakan `VARCHAR(32)` untuk NanoID/ULID, atau `VARCHAR(36)` untuk UUID standar.
+| Data         | Tipe PostgreSQL                        | Catatan                                                       |
+| ------------ | -------------------------------------- | ------------------------------------------------------------- |
+| ID           | `UUID`                                 | Default di GORM/Drizzle; atau `VARCHAR(32)` untuk prefixed ID |
+| String       | `VARCHAR(255)`                         | Email, nama, judul; batasi panjang sesuai input validasi      |
+| Teks panjang | `TEXT`                                 | Deskripsi, catatan, body                                      |
+| Uang         | `NUMERIC(15,2)`                        | Jangan pakai `FLOAT`/`DOUBLE` untuk uang                      |
+| Waktu        | `TIMESTAMPTZ`                          | Selalu timezone-aware; simpan UTC                             |
+| Dinamis      | `JSONB`                                | Metadata/filter fleksibel; index GIN bila sering di-query     |
+| Enum         | `VARCHAR` + CHECK atau tabel referensi | Hindari native `ENUM` yang sulit di-alter                     |
 
-## Redis (Caching & Key-Value)
+```sql
+CREATE TABLE projects (
+    id UUID PRIMARY KEY,
+    organization_id UUID NOT NULL REFERENCES organizations(id),
+    name VARCHAR(255) NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'draft',
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    deleted_at TIMESTAMPTZ
+);
 
-Gunakan Redis untuk _Caching_, _Session Storage_, _Rate Limiting_, dan _Pub/Sub_.
+CREATE INDEX idx_projects_org_status ON projects (organization_id, status) WHERE deleted_at IS NULL;
+```
 
-1. **Key Naming Convention**: Gunakan format _colon-separated_ (titik dua) untuk membuat _namespace_ yang rapi.
-   - Contoh Data Profile: `cache:user:usr_123:profile`
-   - Contoh Session: `session:usr_123`
-   - Contoh Rate Limit: `ratelimit:ip:192.168.1.1`
-2. **Time To Live (TTL)**: **Wajib** set TTL (`EX` / `PX`) untuk setiap data _cache_ dan _session_ agar RAM tidak penuh secara permanen.
-3. **Eviction Policy**: Pastikan konfigurasi Redis memiliki `maxmemory-policy` seperti `allkeys-lru` (menghapus data lama secara otomatis jika memori penuh) atau `volatile-lru`.
-4. **Data Types**: Jangan hanya menggunakan string (`SET`/`GET`). Manfaatkan struktur lain:
-   - **Hash** (`HSET` / `HGETALL`): Menyimpan _object_ user.
-   - **Set** (`SADD` / `SISMEMBER`): Menyimpan daftar unik (contoh: _tags_).
-   - **Sorted Set** (`ZADD` / `ZRANGE`): _Leaderboard_ atau antrean berdasarkan skor/waktu.
+## Indexing Hot Read Path
+
+Index hanya untuk query yang benar-benar sering/berat. Ukur dengan `EXPLAIN (ANALYZE, BUFFERS)` sebelum dan sesudah; jangan menambah index berdasarkan intuisi.
+
+Pola yang diuji dengan `EXPLAIN (ANALYZE, BUFFERS)`: partial index untuk filter user/status, composite index `(organization_id, period)` untuk riwayat usage, `(user_id, organization_id)` untuk membership, dan `(organization_id, role)` untuk role per tenant. Index untuk daftar yang belum dipaginasi tidak memberi manfaat; perbaiki pagination dulu. Data pengukuran lengkap ada di [[projects/engineering-evidence-2026-12|Studi Kasus: Bukti Kinerja & CI (Des 2026)]].`
+
+Contoh di layanan Go (`createIndexes` di database.go):
+
+- composite `(attachable_type, attachable_id)` untuk lampiran polymorphic;
+- partial index `achievements(custom_name) WHERE custom_name <> ''`;
+- partial unique index `(attachable_type, attachable_id, category)` untuk foto/dokumen aset dengan kondisi `deleted_at IS NULL`, menjaga batas lampiran di level database meski ada konfirmasi bersamaan.
+
+Aturan:
+
+- Index kolom FK, kolom filter scope (`organization_id`), dan urutan `ORDER BY` yang sering dipakai; urutan kolom composite mengikuti left-most prefix.
+- Partial index untuk status aktif (`WHERE deleted_at IS NULL`) atau tipe tertentu.
+- GIN untuk `JSONB` yang di-query; jangan GIN semua kolom.
+- Hindari over-indexing: setiap index memperlambat `INSERT`/`UPDATE`.
+- Jangan commit index tanpa bukti query plan sebelum/sesudah.
+
+## SQLite untuk Test Lokal
+
+- Test unit/migrasi Go memakai SQLite in-memory atau file sementara (`gorm.io/driver/sqlite`) agar cepat dan tanpa Docker.
+- SQLite cukup untuk menguji `AutoMigrate`, constraint dasar, dan query GORM, tetapi tidak identik dengan PostgreSQL (tipe UUID/JSONB, partial index, `RETURNING`, perilaku constraint). Test yang bergantung fitur Postgres harus berjalan di Postgres (container CI atau `task test:integration`).
+- Jangan memakai SQLite sebagai database produksi untuk proyek Go/Bun; ini hanya test double.
+
+## Connection Pool
+
+- **Go**: atur `sql.DB` (`SetMaxOpenConns`, `SetMaxIdleConns`, `SetConnMaxLifetime`) dari config; GORM dengan `pgx/v5` memakai pool pgx. Nilai awal wajar: max open 25–50, idle 10; ukur sesuai beban.
+- **Bun SQL / Drizzle**: pool dikelola driver Bun SQL; jangan membuka koneksi baru per request.
+- Di CI, pastikan healthcheck service cocok dengan nama database/credential yang dipakai test.
+
+## MySQL 8.4 (Elysia)
+
+Jika proyek memakai MySQL (referensi e-commerce):
+
+1. Storage engine **InnoDB**.
+2. Charset `utf8mb4`, collation `utf8mb4_0900_ai_ci` (MySQL 8+) untuk dukungan emoji.
+3. Waktu `DATETIME(3)` disimpan UTC; boolean `TINYINT(1)`; dinamis `JSON`; ID `CHAR(36)` untuk UUID atau `VARCHAR(32)` untuk prefixed ID.
+4. Migrasi lewat Drizzle Kit (`drizzle/` SQL + meta); jangan edit database manual.
+5. Port dev Compose `3307` (bukan 3306 default) untuk menghindari bentrok dengan MySQL lokal.
+
+## Redis
+
+Redis dipakai untuk cache, session/rate limit, dan pending store, bukan sebagai sumber kebenaran data bisnis. Key naming, TTL, cache-aside, dan fallback dibahas di [[architecture/caching|Caching Strategy]].

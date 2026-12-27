@@ -1,0 +1,80 @@
+---
+title: "Testing Astro & Skrip dengan Bun Test"
+description: "Testing Astro dengan bun test: preload Astro, isolate/randomize, test skrip, test:scale untuk validasi konten, dan Playwright E2E."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["testing", "astro", "bun", "devtools"]
+isPinned: false
+growthStage: "budding"
+aliases: ["guides/testing/astro-bun"]
+redirectFrom: ["guides/testing/astro-bun"]
+---
+
+## Official Documentation
+
+- [Bun Test](https://bun.sh/docs/cli/test)
+- [Astro Testing](https://docs.astro.build/en/guides/testing/)
+- [Playwright](https://playwright.dev/docs/intro)
+
+Proyek Astro (referensi blog, repo ini) memakai `bun test` untuk unit test, Playwright untuk E2E.
+
+## referensi blog
+
+```json
+{
+  "scripts": {
+    "test:unit": "bun test --preload ./tests/setup/astro-preload.ts --watch tests/unit",
+    "test:unit:run": "bun test --preload ./tests/setup/astro-preload.ts --randomize tests/unit",
+    "test:e2e": "playwright test",
+    "test": "bun run test:unit:run && CI=true bun run test:e2e"
+  }
+}
+```
+
+- `tests/setup/astro-preload.ts` menyiapkan lingkungan Astro sebelum test (alias, `astro:` virtual module, dll).
+- `--randomize` mengacak urutan test untuk mendeteksi ketergantungan antar test.
+- Test unit mencakup view model, renderer, dan logika pencarian; test E2E mencakup alur pencarian dan posting eksternal.
+
+## Repo `wiki`
+
+```json
+{
+  "scripts": {
+    "test": "bun test --isolate=modules --randomize",
+    "test:affected": "bun scripts/test-affected.mjs",
+    "test:scale": "bun scripts/scale-test.mjs"
+  }
+}
+```
+
+- Test unit di `tests/*.test.mjs` memakai `bun:test` (`import { describe, expect, it } from "bun:test"`).
+- `--isolate=modules` mengisolasi state antar modul; tetap jangan menulis test yang bergantung pada urutan file.
+- `test:affected` memilih test yang terdampak dari perubahan git; dipakai di PR, sedangkan suite penuh berjalan di `dev`/`main`.
+- `test:scale` membangun 500–1000 catatan sintetis di direktori sementara lalu memastikan validasi konten, Pagefind, dan build tetap dalam budget. Gunakan `bun run test:scale -- --notes 500` untuk batas bawah.
+- Test cover script penting: `check-wiki-links`, validasi konten/frontmatter, `test-affected`, dan helper path. Jangan menguji hanya kasus normal; sertakan boundary (alias konflik, link ke draft, tanggal terbalik, slug duplikat).
+
+## Menulis Test Bun
+
+```ts
+import { describe, expect, it } from "bun:test";
+import { resolveWikiTarget } from "../src/lib/wiki/wiki-links.ts";
+
+describe("resolveWikiTarget", () => {
+  it("resolves an exact id", () => {
+    const index = {
+      ids: new Set(["notes/security"]),
+      byBasename: new Map(),
+      byAlias: new Map(),
+    };
+    expect(resolveWikiTarget("notes/security", index).id).toBe(
+      "notes/security",
+    );
+  });
+});
+```
+
+- Gunakan `bun:test` untuk repo Bun; jangan mencampur instance `expect` dari Jest/Vitest.
+- Path import relatif memakai ekstensi `.ts`/`.mjs` sesuai konfigurasi repo.
+- Test yang memanggil `Astro`/Vite virtual module harus lewat preload yang sama.
+
+Kembali ke [[guides/testing/overview|Testing Standards]]; E2E di [[guides/testing/e2e-playwright|E2E Playwright]].

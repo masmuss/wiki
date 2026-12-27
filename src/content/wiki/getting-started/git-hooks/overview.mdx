@@ -1,0 +1,68 @@
+---
+title: "Git Hooks"
+description: "Perbandingan hk, Lefthook, dan Husky: cara kerja hook git, pemetaan per repo, serta alur pre-commit, commit-msg, dan pre-push."
+createdAt: 2026-07-09
+updatedAt: 2026-12-27
+tags: ["git", "hooks", "hk", "lefthook"]
+isPinned: false
+growthStage: "evergreen"
+aliases: ["git-hooks"]
+---
+
+## Official Documentation
+
+- [Git Hooks](https://git-scm.com/docs/githooks)
+- [Pro Git: Git Hooks](https://git-scm.com/book/en/v2/Customizing-Git-Git-Hooks)
+- [hk](https://hk.jdx.dev/)
+- [Lefthook](https://lefthook.dev/)
+- [Husky](https://typicode.github.io/husky/)
+
+Git hooks menjaga kualitas sebelum perubahan masuk repository. Tiga pengelola pernah dipertimbangkan: **hk** dan **Lefthook** yang dipakai aktif di proyek, serta **Husky** sebagai alternatif ekosistem Node.
+
+```mermaid
+flowchart LR
+  A["git commit"] --> B["pre-commit"]
+  B --> C["format + lint staged files"]
+  A --> D["commit-msg"]
+  D --> E["commitlint"]
+  C --> F["git push"]
+  F --> G["pre-push"]
+  G --> H["validate / test / build"]
+```
+
+## Pemilihan per Repo
+
+| Tool         | Bahasa/config         | Dipakai di                                                                                                           | Catatan                                   |
+| ------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| **hk**       | Pkl (`hk.pkl`)        | `wiki`, `curriculum-vitae`                                                                                           | steps fleksibel, timeout per hook 9 detik |
+| **Lefthook** | YAML (`lefthook.yml`) | layanan Go, aplikasi React, aplikasi lokal-first, boilerplate SaaS, referensi blog, starter Go, referensi e-commerce | binary Go, `jobs` paralel per hook        |
+| **Husky**    | Shell + Node          | belum dipakai di proyek aktif                                                                                        | ekosistem npm, biasanya + `lint-staged`   |
+
+Aturan pemilihan: satu repo memakai satu tool, jangan mencampur hook manager. Tool mengikuti stack dan kebiasaan tim: repo Bun/Astro memilih hk, repo dengan banyak job lint/test memilih Lefthook, proyek npm murni lama bisa memakai Husky.
+
+```mermaid
+flowchart TD
+  A["Repo baru?"] --> B{"Butuh job paralel + glob?"}
+  B -- "Ya" --> L["Lefthook"]
+  B -- "Tidak" --> C{"Repo Bun/Astro atau sudah ada hk?"}
+  C -- "Ya" --> H["hk"]
+  C -- "Tidak" --> D{"Repo npm murni?"}
+  D -- "Ya" --> U["Husky + lint-staged"]
+  D -- "Tidak" --> L
+```
+
+## Prinsip yang Sama di Semua Hook
+
+- **File staged saja.** `pre-commit` hanya memeriksa file yang di-stage agar cepat.
+- **Cepat di lokal, lengkap di CI.** `pre-push` menjalankan validasi ringan; race detector, integration test, coverage gate, dan build penuh tetap di CI ([[ci-cd]]).
+- **Commit message divalidasi.** `commit-msg` memanggil Commitlint sesuai [[commit-convention]].
+- **Jangan paralelkan langkah yang saling bergantung.** Misalnya generate mock sebelum build, atau format yang menulis file yang dibaca lint.
+- **Darurat saja.** `git commit --no-verify` untuk situasi mendesak; jangan jadi kebiasaan.
+
+## Detail per Tool
+
+- [[getting-started/git-hooks/hk|hk]] — `hk.pkl`, instalasi lewat script `prepare`, contoh hook `format`, `lint`, `validate`, `commitlint`.
+- [[getting-started/git-hooks/lefthook|Lefthook]] — pola Svelte/React dan Go, aturan `staged_files`, urutan job, prefiks PATH Bun.
+- [[getting-started/git-hooks/husky|Husky]] — cara kerja untuk proyek npm, contoh `lint-staged`, dan kapan tidak perlu bermigrasi.
+
+Aturan format di [[getting-started/linting-formatting/overview|linting dan formatting]]; masalah hook dibahas di [[troubleshooting]].

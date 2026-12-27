@@ -1,0 +1,84 @@
+---
+title: "Layout Modul Go"
+description: "Struktur modul Go: domain, app, handler, repository, wire.go, shared infrastructure, mock, serta arah dependensi yang diizinkan."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["standards", "structure", "go", "golang"]
+isPinned: false
+growthStage: "evergreen"
+aliases: ["standards/project-structure/golang"]
+redirectFrom: ["standards/project-structure/golang"]
+---
+
+import FileTree from "@/components/wiki/FileTree.astro";
+
+## Official Documentation
+
+- [Go Documentation](https://go.dev/doc/)
+- [Go Modules Reference](https://go.dev/ref/mod)
+- [GORM Documentation](https://gorm.io/docs/)
+- [golangci-lint](https://golangci-lint.run/)
+- [Task](https://taskfile.dev/)
+
+Layanan Go dan starter Go memakai arsitektur berlapis berbasis modul dengan **wiring manual tanpa framework DI**.
+
+```mermaid
+flowchart TD
+  M["cmd/server/main.go (composition root)"] --> H["module/handler"]
+  H --> A["module/app (service)"]
+  A --> D["module/domain"]
+  A --> R["module/repository (implementasi)"]
+  R --> DB["internal/outbound/database"]
+  M --> W["module/wire.go"]
+  W --> H
+  W --> A
+  W --> R
+  IN["internal/inbound (middleware, response)"] --> H
+```
+
+## Struktur Direktori
+
+<FileTree>
+
+- cmd/server/main.go <span class="text-muted-foreground ml-2 text-xs font-sans"># composition root</span>
+- internal/
+  - modules/[name]/
+    - domain/ <span class="text-muted-foreground ml-2 text-xs font-sans"># model, error, konstanta</span>
+    - app/ <span class="text-muted-foreground ml-2 text-xs font-sans"># service, interface Repository</span>
+    - handler/ <span class="text-muted-foreground ml-2 text-xs font-sans"># HTTP handler + DTO</span>
+    - repository/ <span class="text-muted-foreground ml-2 text-xs font-sans"># implementasi GORM</span>
+    - wire.go <span class="text-muted-foreground ml-2 text-xs font-sans"># Dependencies -> Module</span>
+  - database/model/ <span class="text-muted-foreground ml-2 text-xs font-sans"># GORM model bersama</span>
+  - inbound/ <span class="text-muted-foreground ml-2 text-xs font-sans"># route registrar, middleware, response</span>
+  - outbound/ <span class="text-muted-foreground ml-2 text-xs font-sans"># database, cache, authtoken</span>
+  - pkg/ <span class="text-muted-foreground ml-2 text-xs font-sans"># apperr, logger, validate, pagination</span>
+- test/mocks/ <span class="text-muted-foreground ml-2 text-xs font-sans"># generated mockery</span>
+- docs/ <span class="text-muted-foreground ml-2 text-xs font-sans"># architecture, repository-structure, ADR</span>
+- taskfile.yml
+- lefthook.yml
+- .golangci.yml
+
+</FileTree>
+
+## Peran Layer
+
+| Layer / folder | Isi                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------- |
+| `domain`       | Model bisnis, error sentinel (`ErrNotFound`), konstanta; tanpa dependensi eksternal    |
+| `app`          | Use case/service; mendefinisikan interface yang dibutuhkannya (`Repository`, `Hasher`) |
+| `handler`      | HTTP adapter: decode/validate request, panggil service, tulis response                 |
+| `repository`   | Implementasi interface `app` memakai GORM                                              |
+| `wire.go`      | Struct `Dependencies` (yang dibutuhkan) dan `Wire()` (yang disediakan)                 |
+| `inbound`      | Transport bersama: `RouteRegistrar`, middleware auth/role guard, `response`            |
+| `outbound`     | Infrastruktur bersama: database, cache, authtoken/JWT                                  |
+| `pkg`          | Utilitas murni: `apperr`, logger, validate, pagination                                 |
+
+## Aturan
+
+- **Dependency mengarah ke dalam**: `handler → app → domain`; `repository` mengimplementasikan interface `app`.
+- **Interface di paket `app`**, implementasi di `repository`/`outbound`.
+- **Wiring eksplisit** di `wire.go` per modul; `cmd/server/main.go` memanggil `Wire(Dependencies)` lalu mendaftarkan route. Tidak memakai fx/wire codegen.
+- **Error konsisten**: error domain di `domain/errors.go`, error HTTP lewat `apperr`, response ditulis `response.WriteAppError(w, r, err)` agar envelope memuat `request_id`.
+- **Penamaan**: model `<entity>.go`, error `errors.go`, service `app/service.go`, handler `<entity>_handler.go`, wiring `wire.go`.
+
+Detail arsitektur ada di [[stacks/golang/overview]]; test Go di [[stacks/golang/testing-guide|Testing Go]].

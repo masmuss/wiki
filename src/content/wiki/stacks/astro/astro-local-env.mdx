@@ -1,45 +1,83 @@
 ---
 title: "Astro Local Environment Setup"
-description: "Setup environment development Astro: package manager, Biome/ESLint, Lefthook, Astro config, Content Collections, testing, CI/CD."
+description: "Setup environment Astro 7: Bun, Biome vs Oxlint/Prettier, hk vs Lefthook, Content Collections, bun test, Playwright, dan CI/CD."
 createdAt: 2026-07-18
-updatedAt: 2026-07-18
+updatedAt: 2026-12-27
 tags: ["astro", "devtools", "setup", "frontend"]
 isPinned: false
-growthStage: "seedling"
+growthStage: "budding"
 ---
 
 import FileTree from "@/components/wiki/FileTree.astro";
 
+## Official Documentation
+
+- [Astro Documentation](https://docs.astro.build/)
+- [Astro Content Collections](https://docs.astro.build/en/guides/content-collections/)
+- [Astro Routing](https://docs.astro.build/en/guides/routing/)
+- [Astro Cloudflare Deployment](https://docs.astro.build/en/guides/deploy/cloudflare/)
+- [Bun Documentation](https://bun.sh/docs)
+- [Biome](https://biomejs.dev/)
+- [Oxlint](https://oxc.rs/docs/guide/usage/linter.html)
+- [Prettier](https://prettier.io/docs/)
+- [hk](https://hk.jdx.dev/)
+- [Lefthook](https://lefthook.dev/)
+- [Playwright](https://playwright.dev/docs/intro)
+- [Pagefind](https://pagefind.app/docs/)
+
 ## Ringkasan
 
-Setup ini diambil dari dua project Astro production:
+Setup ini diambil dari dua proyek Astro 7 production:
 
-- **[masmuss/pictogrammer](https://github.com/masmuss/pictogrammer)** — personal website dengan Svelte islands, Biome, Vitest + Playwright
-- **[masmuss/veka](https://github.com/masmuss/veka)** — wiki/content-heavy site dengan MDX, wiki-link, ESLint/Prettier
+- **Contoh nyata: situs wiki** — situs konten/wiki dengan Bun, **hk**, **Oxlint + Prettier**, Pagefind, wiki link/backlink, Mermaid statis (Pele), KaTeX, RSS/llms.txt, `validate` berbudget, fallow, CodeQL, Playwright + axe + Lighthouse.
+- **referensi blog** — personal website/blog dengan Bun, **Biome**, **Lefthook**, `bun test`, Playwright dengan sharding berbasis waktu file dan visual regression, Satori OG images, command palette, Worker Cloudflare + `public/_headers`.
 
-Keduanya menggunakan **Astro 7**, **Tailwind v4**, **TypeScript 6**, dan **Lefthook**.
-
----
+Keduanya memakai **Bun** (bukan pnpm), **Astro 7**, **Tailwind v4**, dan **TypeScript 7**.
 
 ## Tools yang Dipakai
 
-| Tool                                                                 | Fungsi                            | Instalasi                                |
-| -------------------------------------------------------------------- | --------------------------------- | ---------------------------------------- |
-| **[pnpm](https://pnpm.io/)** / **[Bun](https://bun.sh/)**            | Package manager                   | `brew install pnpm` / `brew install bun` |
-| **[Biome](https://biomejs.dev/)**                                    | Linting + formatting (all-in-one) | `brew install biome`                     |
-| **[ESLint](https://eslint.org/) + [Prettier](https://prettier.io/)** | Alternatif: linting + formatting  | `pnpm add -D eslint prettier`            |
-| **[Lefthook](https://github.com/evilmartians/lefthook)**             | Git hooks manager                 | `brew install lefthook`                  |
-| **[Vitest](https://vitest.dev/)**                                    | Unit testing                      | `bun add -D vitest`                      |
-| **[Playwright](https://playwright.dev/)**                            | E2E + visual regression           | `bun add -D @playwright/test`            |
-| **[Pagefind](https://pagefind.app/)**                                | Static search index               | `pnpm add astro-pagefind`                |
-
----
+| Tool                                                                                              | Fungsi                                | Dipakai di     |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------- |
+| **[Bun](https://bun.sh/docs)**                                                                    | Runtime, package manager, test runner | keduanya       |
+| **[Biome](https://biomejs.dev/)**                                                                 | Lint + format                         | referensi blog |
+| **[Oxlint](https://oxc.rs/docs/guide/usage/linter.html) + [Prettier](https://prettier.io/docs/)** | Lint type-aware + format              | referensi wiki |
+| **[hk](https://hk.jdx.dev/)**                                                                     | Git hooks (`hk.pkl`)                  | referensi wiki |
+| **[Lefthook](https://lefthook.dev/)**                                                             | Git hooks (`lefthook.yml`)            | referensi blog |
+| **[Pagefind](https://pagefind.app/docs/)**                                                        | Search index statis                   | keduanya       |
+| **[Playwright](https://playwright.dev/docs/intro)**                                               | E2E + visual + axe                    | keduanya       |
+| **[semantic-release](https://semantic-release.gitbook.io/semantic-release/)**                     | Rilis + changelog                     | keduanya       |
 
 ## 1. Package Manager & Scripts
 
-Dua pendekatan yang dipakai:
+**Pola A — referensi wiki** (`package.json`):
 
-### Pendekatan A: Bun (pictogrammer)
+```json
+{
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "deploy:cloudflare": "bunx wrangler@4.177.0 pages deploy",
+    "lint": "bun lint --no-script --type-aware",
+    "check": "astro sync && bun check --runExternalCode --no-script -p tsconfig.check.json",
+    "check:links": "bun scripts/check-wiki-links.mjs",
+    "check:external-links": "bun scripts/check-external-links.mjs",
+    "test": "bun test --isolate=modules --randomize",
+    "test:affected": "bun scripts/test-affected.mjs",
+    "test:e2e": "playwright test",
+    "test:quality": "bun run build && playwright test && bun scripts/test-lighthouse.mjs",
+    "test:scale": "bun scripts/scale-test.mjs",
+    "validate": "bun scripts/validate.mjs",
+    "audit:ci": "bun scripts/audit-ci.mjs",
+    "audit:code": "fallow audit --base origin/dev",
+    "format": "bun fmt --no-script",
+    "format:check": "bun fmt --check --no-script",
+    "prepare": "node scripts/install-hooks.mjs"
+  }
+}
+```
+
+**Pola B — referensi blog**:
 
 ```json
 {
@@ -47,553 +85,201 @@ Dua pendekatan yang dipakai:
     "dev": "astro dev --host",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro",
     "lint": "biome lint .",
-    "format": "biome format --write .",
+    "fmt": "biome format .",
+    "fmt:fix": "biome format --write .",
     "check": "astro check",
-    "test": "bun run test:unit:run && CI=true bun run test:e2e",
-    "test:unit": "vitest",
-    "test:unit:run": "vitest run",
+    "test:unit": "bun test --preload ./tests/setup/astro-preload.ts --watch tests/unit",
+    "test:unit:run": "bun test --preload ./tests/setup/astro-preload.ts --randomize tests/unit",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test": "bun run test:unit:run && CI=true bun run test:e2e"
   }
 }
 ```
 
-### Pendekatan B: pnpm (veka/wiki)
+Node tetap dipasang karena Astro CLI dan sebagian tooling membutuhkannya; versi dipin di `.nvmrc` (Node 26 di repo wiki). Jangan mencampur lockfile.
 
-```json
-{
-  "packageManager": "pnpm@11.13.0",
-  "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
-    "astro": "astro",
-    "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "commitlint": "commitlint",
-    "prepare": "lefthook install",
-    "preinstall": "npx only-allow pnpm"
-  }
-}
-```
+## 2. Lint dan Format
 
-**Rekomendasi**: **Bun** untuk kecepatan install dan monorepo-friendly. **pnpm** untuk strict dependency resolution. Pilih satu, enforce via `preinstall` script.
+- **referensi wiki**: `bun fmt` (Prettier + `prettier-plugin-astro`, `.prettierrc`) dan Oxlint type-aware (`.oxlintrc.json`). Detail di [[stacks/astro/lint-format|Prettier & Oxlint untuk Astro]].
+- **referensi blog**: Biome (`biome.json`) untuk lint + format, pre-commit `biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}`. Detail di [[getting-started/linting-formatting/biome|Biome]].
 
----
+## 3. Git Hooks
 
-## 2. Biome (Linting + Formatting)
-
-Biome menggantikan ESLint + Prettier. Konfigurasi dari pictogrammer:
-
-```json
-{
-  "$schema": "https://biomejs.dev/schemas/2.5.3/schema.json",
-  "assist": {
-    "actions": { "source": { "organizeImports": "on" } }
-  },
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "tab",
-    "indentWidth": 2,
-    "lineWidth": 80
-  },
-  "javascript": {
-    "formatter": { "trailingCommas": "none" }
-  },
-  "json": {
-    "formatter": { "trailingCommas": "none" }
-  },
-  "linter": {
-    "enabled": true,
-    "rules": {
-      "preset": "recommended",
-      "a11y": { "noSvgWithoutTitle": "off" },
-      "suspicious": { "noExplicitAny": "warn" },
-      "style": {
-        "noParameterAssign": "error",
-        "useAsConstAssertion": "error",
-        "useSelfClosingElements": "error",
-        "noUnusedTemplateLiteral": "error",
-        "noInferrableTypes": "error",
-        "noUselessElse": "error"
-      },
-      "nursery": {
-        "useSortedClasses": { "level": "warn", "fix": "safe" }
-      }
-    }
-  },
-  "vcs": {
-    "clientKind": "git",
-    "enabled": true,
-    "useIgnoreFile": true
-  },
-  "css": {
-    "parser": { "tailwindDirectives": true }
-  },
-  "overrides": [
-    {
-      "includes": ["**/*.astro"],
-      "linter": {
-        "rules": {
-          "correctness": {
-            "noUnusedVariables": "off",
-            "noUnusedImports": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["**/*.svelte"],
-      "linter": {
-        "rules": {
-          "style": { "useConst": "off" },
-          "correctness": {
-            "noUnusedVariables": "off",
-            "noUnusedImports": "off"
-          }
-        }
-      }
-    }
-  ]
-}
-```
-
-### Jika pakai ESLint + Prettier (veka/wiki)
-
-```js
-// eslint.config.js
-import eslintPluginAstro from "eslint-plugin-astro";
-
-export default [
-  ...eslintPluginAstro.configs["flat/recommended"],
-  {
-    ignores: ["dist/", ".astro/", "node_modules/"],
-  },
-];
-```
-
-```json
-// .prettierrc
-{
-  "plugins": ["prettier-plugin-astro"],
-  "overrides": [{ "files": "*.astro", "options": { "parser": "astro" } }]
-}
-```
-
----
-
-## 3. Lefthook (Git Hooks)
-
-### Pola A: Biome-based (pictogrammer)
-
-```yaml
-# lefthook.yml
-pre-commit:
-  parallel: true
-  commands:
-    check:
-      glob: "*.{ts,tsx,js,jsx,astro,svelte,css,json,md,mdx}"
-      run: bunx biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
-    astro-check:
-      glob: "*.{ts,tsx,astro}"
-      run: bunx astro check
-
-pre-push:
-  parallel: false
-  commands:
-    test:unit:
-      run: bun run test:unit:run
-```
-
-### Pola B: ESLint/Prettier-based (veka/wiki)
-
-```yaml
-# lefthook.yml
-pre-commit:
-  parallel: true
-  jobs:
-    - name: lint
-      run: pnpm lint {staged_files}
-      glob: "*.{js,ts,mjs,cjs,astro}"
-    - name: check
-      run: pnpm astro check
-    - name: format
-      run: pnpm format --check {staged_files}
-      glob: "*.{js,ts,mjs,cjs,astro,json,yaml,yml}"
-
-commit-msg:
-  jobs:
-    - name: commitlint
-      run: pnpm commitlint --edit {1}
-```
-
-Install hooks setelah clone:
-
-```bash
-lefthook install
-# atau via prepare script: pnpm install akan otomatis trigger
-```
-
----
+- **referensi wiki** memakai **hk** (`hk.pkl`): pre-commit menjalankan `bun fmt` + `bun lint` pada file staged; pre-push `bun scripts/validate.mjs`; commit-msg Commitlint. Instalasi lewat `prepare` → `node scripts/install-hooks.mjs` (`hk install --force`, dilewati di CI). Lihat [[getting-started/git-hooks/hk|hk]].
+- **referensi blog** memakai **Lefthook** (`lefthook.yml`): pre-commit Biome, pre-push lint + format + check + unit test. Lihat [[getting-started/git-hooks/lefthook|Lefthook]].
 
 ## 4. Astro Config
 
-Konfigurasi Astro 7 yang mencakup integrasi, markdown plugins, fonts, dan Vite.
+`astro.config.ts` (referensi blog) memakai Astro 7 dengan font provider, plugin Markdown kustom, dan Content Layer:
 
 ```ts
-// astro.config.ts
 import { unified } from "@astrojs/markdown-remark";
 import sitemap from "@astrojs/sitemap";
-import svelte from "@astrojs/svelte"; // jika pakai Svelte islands
-import mdx from "@astrojs/mdx"; // jika pakai MDX
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, fontProviders } from "astro/config";
 import pagefind from "astro-pagefind";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
-import remarkDeflist from "remark-deflist";
-import remarkDirective from "remark-directive";
-import rehypeExternalLinks from "rehype-external-links";
-import { remarkAlert } from "remark-github-blockquote-alert";
-import wikiLink from "remark-wiki-link";
 
 export default defineConfig({
-  site: "https://example.com",
+  site: "https://khoirul.me",
   trailingSlash: "never",
-
-  // Fonts: Astro 7 built-in font provider
   fonts: [
     {
-      provider: fontProviders.google(),
-      name: "Geist",
-      cssVariable: "--font-sans",
-      subsets: ["latin"],
-    },
-    {
-      provider: fontProviders.google(),
-      name: "Geist Mono",
-      cssVariable: "--font-mono",
+      provider: fontProviders.fontsource(),
+      name: "Geist Sans",
+      cssVariable: "--font-geist-sans",
       subsets: ["latin"],
     },
   ],
-
-  // Integrations
-  integrations: [
-    sitemap(),
-    svelte(), // framework islands
-    mdx(), // MDX support
-    pagefind(), // static search
-  ],
-
-  // Markdown: remark + rehype plugins
+  integrations: [sitemap(), pagefind()],
   markdown: {
     processor: unified({
-      remarkPlugins: [
-        remarkMath,
-        remarkDeflist,
-        remarkDirective,
-        remarkAlert,
-        [wikiLink, {/* wiki-link options */}],
-      ],
-      rehypePlugins: [
-        rehypeKatex,
-        [
-          rehypeExternalLinks,
-          { rel: ["noreferrer", "noopener"], target: "_blank" },
-        ],
-      ],
+      remarkPlugins: [/* admonitions, github-card, pele, deflist */],
+      rehypePlugins: [/* external links */],
     }),
     shikiConfig: {
-      themes: {
-        dark: "github-dark",
-        light: "github-light",
-      },
-      wrap: true,
+      themes: { light: "github-light", dark: "github-dark" },
     },
   },
-
-  // Vite: Tailwind v4 + path alias
-  vite: {
-    plugins: [tailwindcss()],
-    resolve: {
-      alias: {
-        "@": path.resolve(__dirname, "./src"),
-      },
-    },
-  },
+  vite: { plugins: [tailwindcss()] },
 });
 ```
 
-### Plugin Remark/Rehype yang Sering Dipakai
+Repo wiki menyimpan konfigurasi di `astro.config.mjs` dengan remark/rehype plugins untuk wiki link, math/KaTeX, alert, definition list, custom syntax, Pele (Mermaid statis), lazy images, external links, dan task list labels; plugin kustom berada di `src/lib/wiki/remark-*.mjs` dan `rehype-*.mjs`.
 
-| Plugin                           | Fungsi                         |
-| -------------------------------- | ------------------------------ |
-| `remark-math` + `rehype-katex`   | Render math (LaTeX)            |
-| `remark-deflist`                 | Definition list (`<dl>`)       |
-| `remark-directive`               | Custom directive syntax        |
-| `remark-github-blockquote-alert` | GitHub-style admonitions       |
-| `remark-wiki-link`               | `[[wikilink]]` syntax          |
-| `rehype-external-links`          | Auto `target="_blank"` + `rel` |
-| `rehype-katex`                   | Render KaTeX di HTML           |
-
----
-
-## 5. Content Collections (Astro 5+)
-
-Astro 5+ menggunakan **Content Layer API** dengan loader:
+## 5. Content Collections
 
 ```ts
-// src/content.config.ts
-import { defineCollection } from "astro:content";
+// src/content.config.ts (pola wiki)
 import { glob } from "astro/loaders";
+import { defineCollection } from "astro:content";
 import { z } from "astro/zod";
 
-const blog = defineCollection({
-  loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/blog" }),
+const wiki = defineCollection({
+  loader: glob({ pattern: "**/**/*.{md,mdx}", base: "./src/content/wiki" }),
   schema: z.object({
-    title: z.string(),
-    description: z.string().optional(),
-    createdAt: z.date(),
-    updatedAt: z.date().optional(),
+    title: z.string().min(1).max(120),
+    description: z.string().max(160).optional(),
+    createdAt: z.coerce.date(),
+    updatedAt: z.coerce.date(),
     tags: z.array(z.string()).default([]),
     isPinned: z.boolean().default(false),
+    draft: z.boolean().default(false),
+    aliases: z.array(z.string()).default([]),
+    slug: z.string().optional(),
+    redirectFrom: z.array(z.string()).default([]),
     growthStage: z
       .enum(["seedling", "budding", "evergreen"])
       .default("seedling"),
   }),
 });
 
-export const collections = { blog };
+export const collections = { wiki };
 ```
 
-### Schema Pattern untuk Wiki/Content-heavy
-
-```ts
-// Growth stage untuk konten
-growthStage: z.enum(["seedling", "budding", "evergreen"]).default("seedling");
-```
-
-| Stage       | Arti                             |
-| ----------- | -------------------------------- |
-| `seedling`  | Draft awal, masih tumbuh         |
-| `budding`   | Mulai matang, tapi belum lengkap |
-| `evergreen` | Konten stabil dan lengkap        |
-
----
+Lokasi konten bisa dioverride lewat env `VEKA_CONTENT_DIR` / `VEKA_OUT_DIR` untuk test skala (`test:scale`) dan test lain yang butuh direktori terisolasi.
 
 ## 6. TypeScript Config
 
 ```json
-// tsconfig.json
 {
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
-    "target": "es2020",
-    "lib": ["ES2020", "DOM"],
-    "paths": {
-      "@/*": ["./src/*"]
-    },
     "strictNullChecks": true,
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": true,
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": [".astro/types.d.ts", "**/*"],
   "exclude": ["dist"]
 }
 ```
 
----
+Typecheck repo wiki memakai checker Bun + Astro content mapper (`bun check --runExternalCode --no-script -p tsconfig.check.json`), bukan hanya `tsc`. Referensi blog memakai `astro check`.
 
-## 7. Testing
+## 7. Testing dan Quality Gates
 
-### Unit Test (Vitest)
+- **Unit**: `bun test`; referensi blog memakai `--preload ./tests/setup/astro-preload.ts --randomize`; wiki memakai `--isolate=modules --randomize` dan `test:scale` untuk 500–1000 catatan sintetis.
+- **E2E**: Playwright terhadap `dist/` atau dev/preview server.
+  - wiki: smoke + axe accessibility light/dark + Lighthouse CI (`bun run test:quality`).
+  - Referensi blog: sharding berdasarkan waktu file (`scripts/shard.ts`), visual regression `toHaveScreenshot` (`maxDiffPixelRatio: 0.05`, `threshold: 0.2`), tanpa retry.
+- Detail di [[stacks/astro/testing-guide|Testing Astro & Bun Test]] dan [[guides/testing/e2e-playwright|E2E Playwright]].
 
-```ts
-// vitest.config.ts
-import path from "node:path";
-import { getViteConfig } from "astro/config";
+## 8. CI/CD
 
-export default getViteConfig({
-  test: {
-    globals: true,
-    environment: "node",
-    include: ["tests/unit/**/*.{test,spec}.{js,ts}"],
-  },
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
-  },
-});
-```
+- **referensi wiki**: `pull_request`, push `dev`/`main`, `merge_group`; job lint/format/links, typecheck, test, build dengan budget (`scripts/budgets.mjs`, `bun run validate`); `test:affected` di PR, suite penuh di merge queue; workflow fallow untuk audit kode berubah, CodeQL, cek external link mingguan, rilis semantic-release.
+- **referensi blog**: job checks (lint/format/typecheck), unit test, E2E shard matrix; budget per job; rilis semantic-release.
+- Cache `node_modules` dengan key OS + arsitektur + versi Bun + hash lockfile; pin `bun-version` di workflow.
+- Detail pola umum di [[stacks/astro/ci-cd-pipeline|CI/CD Astro]] dan [[guides/ci-cd/quality-gates|Quality gates]].
 
-Jalankan: `bun run test:unit` atau `vitest`
+## 9. Struktur Proyek
 
-### E2E Test (Playwright + Visual Regression)
-
-```ts
-// playwright.config.ts
-import { defineConfig, devices } from "@playwright/test";
-
-export default defineConfig({
-  testDir: "./tests/e2e",
-  fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  use: {
-    baseURL: "http://localhost:4321",
-    trace: "on-first-retry",
-  },
-  expect: {
-    toHaveScreenshot: {
-      maxDiffPixelRatio: 0.05,
-      threshold: 0.2,
-    },
-  },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "bun run build && bun run preview",
-    url: "http://localhost:4321",
-    reuseExistingServer: !process.env.CI,
-    timeout: 180 * 1000,
-  },
-});
-```
-
-Jalankan: `bun run test:e2e` atau `playwright test`
-
----
-
-## 8. CI/CD (semantic-release)
-
-Digunakan di kedua project untuk otomatisasi versioning dan changelog:
-
-```json
-// package.json
-{
-  "devDependencies": {
-    "@semantic-release/changelog": "^6.0.3",
-    "@semantic-release/commit-analyzer": "^13.0.1",
-    "@semantic-release/git": "^10.0.1",
-    "@semantic-release/github": "^11.0.2",
-    "@semantic-release/release-notes-generator": "^14.0.3",
-    "semantic-release": "^25.0.7"
-  },
-  "release": {
-    "branches": ["main"],
-    "plugins": [
-      "@semantic-release/commit-analyzer",
-      "@semantic-release/release-notes-generator",
-      "@semantic-release/changelog",
-      "@semantic-release/git",
-      "@semantic-release/github"
-    ]
-  }
-}
-```
-
-Trigger via GitHub Actions atau manual: `npx semantic-release`
-
----
-
-## 9. Project Structure
-
-Dua pendekatan struktur folder:
-
-### Pola A: Feature-based (pictogrammer)
+**Pola A — feature/content-based (referensi blog)**:
 
 <FileTree>
 
 - project/
   - src/
-    - assets/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Static assets, styles, images, fonts</span>
-    - components/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Shared UI components (.astro/.svelte)</span>
-    - config/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Site config constants</span>
-    - content/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Content collections (blog, projects, etc.)</span>
-    - layouts/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Page layouts</span>
-    - lib/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Utils, schemas, helpers</span>
-    - pages/ <span class="text-muted-foreground ml-2 text-xs font-sans"># File-based routing</span>
-    - plugins/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Custom remark plugins</span>
-    - types.ts
-    - content.config.ts
-  - tests/
-    - unit/
-    - e2e/
-  - public/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Static files (served as-is)</span>
+    - components/ <span class="text-muted-foreground ml-2 text-xs font-sans"># komponen UI bersama</span>
+    - config/ <span class="text-muted-foreground ml-2 text-xs font-sans"># konstanta situs</span>
+    - content/ <span class="text-muted-foreground ml-2 text-xs font-sans"># koleksi konten</span>
+    - layouts/ dan pages/
+    - lib/ <span class="text-muted-foreground ml-2 text-xs font-sans"># util, skema, helper</span>
+    - plugins/ <span class="text-muted-foreground ml-2 text-xs font-sans"># remark plugins kustom</span>
+    - integrations/ <span class="text-muted-foreground ml-2 text-xs font-sans"># integrasi Astro kustom</span>
+    - worker.ts <span class="text-muted-foreground ml-2 text-xs font-sans"># Cloudflare Worker headers</span>
+  - tests/unit/ dan tests/e2e/
+  - public/\_headers
 
 </FileTree>
 
-### Pola B: Flat (veka/wiki)
+**Pola B — referensi wiki**:
 
 <FileTree>
 
 - project/
   - src/
-    - assets/
-    - components/
-      - shell/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Header, footer, sidebar</span>
-      - layout/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Layout components</span>
-      - shared/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Button, Card, Badge</span>
-      - wiki/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Wiki-specific components</span>
-    - content/wiki/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Wiki pages (nested dirs)</span>
-    - layouts/
-    - lib/ <span class="text-muted-foreground ml-2 text-xs font-sans"># Utils, custom plugins</span>
-    - pages/
-    - content.config.ts
-  - public/
+    - pages/ <span class="text-muted-foreground ml-2 text-xs font-sans"># route tipis, feed, llms.txt</span>
+    - layouts/ <span class="text-muted-foreground ml-2 text-xs font-sans"># BaseLayout, WikiShell, WikiLayout</span>
+    - components/wiki/ <span class="text-muted-foreground ml-2 text-xs font-sans"># shell, nav, note, prose, page</span>
+    - components/ui/ <span class="text-muted-foreground ml-2 text-xs font-sans"># primitif generik</span>
+    - lib/wiki/ <span class="text-muted-foreground ml-2 text-xs font-sans"># loader, link, validasi, plugin</span>
+    - content/wiki/ <span class="text-muted-foreground ml-2 text-xs font-sans"># catatan Markdown/MDX</span>
+    - assets/styles/ <span class="text-muted-foreground ml-2 text-xs font-sans"># token + prose</span>
+  - scripts/ <span class="text-muted-foreground ml-2 text-xs font-sans"># validate, budget, link check, scale test</span>
+  - e2e/, tests/
+  - public/\_headers
+  - wrangler.jsonc
 
 </FileTree>
 
----
-
-## Quick Start (Proyek Baru)
+## Quick Start
 
 ```bash
-# 1. Create project
-pnpm create astro@latest my-site -- --template minimal
-# atau: bun create astro@latest my-site
-cd my-site
+# 1. Install dependencies
+bun install
 
-# 2. Install core dependencies
-pnpm add @astrojs/mdx @astrojs/sitemap @tailwindcss/vite tailwindcss astro-pagefind
-pnpm add -D @astrojs/check typescript
+# 2. Start dev server
+bun run dev
 
-# 3. Install tooling (pilih salah satu)
-# Opsi A: Biome
-pnpm add -D @biomejs/biome lefthook
-# Opsi B: ESLint + Prettier
-pnpm add -D eslint eslint-plugin-astro prettier prettier-plugin-astro lefthook
+# 3. Cek kualitas sebelum push (repo wiki)
+bun run validate
 
-# 4. Jika perlu Svelte islands
-pnpm add @astrojs/svelte svelte
-
-# 5. Jika perlu testing
-pnpm add -D vitest @playwright/test
-
-# 6. Setup git hooks
-pnpm lefthook install
-
-# 7. Start dev server
-pnpm dev
+# 4. Build + preview untuk test search/Pagefind
+bun run build && bun run preview
 ```
-
----
 
 ## Perbandingan Dua Setup
 
-| Aspek                 | pictogrammer                                           | veka/wiki                       |
-| --------------------- | ------------------------------------------------------ | ------------------------------- |
-| **Package manager**   | Bun                                                    | pnpm                            |
-| **Lint/Format**       | Biome                                                  | ESLint + Prettier               |
-| **Framework islands** | Svelte 5                                               | N/A (pure Astro + Lucide)       |
-| **Testing**           | Vitest + Playwright (visual)                           | N/A                             |
-| **Content**           | Blog, projects, experiences                            | Wiki pages                      |
-| **Markdown plugins**  | directive, admonitions, deflist, supersub, github-card | math, wiki-link, deflist, alert |
-| **CI/CD**             | semantic-release                                       | semantic-release + commitlint   |
-| **Fonts**             | iA Writer Quattro + IBM Plex Mono                      | Geist + Geist Mono + Spectral   |
+| Aspek            | referensi wiki                              | referensi blog                                               |
+| ---------------- | ------------------------------------------- | ------------------------------------------------------------ |
+| Package manager  | Bun                                         | Bun                                                          |
+| Lint/Format      | Oxlint type-aware + Prettier (`bun fmt`)    | Biome                                                        |
+| Git hooks        | hk (`hk.pkl`)                               | Lefthook (`lefthook.yml`)                                    |
+| Unit test        | `bun test` + `test:scale`                   | `bun test` + preload Astro                                   |
+| E2E              | Playwright smoke + axe + Lighthouse CI      | Playwright sharding + visual regression                      |
+| Konten           | Wiki: wiki link, backlink, draft, alias     | Blog, projects, experiences, external posts                  |
+| Markdown plugins | math/KaTeX, wiki-link, deflist, alert, Pele | directive, admonitions, deflist, supersub, github-card, Pele |
+| Search           | Pagefind                                    | Pagefind + command palette                                   |
+| Deploy           | Cloudflare Pages via Wrangler               | Cloudflare Workers + `_headers`                              |
 
----
-
-_Referensi: [masmuss/pictogrammer](https://github.com/masmuss/pictogrammer), [masmuss/veka](https://github.com/masmuss/veka)_
+_Contoh nyata: situs wiki dan situs blog._ Lihat [[stacks/astro/overview|Astro Development Standards]] dan [[stacks/astro/structure|Struktur Proyek Astro]].

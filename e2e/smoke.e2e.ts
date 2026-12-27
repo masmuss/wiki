@@ -44,16 +44,14 @@ test.describe("site smoke", () => {
     const filter = page.locator("aside [data-nav-filter]");
     await expect(filter).toBeVisible();
 
-    await filter.fill("security");
+    await filter.fill("Security Standards");
     const visibleNotes = page.locator("aside [data-nav-note]:visible");
     await expect(visibleNotes).toHaveCount(1);
     await expect(visibleNotes).toContainText("Security Standards");
 
     await page.locator("aside [data-nav-filter-clear]").click();
     await expect(
-      page.locator(
-        'aside [data-nav-note][data-nav-label="Local Environment Setup"]',
-      ),
+      page.locator('aside [data-nav-note][data-nav-label="Commit Convention"]'),
     ).toBeVisible();
   });
 
@@ -141,8 +139,8 @@ test.describe("site smoke", () => {
     });
     await expect(mobileToc).toBeVisible();
     await mobileToc.locator("summary").click();
-    await mobileToc.locator('a[href="#monitoring"]').click();
-    await expect(page).toHaveURL(/#monitoring$/);
-    await expect(page.locator("article h2#monitoring")).toBeInViewport();
+    await mobileToc.locator('a[href="#metrik-dan-target"]').click();
+    await expect(page).toHaveURL(/#metrik-dan-target$/);
+    await expect(page.locator("article h2#metrik-dan-target")).toBeInViewport();
   });
 });

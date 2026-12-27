@@ -7,7 +7,7 @@ This guide covers how to write and organize notes in `src/content/wiki/`. Use it
 - Write with a quiet, document-first voice: clear, concrete, and practical. Lead with what the note covers and why it matters, then give details.
 - Use active voice, short paragraphs, and specific examples. Prefer explaining a decision and its trade-offs over restating definitions.
 - Keep one main idea per note. If a note starts covering two unrelated topics, split it and link the notes to each other.
-- Pick one language per garden and stay consistent. The repository docs, code comments, and sample notes are in English. Keep code identifiers, comments, and commit messages in English.
+- Pick one language per garden and stay consistent. Notes under `src/content/wiki/` are written in Indonesian; repository docs, code identifiers, comments, and commit messages stay in English.
 - Avoid filler introductions, marketing copy, and repeated summaries. A reader arriving from search should understand the first screen without scrolling.
 - Use sentence-style or title case consistently for titles; keep titles specific and short enough to scan in the sidebar and cards.
 - Update `updatedAt` whenever the content changes. It drives recently updated sections, changelog ordering, and related-note tie-breakers.
@@ -63,12 +63,19 @@ Folders under `src/content/wiki/` are the URL and navigation structure. There is
 Recommended folder habits:
 
 - Use lowercase kebab-case folder names and keep the tree shallow: one or two levels is usually enough for a personal garden.
-- Pick a small top-level taxonomy and reuse it. The sample garden uses:
-  - `projects/` for project overviews, scope, status, and specifications.
-  - `architecture/` for system design, data flow, decisions, and infrastructure.
-  - `guides/` for onboarding, how-to, runbooks, and operating procedures.
-  - `notes/` for general practices, patterns, troubleshooting, and shorter essays.
-  - `api/` for endpoint references and integration contracts.
+- Keep the tree shallow: two levels under `src/content/wiki/` are enough for this garden.
+- Reuse these top-level folders:
+  - `getting-started/` for local environment setup, git hooks, linting/formatting, commit convention, and editor config.
+  - `standards/` for cross-stack conventions: naming, project structure, and API design.
+  - `git/` for branching and collaboration workflow.
+  - `architecture/` for auth/SSO, RBAC, clean architecture, dependency injection, database, caching, and file storage.
+  - `stacks/` for per-technology standards. Keep stack-specific guides (linting, testing, CI/CD, structure, security, troubleshooting) inside that stack's folder, for example `stacks/golang/testing-guide.mdx`. Inactive stacks such as `react-next/`, `laravel/`, `bun-hono/`, `nestjs/`, and `flutter/` are kept as references.
+  - `project-management/` for the Jira playbook: scoping from URD to requirement stories, ticket conventions, copyable templates, roles and status workflow, and JQL/automation.
+  - `projects/` for dated case studies and raw evidence (snapshots, retrospective metrics, real examples) that back the playbooks; name files `<topic>-<YYYY-MM>.mdx`, never put normative rules here, and set `draft: true` when a case study contains internal ticket IDs, people, private paths or domains, or organization-specific data.
+  - `agents/` for AI agents, skills locations and categories, MCP servers, and `AGENTS.md`/docs conventions.
+  - `guides/` for practical how-tos: onboarding, testing overview, CI/CD overview, deployment, Docker, design system, Excel import/export, offline-first backup, and filterable tables.
+  - `notes/` for security, performance, troubleshooting, and analytics/monitoring.
+- Shared tool references used by several stacks (for example Biome) and cross-stack overview notes stay at `getting-started/` or `guides/`; those notes link to the stack-specific notes instead of duplicating them.
 - Add a new top-level folder only when a new domain is clearly distinct; avoid creating near-duplicate sections such as both `guide/` and `guides/`.
 - Moving a published file changes its URL. Add the old path to `redirectFrom` and update wiki links in the same change.
 
@@ -151,6 +158,48 @@ Use `.mdx` only when a note needs an Astro component such as `FileTree`. Ordinar
 - Keep descriptions distinct. Duplicate titles are warned by content validation; duplicate slugs and aliases are errors.
 - Check both light and dark themes when adding wide tables, diagrams, or callouts, and test mobile width to avoid horizontal overflow.
 
+## Publication, Redaction, and Case Studies
+
+This wiki is published to the public web (`wiki.khoirul.me`) and its content lives in git history. Treat every note as public unless it is explicitly `draft: true` — and still never commit secrets, tokens, API keys, passwords, or personal data to a draft.
+
+### Normative Notes vs. Case Studies
+
+Normative notes (`getting-started/`, `standards/`, `architecture/`, `stacks/`, `guides/`, `notes/`, `agents/`, `project-management/`) describe reusable practice. Keep project-specific or sensitive details out of them:
+
+- Internal ticket IDs, project keys, and requirement codes from a specific organization.
+- Real people's names, emails, usernames, or performance data.
+- Private vault paths, home directories, and machine-specific absolute paths.
+- Internal hostnames, domains, repository names, or private URLs.
+- Organization-specific role/permission matrices, org charts, or approval chains.
+- Point-in-time snapshot statistics, baselines, percentiles, or one-off benchmark numbers.
+
+Use generic roles (`layanan Go`, `aplikasi lokal-first`, `boilerplate SaaS`, `referensi wiki`), placeholders (`<PROJECT_KEY>`, `<domain>`, `[REQ-<domain>-NNN]`), and links to public references or dated case studies. A concrete detail belongs in a labeled `Contoh nyata` callout only if it is already public or anonymized.
+
+### Dated Case Studies (`projects/`)
+
+Use `projects/<topic>-<YYYY-MM>.mdx` for evidence that backs a playbook: snapshot metrics, benchmark results, or retrospective observations.
+
+- State the observation window, scope, and method; note that numbers are a snapshot, not a target.
+- Link back to the playbook that uses the evidence, and link from the playbook to the case study when it is published.
+- Set `draft: true` (plus an internal-only warning) when the note contains real ticket IDs, organization or client names, people, private paths/domains, org role matrices, or sensitive product details from private work. Drafts stay available locally and in the repo for the maintainer but are hidden from production routes, search, feeds, and navigation.
+- A published note linking to a draft fails `check:links`; either publish a redacted version or refer to the draft without a wiki link.
+- Anonymous, dated benchmark or setup notes may stay published without `draft: true`.
+
+### Periodic Redaction Audit
+
+Before publishing new or edited notes, run these greps from the repository root and review the matches manually (grep cannot detect person names or project vocabulary):
+
+```bash
+# Ticket-like keys and requirement codes (adjust the pattern to your tracker)
+rg -n -g '*.mdx' -g '!**/projects/**' '\b[A-Z][A-Z0-9]{1,9}-[0-9]{1,5}\b' src/content/wiki
+# Home directories, private paths, and internal-looking hosts
+rg -n -g '*.mdx' -g '!**/projects/**' '(~/[^ `]+|/Users/|/www/|\.internal\b|\.corp\b)' src/content/wiki
+# Secret-like assignments in every note, including drafts
+rg -n -g '*.mdx' '(?i)(api[_-]?key|secret|password|token)\s*[:=]\s*[A-Za-z0-9_./+-]{8,}' src/content/wiki
+```
+
+Review matches manually: standard tool paths such as `~/.config/...`, `~/.agents/...`, or `~/.bun/...` and dummy CI values (for example `ci-secret`) are expected; private vault/project paths, `/Users/` or `/www/` paths, real credentials, internal project names, collaborator names, ticket IDs, and raw snapshot numbers are not. Also spot-check `git diff` for those. Run this audit when refreshing content, before releases, and when adding a new stack or case study.
+
 ## Pre-Publish Checklist
 
 1. Frontmatter has accurate `title`, `description` (120-160 characters), dates, growth stage, and canonical tags.
@@ -158,5 +207,6 @@ Use `.mdx` only when a note needs an Astro component such as `FileTree`. Ordinar
 3. Internal links use `[[...]]` with correct targets/headings, and the note links to at least one relevant neighbor.
 4. New or renamed paths have appropriate `redirectFrom` entries.
 5. `bun run check:links` passes.
-6. Preview at `/wiki/<path>/` in light and dark themes; verify TOC, related notes, backlinks, and mobile layout.
-7. Run `bun run validate` before pushing.
+6. Normative notes pass the redaction audit: no internal ticket IDs, people, private paths/domains, org role matrices, or snapshot stats; case studies with internal evidence are `draft: true`.
+7. Preview at `/wiki/<path>/` in light and dark themes; verify TOC, related notes, backlinks, and mobile layout.
+8. Run `bun run validate` before pushing.

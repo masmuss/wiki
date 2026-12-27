@@ -1,0 +1,127 @@
+---
+title: "Authentication & SSO"
+description: "Pola auth di proyek: OIDC Authorization Code + PKCE, JWT access dan refresh, cookie HttpOnly, Better Auth, SSO lintas host, serta cara mengujinya."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["architecture", "auth", "sso", "security"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [RFC 6749: OAuth 2.0 Authorization Framework](https://www.rfc-editor.org/rfc/rfc6749.html)
+- [RFC 7636: PKCE](https://www.rfc-editor.org/rfc/rfc7636.html)
+- [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html)
+- [RFC 7519: JSON Web Token](https://www.rfc-editor.org/rfc/rfc7519.html)
+- [Better Auth Documentation](https://www.better-auth.com/docs)
+- [Better Auth Session Management](https://www.better-auth.com/docs/concepts/session-management)
+- [Better Auth Organization Plugin](https://www.better-auth.com/docs/plugins/organization)
+- [Better Auth + SvelteKit](https://www.better-auth.com/docs/integrations/svelte-kit)
+- [Better Auth + Elysia](https://www.better-auth.com/docs/integrations/elysia)
+
+## Stack Auth yang Dipakai
+
+| Proyek               | Mekanisme                                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- |
+| layanan Go           | Auth module + OIDC provider, JWT access/refresh, refresh blacklist, consent, client OAuth2, tenant isolation   |
+| aplikasi React       | `@app/auth` sebagai BFF/OIDC client: login, refresh, OIDC Authorization Code + PKCE, cookie HttpOnly           |
+| boilerplate SaaS     | Better Auth email + password, verifikasi email, organization plugin + dynamic access control, Redis rate limit |
+| referensi e-commerce | Better Auth email + password + email OTP, Better Auth + Elysia, Redis session storage, IAM permission          |
+| aplikasi lokal-first | Tidak ada auth (aplikasi lokal-first)                                                                          |
+
+## Alur SSO Terpusat (layanan Go + aplikasi React)
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as Auth App
+  participant T as Target App (hr/sms)
+  participant API as API (OIDC Provider)
+
+  T->>T: beginOidcLogin: buat state + PKCE verifier (cookie HttpOnly)
+  T-->>B: redirect ke Auth App /authorize?client_id&redirect_uri&code_challenge
+  A->>API: proxy GET /authorize dengan Bearer access token sesi pusat
+  API-->>A: 302 redirect (consent / redirect_uri + code + state)
+  A-->>B: teruskan redirect
+  B->>T: callback dengan code + state
+  T->>T: verifikasi state + verifier
+  T->>API: POST /token (code + code_verifier + client secret)
+  API-->>T: access_token + refresh_token + expires_in
+  T-->>B: set cookie HttpOnly access + refresh, redirect ke return_to
+```
+
+### Aturan JWT
+
+- **Dua token**: access token singkat (menit) dan refresh token lebih panjang; TTL refresh **harus lebih besar** dari access.
+- Layanan Go membaca `AUTH_JWT_TTL` (menit) dan `AUTH_JWT_REFRESH_TTL` (menit); starter Go memiliki validasi setara.
+- **RS256 + JWKS**: OIDC memakai key pair RSA di `storage/keys/`, `/.well-known/jwks.json` untuk verifikasi, `/.well-known/openid-configuration` untuk discovery. Jangan menaruh private key di repo.
+- **Claims**: `user_id`, `organization_id`, `role`, `permissions`; permission di-resolve dari role saat login/refresh sehingga middleware tidak query DB per request.
+- **Refresh dan logout**: refresh token diputar lewat `/refresh` atau `/token`; `/logout` mem-blacklist access dan refresh; `/revoke` dan `/introspect` mengikuti RFC 7009/7662.
+- **Secret** minimal 32 karakter (HMAC/JWT, Better Auth, OAuth client secret); rotasi secret client dilakukan di seeder/env dan app secara bersamaan.
+
+## Session dan Cookie di Frontend
+
+`@app/auth` menyimpan sesi di **cookie HttpOnly** milik server BFF, bukan di `localStorage`:
+
+- Nama default `access_token` dan `refresh_token`; app target memakai TTL refresh 7 hari, sesi pusat 14 hari.
+- **Prefiks cookie per app** (`auth_`, `sms_`, `hr_`) mencegah dua app di host yang sama (localhost port berbeda, atau subdomain induk) saling membaca atau menghapus sesi. Cookie dipisahkan oleh host, bukan port.
+- **Refresh token tidak pernah dikirim ke JS klien**: handler BFF `/api/auth/login` dan `/api/auth/refresh` hanya mengembalikan access token + user; response backend yang berisi refresh token di-strip sebelum dikirim ke browser.
+- Cookie `HttpOnly`, `Secure` di HTTPS, `SameSite=Lax`; hapus cookie saat logout gagal refresh.
+- Setelah login lewat BFF, lakukan **navigasi dokumen penuh** (`window.location.assign`) agar loader SSR berjalan dengan cookie baru; jangan mengandalkan navigasi client-side yang menyajikan data lama.
+- Cookie flow OIDC (`oidc_state`, `oidc_verifier`, `oidc_return_to`) berumur pendek (10 menit) dan tidak pernah keluar dari origin app target.
+
+## Better Auth (SvelteKit & Elysia)
+
+- **Email + password** dengan `requireEmailVerification: true`; kirim email verifikasi/reset lewat outbox database + worker (`bun run email:worker`) agar tidak memblokir respons.
+- **Organization + dynamic access control**: statements dan roles di `src/lib/server/authz/statements.ts`; baris `organizationRole` menambah permission per tenant tanpa deploy. Lihat [[architecture/rbac|RBAC]].
+- **Rate limit** di mode produksi: atur `customRules` untuk `/sign-in/email`, `/sign-up/email`, reset password, dan OTP; gunakan Redis (Bun Redis) sebagai store agar beberapa instance berbagi hitungan.
+- **SvelteKit**: `sveltekitCookies(getRequestEvent)` harus menjadi plugin terakhir; sesi dimuat di `hooks.server.ts` ke `event.locals`.
+- **Elysia**: Better Auth di-mount sebagai handler plugin, dengan `@better-auth/redis-storage`/ioredis untuk sesi dan rate limit; OTP dijaga rate limiter khusus.
+- **Account enumeration**: kembalikan pesan generik ("Invalid credentials"); jangan membedakan "user tidak ada" dan "password salah".
+- **Audit hook**: catat pembuatan/penghapusan sesi dan perubahan email lewat `databaseHooks`; jangan log token/password.
+- **Secret**: `BETTER_AUTH_SECRET` >= 32 karakter, `baseURL` HTTPS di produksi, `trustedOrigins` hanya origin yang dikenal. Detail checklist di [[notes/security/secrets-and-auth|Secret dan Autentikasi]].
+
+## SSO Lintas Host dan VPS
+
+- **Satu auth app pusat** (`AUTH_UI_URL`); tiap app target adalah OAuth2 client confidential (`client_id` + `client_secret`) dengan `redirect_uri` exact match yang terdaftar.
+- **Mobile/public client wajib PKCE**; confidential client tetap memakai PKCE di alur auth code.
+- **Dev redirect URI tambahan** (`OIDC_DEV_REDIRECT_URIS`) hanya diizinkan saat `APP_ENV=local|development`; server menolak start bila di-set di produksi. Ini mencegah redirect URI dev lolos ke produksi.
+- **Tenant isolation**: client, consent, dan role terikat organization; jangan berbagi client lintas tenant.
+- **Consent**: user tanpa consent diarahkan ke halaman consent; consent bisa dicabut (`DELETE /consent/{clientId}`). Untuk pengujian headless, consent bisa di-approve lewat JSON API atau memakai user yang sudah punya grant di seeder.
+- **CORS dan trusted origins** harus memuat origin app target (staging, VPS, domain baru) sebelum rilis; perubahan origin setelah deploy adalah penyebab umum error login/CORS.
+
+## Menguji SSO
+
+### Lokal
+
+1. Jalankan `docker compose up -d`, `task seed`, `task server` di layanan Go (http://localhost:8080), lalu auth app dan app target di port berbeda.
+2. Uji REST langsung: `POST /login` → `GET /profile` → `POST /refresh` → `POST /logout`.
+3. Uji OIDC headless (tanpa browser): login untuk access token → `GET /authorize` dengan Bearer → (opsional) `POST /consent` → `POST /token` dengan `code` + `code_verifier` → pakai token → refresh → revoke. `docs/sso-guide.md` di layanan Go berisi skrip lengkap dan cara menghitung `code_challenge` PKCE.
+4. Uji isolation cookie: login di auth app dan app target pada `localhost` port berbeda; pastikan prefiks cookie mencegah sesi saling menimpa.
+
+### Lokal + API Remote (Lintas Host)
+
+- Jalankan FE di lokal dan API di VPS/staging; atur base URL API di FE, daftarkan redirect URI lokal sebagai dev redirect URI **hanya** di environment non-produksi.
+- Pastikan `ORIGIN`, `trustedOrigins`, `CORS_ALLOW`, dan cookie domain sesuai host; cookie `Secure` hanya terkirim lewat HTTPS, jadi uji lewat HTTPS atau tunnel.
+- Verifikasi callback URL yang dipakai benar (`/auth/callback` app target, bukan auth app) dan state/verifier kembali ke origin yang sama.
+
+### Otomatis
+
+- **Unit test helper**: `packages/auth` di aplikasi React menguji `cookieNames`, `buildSessionCookies`, penyaringan refresh token, dan helper OIDC (state/verifier) dengan Vitest.
+- **Integration test**: boilerplate SaaS menguji alur Better Auth (email verification, rate limit) dengan database test; jalankan tanpa retry.
+- **E2E**: referensi e-commerce menguji `AUTH_E2E=1` (OTP, reset password kedaluwarsa, kegagalan kirim email) dan `AUTH_HTTP_E2E=1` (smoke HTTP).
+- Jangan menaruh token nyata atau secret produksi di test; gunakan secret dummy >= 32 karakter.
+
+## Checklist Implementasi
+
+- [ ] Access TTL < refresh TTL; refresh disimpan HttpOnly dan tidak bocor ke JS
+- [ ] State + PKCE diverifikasi; redirect URI exact match dan tidak ada wildcard
+- [ ] `trustedOrigins`/`CORS_ALLOW`/`ORIGIN` sesuai host dan environment
+- [ ] Rate limit login, OTP, reset password memakai Redis di produksi
+- [ ] Cookie `HttpOnly`, `Secure` di HTTPS, `SameSite`, prefiks per app
+- [ ] Logout me-revoke/blacklist token dan menghapus cookie
+- [ ] Secret >= 32 karakter, tidak ada di repo/log, rotasi terdokumentasi
+- [ ] Consent dan isolasi tenant diuji untuk external client
+
+Lihat [[architecture/rbac|RBAC]], [[notes/security/overview|Security Standards]], dan [[stacks/golang/overview|Go Development Standards]].

@@ -1,0 +1,47 @@
+---
+title: "Linting Laravel dengan Pint & PHPStan"
+description: "Standar format dan analisis statis untuk proyek Laravel: Laravel Pint untuk gaya kode, PHPStan untuk tipe, dan perintah cek di CI."
+createdAt: 2026-12-26
+updatedAt: 2026-12-26
+tags: ["lint", "format", "php", "laravel"]
+isPinned: false
+growthStage: "seedling"
+aliases: ["getting-started/linting-formatting/php-laravel"]
+redirectFrom: ["getting-started/linting-formatting/php-laravel"]
+---
+
+## Official Documentation
+
+- [Laravel Pint](https://laravel.com/docs/pint)
+- [PHPStan](https://phpstan.org/)
+- [PHP Documentation](https://www.php.net/docs.php)
+
+Proyek Laravel memakai **Laravel Pint** untuk format dan **PHPStan** untuk analisis statis.
+
+## Pint
+
+```bash
+# format
+./vendor/bin/pint
+
+# cek tanpa mengubah file (CI)
+./vendor/bin/pint --test
+```
+
+Pint memakai preset `laravel` secara default; tambahkan `pint.json` hanya jika tim butuh aturan berbeda.
+
+## PHPStan
+
+```bash
+./vendor/bin/phpstan analyse --memory-limit=2G
+```
+
+Naikkan level secara bertahap (mulai level 5–6) dan simpan baseline hanya untuk kode lama yang belum sempat diperbaiki.
+
+## Pre-commit dan CI
+
+- Pre-commit cukup menjalankan Pint pada file PHP staged.
+- CI menjalankan `./vendor/bin/pint --test` dan `./vendor/bin/phpstan analyse` bersamaan dengan test Laravel; contoh workflow ada di [[stacks/laravel/ci-cd-pipeline|CI Laravel]].
+- Jangan commit perubahan format massal yang tidak berkaitan dengan fitur; jalankan Pint pada file yang disentuh saja saat bekerja di branch fitur.
+
+Lihat [[getting-started/linting-formatting/overview|Linting & Formatting]] untuk stack lain.

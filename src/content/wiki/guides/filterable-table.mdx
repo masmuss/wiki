@@ -1,0 +1,114 @@
+---
+title: "Filterable & Sortable Tables"
+description: "Pola tabel data: filter dan tab di URL, KPI row, sort dengan aria-sort dan null terakhir, empty state, serta filter di sisi server."
+createdAt: 2026-12-26
+updatedAt: 2026-12-27
+tags: ["guides", "tables", "ux", "frontend"]
+isPinned: false
+growthStage: "budding"
+---
+
+## Official Documentation
+
+- [WAI-ARIA APG: Table Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/table/)
+- [MDN `aria-sort`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-sort)
+- [MDN URLSearchParams](https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams)
+- [SvelteKit `$app/navigation`](https://svelte.dev/docs/kit/$app-navigation)
+- [React Router Data Loading](https://reactrouter.com/start/framework/data-loading)
+- [shadcn/ui Data Table](https://ui.shadcn.com/docs/components/data-table)
+
+## Prinsip
+
+Dua proyek memakai pola yang sama untuk tabel data:
+
+- **aplikasi lokal-first** — tabel project dan client lokal-first (data IndexedDB, filter di URL, sort di client).
+- **aplikasi React** — tabel data React dengan shadcn/ui + Base UI (`packages/ui`), filter dikirim sebagai query param ke API.
+
+Aturan bersama: state filter yang layak di-bookmark ada di URL, aksi tabel dapat diakses keyboard, angka rata kanan dengan `tabular-nums`, dan empty state selalu memberi langkah berikutnya.
+
+## Filter di URL
+
+Aplikasi lokal-first menyimpan filter di query string:
+
+```
+/?status=offered&client=<uuid>&q=kasir
+```
+
+- **Parser ketat + fallback**: `parseProjectFilters(url)` memvalidasi `status` dengan Zod (`projectStatusSchema`) dan jatuh ke `all` bila tidak valid; `client` di-trim (kosong → `null`); `q` default `''`.
+- **Serializer menghapus default**: `serializeProjectFilters(filters)` hanya menulis parameter yang bukan default (`status !== 'all'`, `clientId`, `query` non-kosong), sehingga URL bersih.
+- **Helper aktif**: `hasProjectFilters(filters)` menentukan kapan tombol Clear filters muncul.
+- **Update tanpa reload**: halaman SvelteKit memakai `goto(url, { state: page.state, shallow: true, replace: true })`. `filters` diinisialisasi dari `parseProjectFilters(page.url)` dan disimpan sebagai variabel yang di-update saat filter berubah; `shallow` tidak mengganti `page.url`, jadi nilai lokal yang sudah dihitung dipakai sampai navigasi nyata berikutnya. Reload mem-parse URL lagi → filter pulih.
+- **Tab di URL**: tab detail project disimpan sebagai `?tab=features` agar bisa di-bookmark dan di-share.
+- **Validasi filter**: nilai status/role/class di server juga harus divalidasi; jangan percaya query string mentah (UUID, enum, `per_page`).
+
+## Filter Bar dan KPI Row
+
+Komponen filter di atas tabel:
+
+| Elemen        | Perilaku                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Status toggle | Pilihan radio/toggle dengan **hitungan per status** dari seluruh data (`All (2)`, `Draft (0)`, `Offered (1)`, ...) |
+| Client select | Combobox dengan label aksesibel (`Filter by client`); opsi dari data client                                        |
+| Search        | Input teks berlabel (`Search projects`), mencari nama project **dan** nama client, case-insensitive                |
+| Clear filters | Hanya tampil saat ada filter/search aktif; menghapus semua parameter dan mengembalikan fokus ke tabel              |
+| KPI row       | Kartu ringkas di atas tabel: active drafts, offered value, approved value, last backup date                        |
+
+Aturan perhitungan:
+
+- **Counts dihitung dari dataset penuh sebelum filter**, bukan dari hasil filter (kalau tidak, angka status akan selalu 0/1).
+- **KPI memakai dataset penuh** (bukan hasil filter) kecuali desain menyatakan lain; test memastikan angka tidak berubah saat filter/search aktif.
+- Filter dan pencarian digabung dengan **AND**; pencarian mencocokkan `project.name` + `client.name` yang digabung dan di-lowercase.
+- Status toggle sebaiknya memakai `role="radio"`/`aria-checked` atau `aria-pressed` yang benar; setiap kontrol punya nama aksesibel.
+
+## Sort Kolom
+
+Model sort di aplikasi lokal-first:
+
+```ts
+type ProjectSortKey =
+  "name" | "client" | "status" | "latestQuote" | "updatedAt";
+type SortDirection = "asc" | "desc";
+type ProjectSort = { key: ProjectSortKey; direction: SortDirection } | null;
+```
+
+- **Klik pertama** pada header → `asc`; klik lagi pada kolom sama → toggle `desc`/`asc`; klik kolom berbeda → `asc` di kolom baru.
+- **Kolom tetap urutan sumber** sampai header diklik; tidak ada reorder kolom.
+- **Nilai null selalu di akhir** (`compareNullableNumber`): `latestQuotePrice === null` ditaruh setelah nilai nyata baik saat asc maupun desc.
+- **Urutan status eksplisit** (`draft < offered < approved < rejected` via `STATUS_ORDER`), bukan alfabetis.
+- `updatedAt` dibandingkan sebagai string ISO (format yang sama) atau date; konsisten.
+- **Aksesibilitas**: `<Table.Head scope="col" aria-sort="ascending|descending">` hanya pada kolom aktif; kolom lain tidak diberi atribut (atau `none`). Header berisi `<button type="button">` yang bisa difokus; ikon panah `aria-hidden="true"` dan menggambarkan arah aktif.
+- Sorting saat ini state lokal di aplikasi lokal-first; bila perlu di-bookmark, tambahkan parameter `sort` + `dir` ke parser/serializer URL dengan aturan yang sama.
+
+## Empty State dan Loading
+
+- **First-run empty state** (belum ada data): checklist tiga langkah (review roles → tambah client → buat project), bukan pesan "data kosong" tanpa aksi.
+- **Filtered-empty** (ada data tapi filter tidak cocok): pesan bahwa tidak ada hasil + tombol **Clear filters**; filter bar tetap terlihat.
+- **Loading**: `Skeleton` untuk tabel karena pembacaan IndexedDB asinkron.
+- **Error**: `Alert` dengan pesan dari repository/helper (mis. gagal backup), tidak menelan error.
+- Aksi destruktif (hapus row) memakai konfirmasi `AlertDialog` atau toast dengan Undo; icon-only button punya `aria-label` spesifik row (mis. `Edit project …`), bukan sekadar `Edit`.
+
+## Tabel di aplikasi React (Filter Sisi Server)
+
+Untuk aplikasi React dengan backend:
+
+- Komponen tabel generik di `packages/ui` (shadcn/ui + Base UI); halaman app (`apps/hr`, `apps/school-management`) menyusun kolom dan aksi per fitur.
+- State filter/ pencarian/ halaman disimpan di URL dan dikirim sebagai query param ke API (`page`, `per_page`, `q`, filter domain seperti `class_id`, `homeroom_only`, `academic_year`).
+- Server memvalidasi query param (UUID/enum), menerapkan scope role (lihat [[architecture/rbac|RBAC]]), dan membatasi `per_page` (di layanan Go maksimal 100, default 10 lewat `pagination.NewParams`).
+- Response list memakai `data: []` + `meta: { page, per_page, total }`; UI menampilkan pagination dari meta, bukan menghitung dari panjang array.
+- Saat filter berubah, reset `page` ke 1; saat request berjalan tampilkan loading state tanpa mengosongkan tabel lama secara mendadak.
+- Data table demo (`apps/hr/app/routes/data-table-demo.tsx`) dan tabel fitur HR memakai komponen yang sama; jangan membuat library tabel kedua.
+
+## Testing
+
+- **Unit (pure functions)**: parser/serializer filter (nilai invalid → default, default dihilangkan), `hasProjectFilters`, `filterProjectRows` (status + client + query, case-insensitive), `toggleProjectSort` (asc → desc → asc di kolom sama, reset asc di kolom baru), `sortProjectRows` (status order, null terakhir asc/desc), `countProjectStatuses`, `computeProjectMetrics`.
+- **E2E**:
+  1. klik status → URL berisi `status=offered`, hanya baris cocok tampil;
+  2. isi search → `q=kasir`, reload → filter dan hasil pulih;
+  3. Clear filters → parameter hilang dan semua baris tampil;
+  4. filter client → `client=<uuid>` dan baris sesuai;
+  5. klik header nama → `aria-sort="ascending"`, baris pertama sesuai; klik lagi → `descending`;
+  6. empty state (first-run vs filtered-empty) dan clear filters;
+  7. tombol hapus memiliki nama aksesibel per row dan konfirmasi muncul.
+- **A11y**: axe di halaman tabel (light/dark) dan uji 390px lebar tanpa overflow horizontal.
+
+Lihat [[guides/design-system|Design System]] untuk token dan komponen, [[architecture/rbac|RBAC]] untuk scope filter, dan [[stacks/svelte/svelte-local-env|SvelteKit Local Environment Setup]] untuk tooling test.
