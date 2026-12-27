@@ -100,6 +100,7 @@ Notes and categories are sorted alphabetically by default. To pin a custom order
 - Numbers sort ascending. Items with an explicit order come before items without one; ties and unordered items keep the default order (notes before folders, then alphabetical).
 - Notes and categories share one ordering space among siblings. If ordered categories should stay below a root note such as `index`, give that note an explicit `order` too.
 - The same order drives the sidebar tree, prev/next pager, and notes/subcategories on category pages. The config file is optional.
+- This wiki gives every note and category an explicit `order`, spaced in steps of 10 and unique among siblings so sorting never falls back to alphabetical. Keep overview notes first in each folder; when inserting an item, renumber the siblings or use an integer gap instead of reusing a value.
 
 ## Tags
 
