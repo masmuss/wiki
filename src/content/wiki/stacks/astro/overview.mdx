@@ -24,10 +24,10 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 ## Dua Proyek Astro Aktif
 
-| Proyek             | Fokus                 | Ciri khas                                                                                                                            |
-| ------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **referensi wiki** | digital garden statis | Content Collections + Zod, wiki link/backlink, draft/alias/redirect, Pagefind, RSS, llms.txt, Mermaid statis, tanpa framework island |
-| **referensi blog** | personal site + blog  | Biome, `bun test`, Playwright sharding, Satori OG images, command palette, custom remark plugins, Cloudflare Worker + headers        |
+| Proyek             | Fokus                 | Ciri khas                                                                                                                                                     |
+| ------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **referensi wiki** | digital garden statis | Content Collections + Zod, wiki link/backlink, draft/alias/redirect, Pagefind, RSS, llms.txt, Mermaid statis dengan kontrol progresif, tanpa framework island |
+| **referensi blog** | personal site + blog  | Biome, `bun test`, Playwright sharding, Satori OG images, command palette, custom remark plugins, Cloudflare Worker + headers                                 |
 
 Keduanya memakai **Astro 7**, **Bun**, **Tailwind CSS v4**, client framework-free (vanilla TypeScript di script Astro), dan deploy ke **Cloudflare**.
 
@@ -113,7 +113,7 @@ Aturan konten wiki:
 ## Penulisan dan Fitur Markdown/MDX
 
 - **Callouts**: `> [!note]`, `[!tip]`, `[!important]`, `[!warning]`, `[!caution]` via `remark-github-blockquote-alert` / `remarkAdmonitions`.
-- **Mermaid statis**: blok ` ```mermaid ` dirender menjadi SVG saat build lewat Pele — tanpa JavaScript klien.
+- **Mermaid statis**: blok ` ```mermaid ` dirender menjadi SVG saat build lewat Pele, lalu di-enhance dengan vanilla JS untuk zoom 50–300%, toggle source Mermaid, dan dialog tampilan besar.
 - **Math**: `remark-math` + `rehype-katex`; **definition list**: `remark-deflist`; **highlight/sub/sup** via `remarkCustomSyntax`/`remark-supersub`.
 - **MDX** dipakai hanya bila butuh komponen seperti `FileTree`; catatan biasa tetap `.md`.
 - **External link**: `rehypeExternalLinks` menambah `target="_blank"` + `rel` (kecuali link internal/tertentu).
