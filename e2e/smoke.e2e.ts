@@ -1,4 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function chooseSelectOption(
+  page: Page,
+  controlSelector: string,
+  optionName: string,
+) {
+  await page.locator(`${controlSelector} [data-slot="select-trigger"]`).click();
+  await page.getByRole("option", { name: optionName, exact: true }).click();
+}
 
 const NOTE_PATH = "/wiki/notes/performance/";
 const DIAGRAM_PATH = "/wiki/project-management/overview/";
@@ -36,6 +45,216 @@ test.describe("site smoke", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Clean Architecture",
     );
+  });
+
+  test("search opens after client-side navigation via click and shortcut", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+      (window as Window & { searchNavMarker?: boolean }).searchNavMarker = true;
+    });
+
+    await page.locator('main a[href^="/wiki/"]').first().click();
+    await expect(page).toHaveURL(/\/wiki\/.+/);
+    const markerSurvived = await page.evaluate(
+      () =>
+        (window as Window & { searchNavMarker?: boolean }).searchNavMarker ===
+        true,
+    );
+    expect(markerSurvived).toBe(true);
+
+    const dialogContent = page.locator(
+      '[data-slot="dialog-content"][aria-label="Search notes"]',
+    );
+    const input = page.locator("[data-search-input]");
+    const searchButton = page.getByRole("button", { name: /Search notes/ });
+
+    await searchButton.click();
+    await expect(dialogContent).toBeVisible();
+    await expect(input).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialogContent).toBeHidden();
+
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(dialogContent).toBeVisible();
+    await expect(input).toBeFocused();
+
+    await input.fill("clean architecture");
+    const firstResult = page.locator("[data-search-result]").first();
+    await expect(firstResult).toBeVisible({ timeout: 10_000 });
+    await expect(firstResult).toHaveAttribute(
+      "href",
+      "/wiki/architecture/clean-architecture/",
+    );
+  });
+
+  test("search filters results and shows recent searches and shortcuts", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.keyboard.press("ControlOrMeta+k");
+
+    const searchDialog = page.locator(
+      '[data-slot="dialog-content"][aria-label="Search notes"]',
+    );
+    const input = page.locator("[data-search-input]");
+    await expect(searchDialog).toBeVisible();
+    await expect(input).toBeFocused();
+
+    await input.fill("clean architecture");
+    const firstResult = page.locator("[data-search-result]").first();
+    await expect(firstResult).toBeVisible({ timeout: 10_000 });
+    await expect(firstResult).toHaveAttribute(
+      "href",
+      "/wiki/architecture/clean-architecture/",
+    );
+
+    await chooseSelectOption(page, "[data-search-filter-category]", "Notes");
+    await expect(page.locator("[data-search-empty]")).toContainText(
+      'No results for "clean architecture"',
+    );
+
+    await chooseSelectOption(
+      page,
+      "[data-search-filter-category]",
+      "Architecture",
+    );
+    await chooseSelectOption(
+      page,
+      "[data-search-filter-tag]",
+      "#clean-architecture",
+    );
+    await expect(page.locator("[data-search-result]")).toHaveCount(1);
+    await expect(page.locator("[data-search-result]").first()).toContainText(
+      "Clean Architecture",
+    );
+
+    await page.keyboard.press("Escape");
+    await expect(searchDialog).toBeHidden();
+
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(searchDialog).toBeVisible();
+    const recent = page.locator("[data-search-recent-item]");
+    await expect(recent).toHaveText(["clean architecture"]);
+    await recent.first().click();
+    await expect(input).toHaveValue("clean architecture");
+    await expect(page.locator("[data-search-result]").first()).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(searchDialog).toBeHidden();
+    await page.keyboard.press("?");
+    const shortcutsHeading = page.getByRole("heading", {
+      name: "Keyboard shortcuts",
+    });
+    await expect(shortcutsHeading).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(shortcutsHeading).toBeHidden();
+  });
+
+  test("all notes filters by category and tag and sorts", async ({ page }) => {
+    await page.goto("/all/");
+
+    const controls = page.locator("[data-all-controls]");
+    await expect(controls).toBeVisible();
+    const visibleNotes = page.locator("[data-all-note]:visible");
+    await expect(visibleNotes.first()).toBeVisible();
+
+    const metadataFitsWithinNotes = await page
+      .locator("[data-all-note]")
+      .evaluateAll((items) =>
+        items.every((item) => {
+          const card = item.querySelector('[data-slot="card"]');
+          const metadata = item.querySelector("[data-note-meta]");
+          if (!card || !metadata) return false;
+          return (
+            metadata.getBoundingClientRect().bottom <=
+              card.getBoundingClientRect().bottom + 1 &&
+            card.getBoundingClientRect().bottom <=
+              item.getBoundingClientRect().bottom + 1
+          );
+        }),
+      );
+    expect(metadataFitsWithinNotes).toBe(true);
+
+    await chooseSelectOption(page, "[data-all-category]", "Architecture");
+    const categories = await visibleNotes.evaluateAll((items) =>
+      items.map((item) => item.getAttribute("data-category")),
+    );
+    expect(categories.length).toBeGreaterThan(0);
+    expect(categories.every((category) => category === "architecture")).toBe(
+      true,
+    );
+
+    await chooseSelectOption(page, "[data-all-tag]", "#clean-architecture");
+    await expect(visibleNotes).toHaveCount(1);
+    await expect(visibleNotes.first()).toContainText("Clean Architecture");
+
+    await chooseSelectOption(page, "[data-all-category]", "Guides");
+    await expect(page.locator("[data-all-empty]")).toBeVisible();
+    await page.locator("[data-all-reset]").click();
+    await expect(page.locator("[data-all-empty]")).toBeHidden();
+    await expect(visibleNotes.first()).toBeVisible();
+
+    await expect(page.locator("[data-all-sort]")).toHaveAttribute(
+      "data-value",
+      "title",
+    );
+    await chooseSelectOption(page, "[data-all-sort]", "Recently updated");
+    const updated = await visibleNotes.evaluateAll((items) =>
+      items.map((item) => Number(item.getAttribute("data-updated"))),
+    );
+    expect(updated).toEqual(updated.toSorted((a, b) => b - a));
+
+    await chooseSelectOption(page, "[data-all-sort]", "Growth stage");
+    const stages = await visibleNotes.evaluateAll((items) =>
+      items.map((item) => item.getAttribute("data-growth")),
+    );
+    const stageRanks = stages.map((stage) =>
+      ["seedling", "budding", "evergreen"].indexOf(stage ?? ""),
+    );
+    expect(stageRanks).toEqual(stageRanks.toSorted((a, b) => a - b));
+  });
+
+  test("note actions link to the repository and wiki links show previews", async ({
+    page,
+  }) => {
+    await page.goto(NOTE_PATH);
+
+    await expect(page.locator("[data-edit-note]")).toHaveAttribute(
+      "href",
+      /\/edit\/main\/src\/content\/wiki\/notes\/performance\.mdx$/,
+    );
+    await expect(page.locator("[data-note-history]")).toHaveAttribute(
+      "href",
+      /\/commits\/main\/src\/content\/wiki\/notes\/performance\.mdx$/,
+    );
+
+    await page.goto("/wiki/");
+
+    const link = page.locator("article a[data-wiki-preview-title]").first();
+    const preview = page.locator("#wiki-link-preview");
+    await expect(link).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await link.hover();
+    await expect(preview).toBeVisible();
+    await expect(preview).toContainText("Local Environment Setup");
+    await page.keyboard.press("Escape");
+    await expect(preview).toBeHidden();
+
+    await link.focus();
+    await expect(preview).toBeVisible();
+    await link.blur();
+    await expect(preview).toBeHidden();
+
+    await page.goto("/wiki/architecture/clean-architecture/");
+    const backlinks = page.locator(
+      'section[aria-labelledby="backlinks-heading"]',
+    );
+    await expect(backlinks).toContainText("Linked from");
+    await expect(
+      backlinks.locator("[data-backlink-context]").first(),
+    ).toBeVisible();
   });
 
   test("sidebar filter narrows notes and clears", async ({ page }) => {

@@ -13,11 +13,11 @@ A curated wiki documenting software development standards, architecture decision
 ## ⚡ Features
 
 - **Zero-Config Routing:** Create nested folders under `src/content/wiki/` and URLs, navigation, categories, and sidebar trees are derived automatically.
-- **Ultra-Fast Static Search:** Powered by [Pagefind](https://pagefind.app/), indexed locally during the build with no third-party services.
+- **Ultra-Fast Static Search:** Powered by [Pagefind](https://pagefind.app/), indexed locally during the build with no third-party services. Filter results by category or tag, revisit recent searches, prioritize title matches, and press `?` for shortcut help.
 - **Zod Schema Validation:** Frontmatter is validated strictly, including tags, aliases, slugs, redirects, drafts, and growth stages.
-- **"Digital Garden" Concept:** Track note maturity with `growthStage` (`seedling`, `budding`, `evergreen`) and get static backlinks, related notes, a changelog, and pinned/recently updated sections on the home page.
+- **"Digital Garden" Concept:** Track note maturity with `growthStage` (`seedling`, `budding`, `evergreen`) and get contextual backlinks, related notes, an all-notes index with sorting and filters, a changelog, and pinned/recently updated sections on the home page.
 - **Minimalist Editorial UI:** Warm stone palette, Spectral headings, Geist body text, Geist Mono metadata, hairline cards, sticky sidebars, and full light/dark themes.
-- **Wiki Links:** Use `[[note]]`, `[[note|alias]]`, and `[[note#heading]]` links. Unresolved links are highlighted, and `bun run check:links` reports broken links, ambiguous basenames, missing anchors, draft links, conflicting aliases, duplicate titles/slugs, and reversed dates.
+- **Wiki Links:** Use `[[note]]`, `[[note|alias]]`, and `[[note#heading]]` links. Rendered links show hover/focus previews with the note title, description, and growth stage. Unresolved links are highlighted, and `bun run check:links` reports broken links, ambiguous basenames, missing anchors, draft links, conflicting aliases, duplicate titles/slugs, and reversed dates.
 - **Feeds & Discovery:** RSS feed at `/rss.xml`, per-tag feeds, tag pages, category pages, sitemap, `llms.txt`, `robots.txt`, and raw Markdown endpoints.
 - **Static Mermaid Diagrams:** ` ```mermaid ` fences render to build-time SVG via [Pele](https://pele.run/) with no client JavaScript.
 - **Automated Quality Gates:** Playwright smoke tests, axe accessibility checks in light and dark modes, Lighthouse CI, weekly external link checks, scale testing, and unit tests.
@@ -108,9 +108,9 @@ Browser quality checks require Playwright Chromium once per machine (`bunx playw
 ├── src/
 │   ├── components/          # Header, search, ThemeToggle, SEO, wiki components
 │   │   ├── shell/           # Site-wide head, theme, and site links
-│   │   ├── search/          # Command-palette search dialog
+│   │   ├── search/          # Command-palette search dialog and shortcut reference
 │   │   ├── seo/             # Meta, Open Graph, and JSON-LD
-│   │   ├── ui/              # Shared UI primitives
+│   │   ├── ui/              # Shared UI primitives (including Bejamas Select)
 │   │   └── wiki/            # Wiki UI grouped by role
 │   │       ├── page/        # Route-level templates: note, category, redirect
 │   │       ├── shell/       # Header, sidebars, and colophon
@@ -129,6 +129,7 @@ Browser quality checks require Playwright Chromium once per machine (`bunx playw
 │   │   └── site-config.ts   # Site-wide configuration (name, URL, OG image, etc.)
 │   └── pages/
 │       ├── index.astro      # Dashboard / Home
+│       ├── all.astro        # All-notes index with filters and sorting
 │       ├── changelog.astro  # Timeline of recently updated notes
 │       ├── 404.astro        # Minimal not-found page
 │       ├── rss.xml.ts       # Site RSS feed
@@ -166,8 +167,14 @@ export const SITE = {
   url: "https://wiki.khoirul.me", // Canonical base URL
   image: "/og-image.png", // Default Open Graph image
   favicon: "/favicon.svg", // Favicon path
+  repository: {
+    url: "https://github.com/masmuss/wiki", // Source repository for Edit and History links
+    branch: "main", // Base branch for edit and commit-history URLs
+  },
 };
 ```
+
+Set `repository.url` to your GitHub repository to enable the per-note Edit and History actions. Leave `url` empty to hide those links.
 
 Design tokens live in `src/assets/styles/global.css`, and prose typography lives in `src/assets/styles/prose.css`. Maintainer and agent references live in [`docs/index.md`](./docs/index.md).
 
