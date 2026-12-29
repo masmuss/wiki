@@ -2,7 +2,7 @@
 title: "Project Structure Standards"
 description: "Prinsip struktur proyek lintas stack, root file per bahasa, aturan README, dan tautan ke panduan struktur Bun, SvelteKit, Astro, Go, dan Laravel."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["standards", "structure", "monorepo"]
 isPinned: false
 order: 10
@@ -25,13 +25,14 @@ import FileTree from "@/components/wiki/FileTree.astro";
 Struktur mengikuti stack. Root file berbeda antara proyek Bun/Node, Go, dan Laravel, sedangkan prinsipnya sama: batas layer jelas, konfigurasi tool terlihat, dan README menjelaskan cara menjalankan proyek.
 
 ```mermaid
-flowchart LR
-  A["Jenis proyek"] --> B["Bun monorepo / SvelteKit / Astro"]
-  A --> C["Go module"]
-  A --> D["Laravel"]
-  B --> E["package.json + bun.lock"]
-  C --> F["go.mod + Taskfile"]
-  D --> G["composer.json + artisan"]
+mindmap
+  root((Jenis proyek))
+    Bun monorepo / SvelteKit / Astro
+      package.json + bun.lock
+    Go module
+      go.mod + Taskfile
+    Laravel
+      composer.json + artisan
 ```
 
 ## File Root Umum
@@ -58,11 +59,11 @@ File tambahan per ekosistem:
 
 ## Panduan per Stack
 
-- [[stacks/react-router/structure|Monorepo Bun + Turborepo]] — aplikasi React: apps React Router dan packages bersama.
-- [[stacks/svelte/structure|Aplikasi SvelteKit]] — aplikasi lokal-first dan boilerplate SaaS, feature barrel dan viewmodel.
-- [[stacks/astro/structure|Proyek Astro]] — repo referensi wiki dan proyek konten statis.
-- [[stacks/golang/structure|Layout Modul Go]] — layanan Go dan starter Go.
-- [[stacks/laravel/structure|Laravel]] — struktur standar PHP/Filament.
+- [[stacks/react-router/structure|Monorepo Bun + Turborepo]]: aplikasi React: apps React Router dan packages bersama.
+- [[stacks/svelte/structure|Aplikasi SvelteKit]]: aplikasi lokal-first dan boilerplate SaaS, feature barrel dan viewmodel.
+- [[stacks/astro/structure|Proyek Astro]]: repo referensi wiki dan proyek konten statis.
+- [[stacks/golang/structure|Layout Modul Go]]: layanan Go dan starter Go.
+- [[stacks/laravel/structure|Laravel]]: struktur standar PHP/Filament.
 
 ## README Wajib Berisi
 

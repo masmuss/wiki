@@ -2,7 +2,7 @@
 title: "Analytics & Monitoring"
 description: "Observability: slog JSON dan request_id, Loki/Alloy/Grafana, metrik Prometheus, health checks, Pino di Elysia, dan alert."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["analytics", "monitoring", "observability"]
 isPinned: false
 order: 40
@@ -81,9 +81,9 @@ Stack pengumpul log: **Alloy** mengirim ke **Loki**, **Grafana** sebagai UI; log
 | `http_request_duration_seconds` | histogram | `method`, `route`           | Latensi request                                                                 |
 | `db_queries_total`              | counter   | `operation`, `status`       | Operasi DB (`query`, `create`, `update`, `delete`, `row`, `raw` × `ok`/`error`) |
 | `db_query_duration_seconds`     | histogram | `operation`                 | Latensi operasi DB                                                              |
-| runtime Go                      | otomatis  | —                           | `process_*`, `go_memstats_*`, `go_goroutines`                                   |
+| runtime Go                      | otomatis  | -                           | `process_*`, `go_memstats_*`, `go_goroutines`                                   |
 
-- `gorm.ErrRecordNotFound` dihitung `status="ok"` — not found adalah hasil bisnis normal, bukan kegagalan DB.
+- `gorm.ErrRecordNotFound` dihitung `status="ok"`: not found adalah hasil bisnis normal, bukan kegagalan DB.
 - PromQL dasar:
   - RPS: `sum(rate(http_requests_total[1m]))`
   - Error ratio 5xx: `sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))`
@@ -114,7 +114,7 @@ Health/readiness tidak boleh melakukan query berat atau menulis log berlebihan; 
 Repo frontend saat ini **tidak memasang** Google Analytics, Sentry, atau pixel pihak ketiga secara default. Prioritaskan privasi dan performa:
 
 - Ukur kualitas dengan **Lighthouse CI** dan Playwright/axe yang sudah ada (lihat [[guides/ci-cd/quality-gates|Quality Gates]]), bukan skrip tracking.
-- Jika produk butuh analytics, pilih salah satu dengan persetujuan: Plausible/Umami (privacy-first, tanpa cookie) atau PostHog (product analytics + flag) — muat setelah consent, jangan memblokir render.
+- Jika produk butuh analytics, pilih salah satu dengan persetujuan: Plausible/Umami (privacy-first, tanpa cookie) atau PostHog (product analytics + flag). Muat setelah consent, jangan memblokir render.
 - Bila memakai GA4/Sentry di masa depan: inisialisasi hanya di production, anonimkan PII, jangan kirim token/email; tambahkan domain ke CSP (`script-src`/`connect-src`) dan perbarui `public/_headers`.
 - Error tracking frontend (Sentry) mengikuti aturan redaksi yang sama dengan backend: tanpa body request dan tanpa secret.
 

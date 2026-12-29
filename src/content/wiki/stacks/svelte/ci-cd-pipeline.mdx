@@ -2,7 +2,7 @@
 title: "CI/CD SvelteKit"
 description: "CI/CD SvelteKit: lint/typecheck cepat, integration test Postgres/Redis, Chrome sistem, budget CI, multi-browser E2E, dan rilis."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["ci-cd", "svelte", "sveltekit", "github-actions"]
 isPinned: false
 order: 60
@@ -22,7 +22,7 @@ growthStage: "evergreen"
 ## Prinsip
 
 - Aturan umum ada di [[guides/ci-cd/overview|CI/CD Pipeline]].
-- **Job paralel dengan timeout ketat**: pecah job, pakai service native bila tersedia, Chrome sistem untuk Playwright, worker E2E yang cukup, dan timeout per step. Contoh angka ada di [[projects/engineering-evidence-2026-12|studi kasus]].`
+- **Job paralel dengan timeout ketat**: pecah job, pakai service native bila tersedia, Chrome sistem untuk Playwright, worker E2E yang cukup, dan timeout per step. Contoh angka ada di [[projects/engineering-evidence-2026-12|studi kasus]].
 - **Node/Bun sesuai repo**: `bun-version: 1.4.4` di boilerplate SaaS, `bun-version: 1.5.0` di repo wiki. Pin versi di workflow.
 - **Tanpa retry**: `retries: 0` di Playwright; test flaky diperbaiki, bukan diulang.
 

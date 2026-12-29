@@ -2,7 +2,7 @@
 title: "Caching Strategy"
 description: "Strategi cache yang dipakai: header CDN/aset statis, Redis cache dengan fallback NullCache, cache-aside dan invalidasi, rate limit store, serta test miniredis."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["caching", "redis", "performance"]
 isPinned: false
 order: 60
@@ -23,6 +23,8 @@ growthStage: "evergreen"
 
 ```mermaid
 flowchart LR
+  accTitle: Lapisan cache
+  accDescr: Request melewati CDN, aplikasi, Redis, dan database saat cache miss
   A["Browser"] --> B["CDN / Cloudflare"]
   B --> C["Aplikasi (Bun/Go)"]
   C --> D["Redis: cache, session, rate limit"]
@@ -123,7 +125,7 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, in UpdateInput) 
 
 ## Testing Cache dengan miniredis
 
-Test layanan Go (test cache aplikasi) memakai **`miniredis`** — server Redis in-process dengan protokol wire nyata, tanpa Redis server dan tanpa cgo:
+Test layanan Go (test cache aplikasi) memakai **`miniredis`**, server Redis in-process dengan protokol wire nyata, tanpa Redis server dan tanpa cgo:
 
 ```go
 func newTestRedis(t *testing.T) (*redis.Client, *miniredis.Miniredis) {
@@ -143,7 +145,7 @@ Yang diuji:
 
 ## Rate Limit dan Session Cache
 
-- **Better Auth** (boilerplate SaaS, referensi e-commerce) memakai rate limit store Redis agar beberapa instance berbagi hitungan; `customRules` menentukan window/max per endpoint. Tanpa `REDIS_URL`, boilerplate memakai `MemoryRateLimitStore` — cukup untuk lokal, tidak untuk produksi multi-instance.
+- **Better Auth** (boilerplate SaaS, referensi e-commerce) memakai rate limit store Redis agar beberapa instance berbagi hitungan; `customRules` menentukan window/max per endpoint. Tanpa `REDIS_URL`, boilerplate memakai `MemoryRateLimitStore`: cukup untuk lokal, tidak untuk produksi multi-instance.
 - **layanan Go** memakai `go-chi/httprate` untuk endpoint publik dan terautentikasi; batas disimpan dari config. Untuk deployment multi-instance, gunakan store bersama (Redis) atau pastikan limiter dijalankan di lapisan yang tepat.
 - **Better Auth session**: sumber kebenaran tetap database; Redis dipakai sebagai secondary storage agar pembacaan sesi dan rate limit cepat.
 - **Elysia (referensi e-commerce)**: sesi/auth memakai Redis secondary storage (`@better-auth/redis-storage` + `ioredis`) dengan persistensi MySQL.

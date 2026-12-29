@@ -2,7 +2,7 @@
 title: "Offline-First & Backup Data (IndexedDB)"
 description: "Pola lokal-first: IndexedDB dengan idb dan migrasi versi, Web Locks untuk multi-tab, backup JSON tervalidasi, restore atomik, dan invariant referensi."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["guides", "indexeddb", "offline", "backup"]
 isPinned: false
 order: 80
@@ -88,7 +88,7 @@ export async function withWriteLock<T>(work: () => Promise<T>): Promise<T> {
 ```
 
 - `repository.initialize()` dan `repository.importAll()` dibungkus `withWriteLock`, sehingga read-modify-write berurutan antar tab.
-- Fallback tanpa `navigator.locks` menjalankan `work()` langsung — hanya aman untuk satu tab; jangan mengandalkan multi-tab di browser yang tidak mendukung Web Locks.
+- Fallback tanpa `navigator.locks` menjalankan `work()` langsung, hanya aman untuk satu tab; jangan mengandalkan multi-tab di browser yang tidak mendukung Web Locks.
 - E2E membuktikan tulisan dari dua tab tetap tersimpan setelah reload; pertahankan test ini saat mengubah repository.
 
 ## Format Backup JSON
@@ -153,6 +153,8 @@ Alur impor di UI:
 
 ```mermaid
 sequenceDiagram
+  accTitle: Validasi dan restore backup
+  accDescr: User memilih file, ViewModel memvalidasi, lalu repository menulis ulang IndexedDB dalam satu transaksi
   participant U as User
   participant VM as Backup ViewModel
   participant D as Domain Backup

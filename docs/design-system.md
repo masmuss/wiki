@@ -80,7 +80,7 @@ Breakpoint behavior:
 - **Breadcrumbs and colophon**: mono uppercase, `/` separators marked `aria-hidden`, and plain links rather than pill containers.
 - **Tag presentation**: plain `#tag` links in mono type; tag detail pages use the shared editorial header and `NoteGrid`.
 - **Growth stage badge**: `GrowthStageBadge` is small mono uppercase (`h-5`, `rounded-sm`, `text-micro`), consistent on cards, headers, and changelog entries.
-- **Note header**: breadcrumbs and action bar on one row; title and summary below; growth stage, updated date, reading time in a hairline meta row. Actions are Copy raw, View source, Download `.md`, and—when `SITE.repository` is configured—Edit and History links.
+- **Note header**: breadcrumbs and action bar on one row; title and summary below; growth stage, updated date, reading time in a hairline meta row. Actions are Copy raw, View source, Download `.md`, plus Edit and History when `SITE.repository` is configured.
 - **TOC rail**: vertical border rail with `border-l` and active link highlight via `text-foreground`; heading levels indent progressively.
 - **Prose** (`src/assets/styles/prose.css`):
   - H2 has a short accent rule underneath; H3 is serif; H4 uses sans; H5 uses small mono uppercase.

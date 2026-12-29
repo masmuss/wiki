@@ -2,7 +2,7 @@
 title: "API Design Standards"
 description: "Standar REST API: envelope sukses/error, apperr dan request_id, pagination, versi URL, OpenAPI/Scalar, error mapping, dan filter tervalidasi."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["standards", "api", "rest"]
 isPinned: false
 order: 30
@@ -101,7 +101,7 @@ meta := pagination.NewMeta(p, total)     // { "page": p.Page, "per_page": p.PerP
 
 ## Autentikasi, Otorisasi, dan Keamanan
 
-- **Bearer token** di header `Authorization: Bearer <access_token>`; untuk browser, token disimpan di cookie HttpOnly lewat BFF (bukan `localStorage`) — lihat [[architecture/auth-and-sso|Authentication & SSO]].
+- **Bearer token** di header `Authorization: Bearer <access_token>`; untuk browser, token disimpan di cookie HttpOnly lewat BFF (bukan `localStorage`). Lihat [[architecture/auth-and-sso|Authentication & SSO]].
 - Endpoint publik (mis. lowongan kerja, hasil survei) dibatasi rate limit (`httprate` di Go, `elysia-rate-limit`/Better Auth di Bun) dan mengembalikan **429** saat terlewati. CORS hanya origin yang dikenal.
 - Upload file: gunakan multipart dengan batas ukuran (mis. 10 MiB `MaxBytesReader`) atau presigned URL; dokumentasikan batas dan ekstensi yang diterima.
 - Import Excel: frontend mem-parse file dan mengirim JSON `rows`; API memvalidasi ulang payload, lalu mendokumentasikan bentuk error per baris dan status **422** ketika tidak ada baris yang dibuat (lihat [[guides/excel-import-export|Excel Import & Export]]).

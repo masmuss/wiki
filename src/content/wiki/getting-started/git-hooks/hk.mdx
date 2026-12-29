@@ -2,7 +2,7 @@
 title: "Git Hooks dengan hk"
 description: "Konfigurasi hk.pkl untuk proyek Bun dan Astro: steps format dan lint, validate di pre-push, commitlint, serta instalasi lewat prepare."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["git", "hooks", "hk"]
 isPinned: false
 order: 20
@@ -86,11 +86,11 @@ hooks {
 
 ## Perilaku Penting
 
-| Hook         | Perilaku                                                                         |
-| ------------ | -------------------------------------------------------------------------------- |
-| `pre-commit` | `fix = true`, `stash = "git"`, `stage = true` — perbaikan otomatis ikut di-stage |
-| `pre-push`   | `bun scripts/validate.mjs` menjalankan seluruh pemeriksaan repo                  |
-| `commit-msg` | Commitlint membaca file pesan commit dari `{{commit_msg_file}}`                  |
+| Hook         | Perilaku                                                                        |
+| ------------ | ------------------------------------------------------------------------------- |
+| `pre-commit` | `fix = true`, `stash = "git"`, `stage = true`: perbaikan otomatis ikut di-stage |
+| `pre-push`   | `bun scripts/validate.mjs` menjalankan seluruh pemeriksaan repo                 |
+| `commit-msg` | Commitlint membaca file pesan commit dari `{{commit_msg_file}}`                 |
 
 - `timeout = "9s"` berlaku per hook; langkah yang lebih lama dari itu harus dipindah ke CI.
 - `stash = "git"` menyimpan perubahan unstaged agar hook hanya melihat file staged.

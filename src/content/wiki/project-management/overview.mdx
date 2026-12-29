@@ -2,7 +2,7 @@
 title: "Project Management & Jira"
 description: "Playbook manajemen proyek di Jira: hierarki Epic, Story, Subtask, scoping requirement, aturan tiket, template, role, workflow, JQL, dan kebersihan backlog."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["project-management", "jira", "workflow"]
 isPinned: false
 order: 10
@@ -22,6 +22,8 @@ Saat pekerjaan produk perlu dilacak dari kebutuhan sampai bukti selesai: require
 
 ```mermaid
 flowchart LR
+  accTitle: Alur requirement ke Story Done
+  accDescr: URD menjadi Epic, Story, Subtask BE FE QA, lalu review dan bukti sampai Story Done
   U["URD (dokumen sumber)"] --> E["Epic: URD <domain>"]
   E --> R["Story requirement [REQ-<domain>-NNN]"]
   E --> F["Story perubahan / feedback"]
@@ -43,7 +45,7 @@ flowchart LR
 - **Satu Epic = satu domain URD.** Epic memuat peta besar; detail implementasi ada di Story dan Subtask.
 - **Satu Story = satu requirement atau satu perubahan bernilai produk.** Story requirement memakai kode `[REQ-<domain>-NNN]`; perubahan dari feedback memakai judul domain-first.
 - **Satu Subtask = satu deliverable satu layer** (`[BE]`, `[FE]`, `[QA]`), dengan Acceptance Criteria sendiri.
-- **Deskripsi dan Acceptance Criteria wajib** — tiket tanpa konteks dan AC tidak bisa dikerjakan, direview, atau diverifikasi.
+- **Deskripsi dan Acceptance Criteria wajib**: tiket tanpa konteks dan AC tidak bisa dikerjakan, direview, atau diverifikasi.
 - **Hierarki dan traceability**: parent, issue link `Blocks`, label requirement/batch, dan referensi file/endpoint.
 - **Status mengikuti bukti**: `In Review`/`Done` hanya jika PR, test, verifikasi, dan kriteria terpenuhi.
 - **Keputusan ditulis di tiket**, bukan hanya di chat; komentar adalah jejak audit, deskripsi adalah sumber kebenaran.
@@ -51,11 +53,11 @@ flowchart LR
 
 ## Peta Catatan
 
-- [[project-management/scoping|Scoping & Requirements]] — Epic URD, Story requirement, aktor, cakupan/out-of-scope, NFR, gap, dependency, Definition of Ready.
-- [[project-management/tickets|Aturan Membuat Ticket]] — tipe issue/parent, prefix layer, judul, label, prioritas, Acceptance Criteria, pemecahan BE/FE/QA.
-- [[project-management/templates|Template Tiket & Komentar Jira]] — template Epic, Story, Subtask BE/FE/QA, BUG, Task, dan komentar klarifikasi/verifikasi.
-- [[project-management/roles-and-workflow|Role, Status, dan Alur Kerja]] — aktor produk vs peran tim, status workflow, DoR/DoD, QA/UAT loop, bukti.
-- [[project-management/jira-maximizing|Memaksimalkan Jira]] — JQL, saved filter/dashboard, issue link, MCP Atlassian, ritual kebersihan, metrik.
+- [[project-management/scoping|Scoping & Requirements]]: Epic URD, Story requirement, aktor, cakupan/out-of-scope, NFR, gap, dependency, Definition of Ready.
+- [[project-management/tickets|Aturan Membuat Ticket]]: tipe issue/parent, prefix layer, judul, label, prioritas, Acceptance Criteria, pemecahan BE/FE/QA.
+- [[project-management/templates|Template Tiket & Komentar Jira]]: template Epic, Story, Subtask BE/FE/QA, BUG, Task, dan komentar klarifikasi/verifikasi.
+- [[project-management/roles-and-workflow|Role, Status, dan Alur Kerja]]: aktor produk vs peran tim, status workflow, DoR/DoD, QA/UAT loop, bukti.
+- [[project-management/jira-maximizing|Memaksimalkan Jira]]: JQL, saved filter/dashboard, issue link, MCP Atlassian, ritual kebersihan, metrik.
 
 ## Bukti dan Studi Kasus
 

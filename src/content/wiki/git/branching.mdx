@@ -2,7 +2,7 @@
 title: "Git Branching Strategy"
 description: "Standard branching model dan naming convention."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-28
 tags: ["git", "branching", "workflow"]
 isPinned: true
 order: 10
@@ -39,6 +39,26 @@ import FileTree from "@/components/wiki/FileTree.astro";
 | `refactor/*` | `dev`  | Code refactoring              |
 
 ## Workflow
+
+Alur branch, squash merge, dan rilis:
+
+```mermaid
+gitGraph
+  accTitle: Alur branch dan rilis
+  accDescr: Fitur masuk ke dev lewat squash merge, lalu dev ke main lewat merge commit
+  commit id: "rilis awal"
+  branch dev
+  checkout dev
+  commit id: "integrasi"
+  branch feat/fitur
+  checkout feat/fitur
+  commit id: "kerja 1"
+  commit id: "kerja 2"
+  checkout dev
+  merge feat/fitur id: "squash PR"
+  checkout main
+  merge dev id: "rilis" tag: "v1.0.0"
+```
 
 1. Branch dari `dev`:
    ```bash

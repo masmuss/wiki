@@ -2,7 +2,7 @@
 title: "RBAC dan Otorisasi"
 description: "Model RBAC yang dipakai: permission berbasis aksi di JWT Go, role hierarchy dan pemisahan input-approve, dynamic access control Better Auth, serta data scoping."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["architecture", "rbac", "authorization", "security"]
 isPinned: false
 order: 20
@@ -19,13 +19,15 @@ growthStage: "budding"
 
 ## Dua Model yang Dipakai
 
-1. **Permission-based RBAC di Go (layanan Go)** — role kode string + katalog permission + JWT claims; cocok untuk domain besar dengan banyak peran sekolah/yayasan.
-2. **Organization access control di Better Auth (boilerplate SaaS, referensi e-commerce)** — role per tenant (organization) dan dynamic access control; cocok untuk SaaS multi-tenant.
+1. **Permission-based RBAC di Go (layanan Go)**: role kode string + katalog permission + JWT claims; cocok untuk domain besar dengan banyak peran sekolah/yayasan.
+2. **Organization access control di Better Auth (boilerplate SaaS, referensi e-commerce)**: role per tenant (organization) dan dynamic access control; cocok untuk SaaS multi-tenant.
 
 Keduanya memisahkan **izin** (boleh melakukan apa) dari **scope data** (data siapa yang boleh disentuh).
 
 ```mermaid
 flowchart TD
+  accTitle: Pemeriksaan akses request
+  accDescr: Verifikasi token, permission statis, keputusan data, dan query ter-scope
   A["Request + JWT"] --> B["Auth middleware: verifikasi token"]
   B --> C{"Route butuh permission statis?"}
   C -- "Ya" --> D["RequirePermission / iam macro"]
@@ -51,7 +53,7 @@ flowchart TD
 
 ### Claim JWT
 
-Saat login/refresh, service me-resolve permission dari role ke claim `permissions`, bersama `role`, `user_id`, dan `organization_id`. Middleware membaca claim tanpa query DB per request. Konsekuensi: **perubahan role/permission berlaku setelah login atau refresh berikutnya** — dokumentasikan ini ke pengguna admin.
+Saat login/refresh, service me-resolve permission dari role ke claim `permissions`, bersama `role`, `user_id`, dan `organization_id`. Middleware membaca claim tanpa query DB per request. Konsekuensi: **perubahan role/permission berlaku setelah login atau refresh berikutnya**. Dokumentasikan ini ke pengguna admin.
 
 ### Enforce di Route (statis)
 
@@ -104,7 +106,7 @@ Contoh kanonik dari layanan Go (lihat `DefaultMatrix` untuk daftar lengkap):
 | `bendahara`, `finance_staff`        | Bendahara approve permintaan dana; finance staff input, tanpa approve                   |
 | `tata_usaha`                        | Input absensi/manage siswa dan inventaris; tanpa `school.manage`/approve                |
 | `koordinator_aset`                  | Buat handover/disposal dan verifikasi; tidak menandatangani tahap persetujuan           |
-| `karyawan`                          | Self-service HR saja — tanpa `hr.view` (PII pelamar/salary)                             |
+| `karyawan`                          | Self-service HR saja, tanpa `hr.view` (PII pelamar/salary)                              |
 | `parent`                            | Hanya `parent.portal.view` untuk anak yang tertaut ke akunnya                           |
 
 Prinsip yang ditegakkan test:

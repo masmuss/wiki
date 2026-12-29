@@ -2,7 +2,7 @@
 title: "Git Hooks"
 description: "Perbandingan hk, Lefthook, dan Husky: cara kerja hook git, pemetaan per repo, serta alur pre-commit, commit-msg, dan pre-push."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["git", "hooks", "hk", "lefthook"]
 isPinned: false
 order: 10
@@ -21,14 +21,26 @@ aliases: ["git-hooks"]
 Git hooks menjaga kualitas sebelum perubahan masuk repository. Tiga pengelola pernah dipertimbangkan: **hk** dan **Lefthook** yang dipakai aktif di proyek, serta **Husky** sebagai alternatif ekosistem Node.
 
 ```mermaid
-flowchart LR
-  A["git commit"] --> B["pre-commit"]
-  B --> C["format + lint staged files"]
-  A --> D["commit-msg"]
-  D --> E["commitlint"]
-  C --> F["git push"]
-  F --> G["pre-push"]
-  G --> H["validate / test / build"]
+---
+title: Alur hook git
+---
+
+sequenceDiagram
+  actor D as Developer
+  participant G as git
+  participant PC as pre-commit
+  participant CM as commit-msg
+  participant PP as pre-push
+  D->>G: git commit
+  G->>PC: file staged
+  PC-->>G: format + lint
+  G->>CM: pesan commit
+  CM-->>G: commitlint
+  G-->>D: commit tersimpan
+  D->>G: git push
+  G->>PP: validasi
+  PP-->>G: test + build
+  G-->>D: push diterima
 ```
 
 ## Pemilihan per Repo
@@ -42,6 +54,10 @@ flowchart LR
 Aturan pemilihan: satu repo memakai satu tool, jangan mencampur hook manager. Tool mengikuti stack dan kebiasaan tim: repo Bun/Astro memilih hk, repo dengan banyak job lint/test memilih Lefthook, proyek npm murni lama bisa memakai Husky.
 
 ```mermaid
+---
+title: Pemilihan hook manager
+---
+
 flowchart TD
   A["Repo baru?"] --> B{"Butuh job paralel + glob?"}
   B -- "Ya" --> L["Lefthook"]
@@ -62,8 +78,8 @@ flowchart TD
 
 ## Detail per Tool
 
-- [[getting-started/git-hooks/hk|hk]] — `hk.pkl`, instalasi lewat script `prepare`, contoh hook `format`, `lint`, `validate`, `commitlint`.
-- [[getting-started/git-hooks/lefthook|Lefthook]] — pola Svelte/React dan Go, aturan `staged_files`, urutan job, prefiks PATH Bun.
-- [[getting-started/git-hooks/husky|Husky]] — cara kerja untuk proyek npm, contoh `lint-staged`, dan kapan tidak perlu bermigrasi.
+- [[getting-started/git-hooks/hk|hk]]: `hk.pkl`, instalasi lewat script `prepare`, contoh hook `format`, `lint`, `validate`, `commitlint`.
+- [[getting-started/git-hooks/lefthook|Lefthook]]: pola Svelte/React dan Go, aturan `staged_files`, urutan job, prefiks PATH Bun.
+- [[getting-started/git-hooks/husky|Husky]]: cara kerja untuk proyek npm, contoh `lint-staged`, dan kapan tidak perlu bermigrasi.
 
 Aturan format di [[getting-started/linting-formatting/overview|linting dan formatting]]; masalah hook dibahas di [[troubleshooting]].

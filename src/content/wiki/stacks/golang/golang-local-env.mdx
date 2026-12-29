@@ -2,7 +2,7 @@
 title: "Go Local Environment Setup"
 description: "Setup environment Go: Taskfile, Air, golangci-lint v2, Lefthook, Mockery, goose, Docker Compose, config tervalidasi, dan quick start."
 createdAt: 2026-07-18
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["go", "golang", "devtools", "setup"]
 isPinned: false
 order: 20
@@ -30,8 +30,8 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 Setup ini merangkum dua pola proyek Go:
 
-- **Contoh nyata: starter Go publik [masmuss/gokit-starter](https://github.com/masmuss/gokit-starter)** — starter Go 1.27 dengan arsitektur modul berlapis, **wiring manual `wire.go`** (tanpa fx), Chi, GORM + PostgreSQL, goose migration, Viper, slog, swaggest OpenAPI + Scalar, Mockery, Taskfile, Lefthook.
-- **layanan Go** — API produksi dengan pola yang sama diperluas: Redis cache, MinIO, rate limit `httprate`, middleware `secure`, Prometheus metrics, audit log, dan banyak environment Docker (devserver/staging/prod).
+- **Contoh nyata: starter Go publik [masmuss/gokit-starter](https://github.com/masmuss/gokit-starter)**: starter Go 1.27 dengan arsitektur modul berlapis, **wiring manual `wire.go`** (tanpa fx), Chi, GORM + PostgreSQL, goose migration, Viper, slog, swaggest OpenAPI + Scalar, Mockery, Taskfile, Lefthook.
+- **layanan Go**: API produksi dengan pola yang sama diperluas: Redis cache, MinIO, rate limit `httprate`, middleware `secure`, Prometheus metrics, audit log, dan banyak environment Docker (devserver/staging/prod).
 
 > [!note]
 > Setup lama yang memakai `uber-go/fx`, Ent, atau Atlas sudah tidak dipakai. Jika menemukan referensi itu di catatan lain, ikuti pola di halaman ini.
@@ -261,7 +261,7 @@ Jalankan: `task server` atau `air -c air.toml`.
 
 Dua pola yang dipakai:
 
-**Starter Go** — pre-commit format/lint/tidy, pre-push test/build/vet:
+**Starter Go**: pre-commit format/lint/tidy, pre-push test/build/vet:
 
 ```yaml
 pre-commit:
@@ -291,7 +291,7 @@ pre-push:
       run: go vet ./...
 ```
 
-**Layanan Go** — pre-commit hanya perubahan, pre-push berurutan karena mock ditulis sebelum build:
+**Layanan Go**: pre-commit hanya perubahan, pre-push berurutan karena mock ditulis sebelum build:
 
 ```yaml
 pre-commit:

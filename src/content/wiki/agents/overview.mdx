@@ -2,7 +2,7 @@
 title: "AI Agents"
 description: "Agent yang dipakai sehari-hari (OpenCode, Zed, Claude Code, Codex, Cursor) dan pola kerjanya: plan, subagent, graph-first, skills, MCP, serta guardrail-nya."
 createdAt: 2026-07-11
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["ai", "agents", "tools"]
 isPinned: false
 order: 10
@@ -57,7 +57,7 @@ Tool pendukung yang sesekali dipakai: **Antigravity (AGY)** untuk eksperimen age
 2. **Plan sebelum eksekusi**: untuk perubahan besar (restrukturisasi konten, migrasi arsitektur), tulis rencana, bagi per batch, minta keputusan di titik ambigu, baru implementasi.
 3. **Graph-first, lalu sumber**: pakai `search_graph`/`trace_path`/`get_code_snippet`/`check_index_coverage`, lalu buka file sumber untuk klaim material; kepatuhan bukti bertingkat (Scout/Verify/Auditor) ada di [[agents/mcp|MCP Servers]].
 4. **Subagent untuk tugas paralel**: eksplorasi/riset luas dapat didelegasikan; subagent tidak mewarisi percakapan induk, jadi sertakan konteks, path, dan batasan yang cukup.
-5. **Skill sesuai tugas**: muat skill yang relevan (mis. `security-trust`, `golang-security`, `better-auth-security-best-practices`, `golang-troubleshooting`, `antislop`, `find-skills`) alih-alih menebak praktik terbaru — lihat [[agents/skills|Agent Skills]].
+5. **Skill sesuai tugas**: muat skill yang relevan (mis. `security-trust`, `golang-security`, `better-auth-security-best-practices`, `golang-troubleshooting`, `antislop`, `find-skills`) alih-alih menebak praktik terbaru. Lihat [[agents/skills|Agent Skills]].
 6. **Verifikasi nyata**: jalankan script proyek (`bun run validate`, `bun test`, `task test:push`, Playwright/axe) sebelum menyatakan selesai. Jangan melemahkan test/budget untuk membuat hijau.
 7. **Commit hanya saat diminta**: Conventional Commits, satu perubahan logis per commit; jangan commit/push tanpa instruksi pengguna. Review `git diff`/`git status` sebelum menyatakan selesai.
 8. **Jaga rahasia**: API key, token OAuth, isi `.env`, dan konfigurasi `mcp-auth.json` tidak boleh masuk wiki, repo, screenshot, atau log.
@@ -71,7 +71,7 @@ Tool pendukung yang sesekali dipakai: **Antigravity (AGY)** untuk eksperimen age
 
 ## Referensi Internal
 
-- [[agents/skills|Agent Skills]] — konsep skill, kategori, cara install/update, dan aturan keamanan.
-- [[agents/mcp|MCP Servers]] — fungsi MCP, konfigurasi, graph-first, dan aturan pemakaian.
-- [[agents/agents-md|AGENTS.md & Dokumentasi Proyek]] — isi wajib file konteks, docs proyek, ADR/runbook, dan aturan update.
-- [[projects/personal-agent-setup-2026-12|Studi Kasus: Setup Agent & Skill (Des 2026)]] — inventaris terpasang, konfigurasi pribadi, dan contoh nyata.
+- [[agents/skills|Agent Skills]]: konsep skill, kategori, cara install/update, dan aturan keamanan.
+- [[agents/mcp|MCP Servers]]: fungsi MCP, konfigurasi, graph-first, dan aturan pemakaian.
+- [[agents/agents-md|AGENTS.md & Dokumentasi Proyek]]: isi wajib file konteks, docs proyek, ADR/runbook, dan aturan update.
+- [[projects/personal-agent-setup-2026-12|Studi Kasus: Setup Agent & Skill (Des 2026)]]: inventaris terpasang, konfigurasi pribadi, dan contoh nyata.

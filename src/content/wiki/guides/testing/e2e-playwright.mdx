@@ -2,7 +2,7 @@
 title: "E2E Testing dengan Playwright"
 description: "Konfigurasi Playwright yang dipakai proyek: tanpa retry, multi-browser, Chrome sistem di CI, sharding berbasis waktu file, axe, dan visual regression."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["testing", "playwright", "e2e", "qa"]
 isPinned: false
 order: 20
@@ -93,7 +93,7 @@ expect(results.violations).toEqual([]);
 - Gunakan locator berbasis peran (`getByRole`, `getByLabel`), hindari selector CSS yang rapuh.
 - Setiap test independen dan melakukan navigasi sendiri; jangan bergantung pada state dari test sebelumnya.
 - Untuk multi-tab/IndexedDB (aplikasi lokal-first), uji persistensi setelah reload dan tulis dari dua tab.
-- Jika test butuh retry untuk lolos, perbaiki penyebab flake (timing, selector, state bersih) — bukan menambah retry.
+- Jika test butuh retry untuk lolos, perbaiki penyebab flake (timing, selector, state bersih), bukan menambah retry.
 
 ## Menjalankan
 

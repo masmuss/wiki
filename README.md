@@ -1,6 +1,6 @@
 # 🌲 Veka Wiki
 
-**Personal Development Standards & Knowledge Base — powered by the [Veka](https://github.com/masmuss/veka) template.**
+**Personal Development Standards & Knowledge Base, powered by the [Veka](https://github.com/masmuss/veka) template.**
 
 A curated wiki documenting software development standards, architecture decisions, stack-specific guidelines, and tooling configurations used across personal projects. Built with Astro as a fast, static, framework-free digital garden.
 
@@ -195,7 +195,7 @@ Cloudflare Pages project settings live in `wrangler.jsonc` (`wiki`, output `./di
 
 ## 🙏 Acknowledgements
 
-Built on top of **[Veka](https://github.com/masmuss/veka)** — a minimalist digital garden & wiki starter for Astro by [Masmuss](https://github.com/masmuss).
+Built on top of **[Veka](https://github.com/masmuss/veka)**, a minimalist digital garden & wiki starter for Astro by [Masmuss](https://github.com/masmuss).
 
 ---
 

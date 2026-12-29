@@ -2,7 +2,7 @@
 title: "AGENTS.md & Dokumentasi Proyek"
 description: "Apa yang wajib ada di AGENTS.md dan dokumen proyek: tujuan, batas arsitektur, perintah, aturan kode, testing, completion, git, runbook, ADR, dan audit."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["agents", "docs", "conventions", "context"]
 isPinned: false
 order: 40
@@ -151,7 +151,7 @@ Dokumen proyek menyimpan detail yang tidak muat di `AGENTS.md`. Isinya harus men
 - **Perintah harus benar-benar bisa dijalankan**: sebutkan prasyarat, environment, dan langkah verifikasi.
 - **Contoh konkret** lebih baik daripada definisi umum; sertakan snippet pendek dari kode nyata.
 - **Tabel untuk matriks** (stack vs tool, status code, environment) dan langkah bernomor untuk runbook.
-- **Publikasi & redaksi**: perlakukan dokumen publik seperti wiki publik — jangan menyalin ID tiket internal, nama orang, path privat, domain internal, matriks role organisasi, atau statistik snapshot ke catatan normatif. Pakai peran generik dan studi kasus bertanggal; jika memuat data internal, tandai `draft: true`. Aturan lengkap ada di `docs/writing-guide.md`.
+- **Publikasi & redaksi**: perlakukan dokumen publik seperti wiki publik: jangan menyalin ID tiket internal, nama orang, path privat, domain internal, matriks role organisasi, atau statistik snapshot ke catatan normatif. Pakai peran generik dan studi kasus bertanggal; jika memuat data internal, tandai `draft: true`. Aturan lengkap ada di `docs/writing-guide.md`.
 - **Jelaskan keputusan dan trade-off**, bukan hanya "apa"; itulah nilai ADR dan design system.
 - **Jangan menyimpan secret** atau credential nyata; gunakan dummy/`.env.example`.
 - **Perbarui di commit yang sama** dengan perubahan yang didokumentasikan; tautkan satu sama lain alih-alih menduplikasi.
@@ -160,7 +160,7 @@ Dokumen proyek menyimpan detail yang tidak muat di `AGENTS.md`. Isinya harus men
 ## Kerangka Minimal `AGENTS.md`
 
 ```markdown
-# AGENTS.md — <Project>
+# AGENTS.md: <Project>
 
 ## Ringkasan
 
@@ -212,7 +212,7 @@ Dokumen proyek menyimpan detail yang tidak muat di `AGENTS.md`. Isinya harus men
 Contoh proyek lokal-first (nama dianonimkan) punya `AGENTS.md` paling lengkap di antara proyek aktif (sekitar 179 baris): mencakup produk, batas scope, toolchain, peran library, arsitektur, aturan domain, aturan Svelte/UI/TypeScript, testing, referensi skill, definition of done, dan git workflow. Berikut inti yang bisa dijadikan contoh (diringkas tanpa mengubah aturannya):
 
 ````markdown
-# AGENTS.md — Local-First App
+# AGENTS.md: Local-First App
 
 Instructions for agents working in this repository. Humans own judgment; agents own consistency.
 
@@ -223,12 +223,12 @@ Phase 1 stores data in the browser's IndexedDB behind a repository layer.
 
 Read these before the matching branch of work:
 
-- **Product** — Read `docs/prd.md` before changing behavior, calculation rules, settings, or data shape.
-- **Architecture** — Read `docs/architecture.md` before adding a feature, route, or repository method.
-- **UI system** — Read `components.json` before adding shadcn-svelte components, icons, or theme tokens.
-- **Design** — Read `DESIGN.md` before changing layout, shared UI patterns, states, or accessibility rules.
-- **Commands** — Read `package.json` for script names. Run every script through `bun run <script>`.
-- **Hooks** — Read `lefthook.yaml` before changing commit or pre-commit behavior.
+- **Product**: Read `docs/prd.md` before changing behavior, calculation rules, settings, or data shape.
+- **Architecture**: Read `docs/architecture.md` before adding a feature, route, or repository method.
+- **UI system**: Read `components.json` before adding shadcn-svelte components, icons, or theme tokens.
+- **Design**: Read `DESIGN.md` before changing layout, shared UI patterns, states, or accessibility rules.
+- **Commands**: Read `package.json` for script names. Run every script through `bun run <script>`.
+- **Hooks**: Read `lefthook.yaml` before changing commit or pre-commit behavior.
 
 Code discovery: graph first. Use codebase-memory-mcp `search_graph`, `trace_path`,
 `get_code_snippet`, then `check_index_coverage`; fall back to grep for literals,

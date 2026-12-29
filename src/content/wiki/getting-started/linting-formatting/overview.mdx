@@ -2,7 +2,7 @@
 title: "Linting & Formatting"
 description: "Peta linter dan formatter lintas stack: tool reference Biome, lalu panduan per stack untuk Svelte, Astro, React Router, Elysia, Go, dan Laravel."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["lint", "format", "biome", "oxlint"]
 isPinned: false
 order: 10
@@ -23,13 +23,20 @@ aliases: ["linting-formatting"]
 Pilihan tool mengikuti stack dan sudah punya pola tetap. Prinsip umumnya: satu formatter per file, pre-commit hanya memeriksa file staged, tool dipin dan dipanggil lewat package manager repo, dan script lokal sama dengan CI.
 
 ```mermaid
-flowchart TD
-  A["Proyek TypeScript/JS"] --> B{"Stack?"}
-  B -- "React Router / Astro / Elysia" --> BI["Biome 2"]
-  B -- "SvelteKit" --> OE["oxlint + ESLint + bun fmt"]
-  B -- "Astro wiki" --> PO["Prettier + Oxlint type-aware"]
-  C["Proyek Go"] --> GL["gofmt + goimports + golangci-lint v2"]
-  D["Proyek Laravel"] --> PL["Pint + PHPStan"]
+mindmap
+  root((Lint & format))
+    TypeScript / JS
+      React Router / Astro / Elysia
+        Biome 2
+      SvelteKit
+        oxlint + ESLint + bun fmt
+      Wiki Astro
+        Prettier + Oxlint type-aware
+    Go
+      gofmt + goimports
+      golangci-lint v2
+    Laravel
+      Pint + PHPStan
 ```
 
 ## Tool Reference: Biome
@@ -40,12 +47,12 @@ Biome adalah tool lint + format untuk proyek TypeScript/React/Astro/Elysia yang 
 
 Detail konfigurasi, script, dan hook tiap stack tinggal di folder stack-nya:
 
-- [[stacks/svelte/lint-format|SvelteKit]] — oxlint + ESLint 10 + `bun fmt` untuk aplikasi lokal-first dan boilerplate SaaS.
-- [[stacks/astro/lint-format|Astro]] — Oxlint + Prettier untuk referensi wiki dan Biome untuk referensi blog.
-- [[stacks/react-router/lint-format|React Router]] — Biome 2 untuk monorepo aplikasi React plus guard script domain.
-- [[stacks/bun-elysia/lint-format|Bun + Elysia]] — Biome 2 untuk referensi e-commerce plus catatan typecheck `tsc`.
-- [[stacks/golang/lint-format|Go]] — gofmt/goimports, golangci-lint v2, staticcheck, govulncheck.
-- [[stacks/laravel/lint-format|Laravel]] — Laravel Pint dan PHPStan.
+- [[stacks/svelte/lint-format|SvelteKit]]: oxlint + ESLint 10 + `bun fmt` untuk aplikasi lokal-first dan boilerplate SaaS.
+- [[stacks/astro/lint-format|Astro]]: Oxlint + Prettier untuk referensi wiki dan Biome untuk referensi blog.
+- [[stacks/react-router/lint-format|React Router]]: Biome 2 untuk monorepo aplikasi React plus guard script domain.
+- [[stacks/bun-elysia/lint-format|Bun + Elysia]]: Biome 2 untuk referensi e-commerce plus catatan typecheck `tsc`.
+- [[stacks/golang/lint-format|Go]]: gofmt/goimports, golangci-lint v2, staticcheck, govulncheck.
+- [[stacks/laravel/lint-format|Laravel]]: Laravel Pint dan PHPStan.
 
 ## Prinsip Umum
 
