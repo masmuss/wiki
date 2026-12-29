@@ -2,7 +2,7 @@
 title: "Scoping & Requirements"
 description: "Cara scoping pekerjaan di Jira dari URD: Epic, Story requirement [REQ-xxx], aktor, cakupan dan out-of-scope, aturan bisnis, NFR, gap, dependency link, dan DoR."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["project-management", "scoping", "requirements", "jira"]
 isPinned: false
 order: 20
@@ -19,20 +19,21 @@ growthStage: "budding"
 ## Hierarki Requirement
 
 ```mermaid
-flowchart TD
-  A["URD (dokumen sumber)"] --> B["Epic: URD <domain>"]
-  B --> C["Story requirement: [REQ-<domain>-NNN]"]
-  B --> D["Story NFR: [NFR-<domain>-NNN]"]
-  B --> E["Story perubahan/feedback"]
-  C --> F["Subtask [BE]"]
-  C --> G["Subtask [FE]"]
-  C --> H["Subtask [QA]"]
-  E --> F
-  E --> G
-  E --> H
+mindmap
+  root((URD))
+    epic["Epic: URD <domain>"]
+      req["Story requirement [REQ-<domain>-NNN]"]
+        rbe["Subtask [BE]"]
+        rfe["Subtask [FE]"]
+        rqa["Subtask [QA]"]
+      nfr["Story NFR [NFR-<domain>-NNN]"]
+      change[Story perubahan / feedback]
+        cbe["Subtask [BE]"]
+        cfe["Subtask [FE]"]
+        cqa["Subtask [QA]"]
 ```
 
-- **Epic** untuk satu domain URD (mis. `Epic: URD HR — Rekrutmen`), bukan untuk satu fitur kecil.
+- **Epic** untuk satu domain URD (mis. `Epic: URD HR (Rekrutmen)`), bukan untuk satu fitur kecil.
 - **Story requirement** memakai kode `[REQ-<domain>-NNN]`; NFR memakai `[NFR-<domain>-NNN]`.
 - **Story perubahan** untuk feedback/review yang tidak berasal dari URD, tetap ditautkan ke Epic/Story yang terdampak.
 - **Subtask** untuk deliverable satu layer; **Task** untuk pekerjaan di luar alur fitur (schema/migrasi data, audit, spesifikasi).
@@ -79,7 +80,7 @@ Aturan Epic:
 Aturan Story requirement:
 
 - **Satu requirement satu Story.** Jangan menggabungkan dua requirement berbeda hanya karena dikerjakan bersamaan.
-- **Aturan bisnis harus bisa diuji.** Tulis "akses dokumen pribadi dibatasi pemilik/HR; pelanggaran scope mengembalikan 404" — bukan "akses aman".
+- **Aturan bisnis harus bisa diuji.** Tulis "akses dokumen pribadi dibatasi pemilik/HR; pelanggaran scope mengembalikan 404", bukan "akses aman".
 - **Acceptance Criteria mencakup peran dan kasus negatif**: role tanpa izin, mismatch organisasi, data kosong/parsial, batas ukuran/baris.
 - **Subtask ditautkan di Story**; Story tetap `In Review` sampai Acceptance Criteria level produk terpenuhi walau subtask sudah `Done`.
 - **Perbarui deskripsi saat keputusan berubah**; jangan hanya menaruh keputusan di komentar karena komentar mudah hilang dari konteks pembaca baru.
@@ -89,7 +90,7 @@ Aturan Story requirement:
 Tidak semua pekerjaan berawal dari URD. Review UI/UX, feedback stakeholder, QA, dan keputusan produk sering menghasilkan Story perubahan:
 
 - **Judul domain-first** yang menyebut perilaku yang berubah, mis. `[HR] Pemisahan jalur rekrutmen internal dan eksternal`, `[BE+FE] Penerima notifikasi dinamis (To/Cc/Bcc)`, `[FE] Urutan panel seleksi sesuai tahapan`.
-- **Metadata awal**: baris `**Status:** Siap dikerjakan` / `**Rujukan catatan:** Review UI/UX <topik>, <tanggal> — "<ringkasan temuan>"`.
+- **Metadata awal**: baris `**Status:** Siap dikerjakan` / `**Rujukan catatan:** Review UI/UX <topik>, <tanggal>: "<ringkasan temuan>"`.
 - **Deskripsi**: perilaku yang diinginkan dan konteks produk.
 - **Temuan**: kondisi saat ini dengan bukti `file:line`, nama tabel/endpoint, perilaku layar; sertakan tabel perbandingan bila ada (mis. jalur eksternal vs internal, role A vs role B).
 - **Acceptance Criteria**: checklist dampak perubahan **dan perilaku yang tidak boleh berubah** (regression/out-of-scope).
@@ -163,5 +164,243 @@ Aturan menulis aktor:
 - Aktor disebut "admin" padahal ada beberapa level admin dengan izin berbeda.
 - Tidak menautkan dependency sehingga pekerjaan dianggap bisa paralel padahal terblokir.
 - Meninggalkan deskripsi kosong dan mengandalkan percakapan chat (tiket adalah sumber kebenaran).
+
+## Contoh Scoping Lengkap: Story + BE + FE + QA
+
+Contoh generik berikut mengikuti alur analisis tiket dari `jira-integration`: requirement yang bisa diuji, acceptance criteria, skenario uji per tipe, edge case, data uji, dan dependency. Buka tiap bagian collapsible untuk menyalin tiketnya.
+
+<details>
+<summary>Story requirement: [REQ-HR-014] Ekspor daftar karyawan aktif</summary>
+
+```markdown
+# [REQ-HR-014] Ekspor daftar karyawan aktif
+
+**Tipe:** Story requirement
+**Parent:** Epic: URD HR (Rekrutmen dan Data Karyawan)
+**Label:** hr, req-hr-014
+**Prioritas:** Medium
+
+## Tujuan
+
+Admin HR dapat mengekspor daftar karyawan aktif sesuai filter ke CSV atau XLSX untuk laporan bulanan. API hanya mengembalikan JSON; frontend menyusun file.
+
+## Aktor
+
+- Admin HR: melihat dan mengekspor semua karyawan dalam organisasi.
+- Staf HR: hanya membaca dan mengekspor karyawan pada unit dalam scope-nya.
+- Pimpinan: hanya melihat ringkasan; data gaji tidak pernah masuk cakupan.
+
+## Cakupan URD
+
+- Filter status aktif/nonaktif, unit, dan kata kunci nama atau NIP.
+- Kolom ekspor: NIP, nama, unit, jabatan, status, tanggal bergabung.
+- Tombol ekspor memakai filter aktif di tabel.
+- Format CSV dan XLSX.
+- Maksimal 5.000 baris per ekspor.
+
+## Di luar cakupan
+
+- Data gaji dan kompensasi.
+- Ekspor lampiran dokumen karyawan.
+- Riwayat perubahan data karyawan.
+
+## Aturan bisnis & teknis
+
+- Data diambil lewat JSON API dengan filter yang sama seperti tabel; API tidak membuat file.
+- Frontend menyusun CSV/XLSX dari `rows` JSON, menambahkan BOM UTF-8 untuk CSV, dan meng-escape formula.
+- Tanggal ditampilkan dalam zona waktu `Asia/Jakarta`; NIP memakai format resmi perusahaan.
+- Unit di luar scope atau mismatch organisasi mengembalikan `404`; role tanpa `hr.employee.view` mengembalikan `403`.
+- Permintaan data lebih dari 5.000 baris mengembalikan `422 employee_export_limit`.
+- Setiap ekspor dicatat di audit log: aktor, filter, format, jumlah baris, waktu.
+
+## Endpoint utama
+
+- `GET /hr/employees`: daftar karyawan untuk tabel, dengan filter `status`, `unit_id`, `q`, `page`, `per_page`.
+- `GET /hr/employees/export-data`: JSON baris terfilter untuk ekspor, maksimal 5.000 baris.
+- `POST /hr/employees/export-audit`: catat ekspor yang selesai dibuat di frontend.
+
+## Acceptance Criteria
+
+- [ ] Tabel dan hasil ekspor memakai filter yang sama; mengganti filter mengubah isi file.
+- [ ] CSV memiliki header UTF-8 BOM dan escaping untuk koma, kutip, serta formula.
+- [ ] XLSX memiliki sheet `Karyawan Aktif` dengan header dan tipe data yang terbaca.
+- [ ] Staf HR hanya menerima baris unit dalam scope; unit lain tidak muncul atau `404`.
+- [ ] Tanpa permission `hr.employee.view` mengembalikan `403`; tanpa token `401`.
+- [ ] Ekspor 5.000 baris berhasil; 5.001 baris ditolak `422 employee_export_limit`.
+- [ ] Data kosong menampilkan empty state dan tidak membuat file.
+- [ ] Audit log mencatat aktor, filter, format, jumlah baris, dan waktu.
+- [ ] Test unit/integration API dan test komponen untuk parsing/export frontend.
+
+## Subtask
+
+- `<PROJECT_KEY>-101` [BE] Endpoint daftar dan data ekspor karyawan
+- `<PROJECT_KEY>-102` [BE] Endpoint audit ekspor karyawan
+- `<PROJECT_KEY>-103` [FE] Tabel filter dan tombol ekspor CSV/XLSX
+- `<PROJECT_KEY>-104` [QA] Verifikasi ekspor lintas peran dan batas baris
+
+## Gap
+
+- Ekspor lebih dari 5.000 baris menunggu job asinkron di backlog `[REQ-HR-021]`.
+
+## Referensi
+
+- `docs/urd/hr-v3.md` bagian 4.2
+- `architecture/rbac` untuk permission dan scope
+- `guides/excel-import-export` untuk aturan parsing/export di frontend
+```
+
+</details>
+
+<details>
+<summary>Subtask BE: endpoint daftar dan data ekspor karyawan</summary>
+
+```markdown
+# [<PROJECT_KEY>-101] [BE] Endpoint daftar dan data ekspor karyawan
+
+**Deskripsi**
+
+Menyediakan `GET /hr/employees` untuk tabel dan `GET /hr/employees/export-data` untuk ekspor JSON dengan filter dan scope yang sama. API tidak membuat file.
+
+**Konteks**
+
+Tabel karyawan sudah ada, tetapi belum mendukung filter unit/status dan belum ada endpoint data ekspor. Frontend akan menyusun CSV/XLSX sendiri.
+
+**Keputusan / Kontrak API**
+
+- `GET /hr/employees`: auth `hr.employee.view`; query `status=active|inactive`, `unit_id`, `q`, `page` (default 1), `per_page` (default 25, maks 100); response 200 `{ data: [{ id, nip, name, unit, position, status, joined_at }], meta: { page, per_page, total } }`.
+- `GET /hr/employees/export-data`: auth dan filter sama; mengembalikan `{ data: [...], meta: { total } }`; `422 employee_export_limit` bila `total > 5000`.
+- `q` mencocokkan nama atau NIP, case-insensitive, wildcard di-escape.
+- Scope: Admin HR semua unit; Staf HR hanya unit dalam scope; unit lain `404`.
+- Urutan default `name ASC`; query memakai parameterized query dan index `(organization_id, unit_id, status)`.
+- Error: `401` belum login, `403` tanpa permission, `404` unit di luar scope, `422` validasi filter/limit.
+
+**Acceptance Criteria**
+
+- [ ] Filter `status`, `unit_id`, `q`, dan pagination bisa dikombinasikan.
+- [ ] Staf HR hanya menerima karyawan unit dalam scope; unit lain `404`.
+- [ ] Tanpa permission `403`; endpoint export-data menolak lebih dari 5.000 baris dengan `422 employee_export_limit`.
+- [ ] Test unit/integration untuk filter, scope, dan limit; OpenAPI diperbarui.
+
+**Catatan teknis**
+
+- Reuse envelope dan pagination di `standards/api-design`.
+- Dependency: dibutuhkan oleh subtask FE `[<PROJECT_KEY>-103]`, QA `[<PROJECT_KEY>-104]`, dan subtask audit `[<PROJECT_KEY>-102]`.
+```
+
+</details>
+
+<details>
+<summary>Subtask BE: endpoint audit ekspor karyawan</summary>
+
+```markdown
+# [<PROJECT_KEY>-102] [BE] Endpoint audit ekspor karyawan
+
+**Deskripsi**
+
+Menyediakan `POST /hr/employees/export-audit` untuk mencatat ekspor yang selesai dibuat di frontend. Endpoint ini tidak membuat atau mengubah file.
+
+**Konteks**
+
+File ekspor dibentuk di frontend dari JSON. Backend perlu mencatat aktor, filter, format, jumlah baris, dan waktu untuk keperluan audit.
+
+**Keputusan / Kontrak API**
+
+- `POST /hr/employees/export-audit`: auth `hr.employee.view`; body `{ filter: { status?, unit_id?, q? }, format: "csv"|"xlsx", row_count }`.
+- Validasi: `format` enum `csv|xlsx`; `row_count` bilangan bulat 0 sampai 5000; `filter` hanya memuat field yang diizinkan.
+- Response 201: `{ data: { audit_id } }`; error `422 invalid_export_audit` untuk field tidak valid.
+- Scope mengikuti aturan daftar karyawan; unit di luar scope mengembalikan `404`.
+- Audit bersifat append-only; tidak ada endpoint update atau delete lewat API biasa.
+- Error: `401` belum login, `403` tanpa permission, `422` validasi input.
+
+**Acceptance Criteria**
+
+- [ ] Audit tersimpan lengkap: aktor, filter, format, jumlah baris, dan waktu.
+- [ ] `row_count` di luar 0 sampai 5000 ditolak `422 invalid_export_audit`.
+- [ ] Role tanpa `hr.employee.view` mendapat `403`; tanpa token `401`.
+- [ ] Audit tidak bisa diubah atau dihapus lewat API biasa.
+- [ ] Test unit/integration untuk validasi, permission, dan penyimpanan audit; OpenAPI diperbarui.
+
+**Catatan teknis**
+
+- Simpan timestamp dari server dan jangan menyimpan PII di luar filter yang dikirim.
+- Dependency: dipanggil oleh subtask FE `[<PROJECT_KEY>-103]` setelah unduhan berhasil.
+```
+
+</details>
+
+<details>
+<summary>Subtask FE: tabel filter dan tombol ekspor CSV/XLSX</summary>
+
+```markdown
+# [<PROJECT_KEY>-103] [FE] Tabel filter dan tombol ekspor CSV/XLSX
+
+**Deskripsi**
+
+Menambahkan filter status, unit, dan kata kunci pada tabel karyawan serta tombol ekspor CSV/XLSX yang memakai filter aktif.
+
+**Acceptance Criteria**
+
+- [ ] Filter tersimpan di URL query dan bertahan saat reload atau tautan dibagikan.
+- [ ] Tabel memuat `GET /hr/employees` dengan state loading, empty, dan error.
+- [ ] Tombol ekspor memanggil `GET /hr/employees/export-data` dengan filter aktif, lalu menyusun CSV/XLSX di browser dari JSON; tidak ada endpoint pembuat file di server.
+- [ ] Nama file `karyawan-aktif-YYYY-MM-DD.csv` atau `.xlsx` memakai tanggal `Asia/Jakarta`.
+- [ ] Bila API mengembalikan `422 employee_export_limit`, UI menampilkan pesan untuk mempersempit filter dan tombol ekspor dinonaktifkan selama proses.
+- [ ] Setelah unduhan berhasil, panggil `POST /hr/employees/export-audit`; bila audit gagal, file tetap terunduh dan error dicatat.
+- [ ] Koma, kutip, sel kosong, dan formula berawalan `=`, `+`, `-`, `@` di-escape saat membentuk file.
+- [ ] Mobile: tabel bisa di-scroll horizontal, tombol minimal 44px, tidak ada overflow.
+- [ ] Test komponen untuk builder CSV/XLSX dan E2E untuk alur filter lalu ekspor.
+
+**Catatan**
+
+- Pakai helper export bersama di `guides/excel-import-export`.
+- Kontrak API mengikuti subtask BE `[<PROJECT_KEY>-101]`; audit memakai `[<PROJECT_KEY>-102]`.
+```
+
+</details>
+
+<details>
+<summary>Subtask QA: verifikasi ekspor lintas peran dan batas baris</summary>
+
+```markdown
+# [<PROJECT_KEY>-104] [QA] Verifikasi ekspor lintas peran dan batas baris
+
+**Deskripsi**
+
+Memverifikasi Story requirement `[REQ-HR-014]` di staging: peran, filter, format file, batas baris, audit, dan regresi.
+
+**Cakupan verifikasi**
+
+- Peran: Admin HR, Staf HR unit A, Staf HR unit B, Pimpinan, user tanpa `hr.employee.view`.
+- Filter: tanpa filter, status, unit, kata kunci, kombinasi, data kosong.
+- Format: CSV (BOM, escaping) dan XLSX (sheet, header, tipe data).
+- Batas: 5.000 baris lolos, 5.001 baris ditolak.
+- Regresi: tabel tidak berubah di luar scope; data gaji tidak pernah muncul.
+
+**Test Scenarios**
+
+- [ ] Happy path: Admin HR memfilter unit A dan status aktif, ekspor CSV/XLSX; jumlah baris dan kolom cocok dengan tabel; audit tercatat.
+- [ ] Happy path: Staf HR unit A mengekspor; hanya karyawan unit A yang muncul.
+- [ ] Error: user tanpa permission mendapat `403` dan UI menampilkan pesan tanpa crash.
+- [ ] Error: Staf HR meminta `unit_id` unit B mendapat `404`; unit B tidak muncul di daftar.
+- [ ] Error: 5.001 baris ditolak `422 employee_export_limit`; UI menampilkan pesan untuk mempersempit filter.
+- [ ] Edge: data kosong menampilkan empty state dan tidak menghasilkan file.
+- [ ] Edge: nama memuat koma, kutip, dan formula `=1+1` tetap aman saat dibuka di spreadsheet.
+- [ ] Edge: tanggal di nama file dan kolom `joined_at` memakai `Asia/Jakarta`.
+- [ ] Regresi: ekspor tanpa filter sama dengan isi tabel tanpa filter; kolom di luar scope tidak muncul.
+- [ ] Bukti: screenshot, file CSV/XLSX, request/response, dan link audit log.
+
+**Test Data Needed**
+
+- Seed 25 karyawan aktif, 1 unit kosong, 1 unit di luar scope, dan dataset sintetis 5.001 baris untuk uji batas.
+- Akun: admin HR, staf HR unit A, staf HR unit B, pimpinan, user tanpa `hr.employee.view`.
+
+**Dependencies**
+
+- Subtask BE `[<PROJECT_KEY>-101]` dan `[<PROJECT_KEY>-102]`, subtask FE `[<PROJECT_KEY>-103]`.
+- Uji API boleh dimulai setelah BE selesai; verifikasi end-to-end setelah FE selesai.
+- Bila gagal, buat `[BUG]` dengan gejala, langkah reproduksi, expected vs actual, dan tautkan ke subtask QA ini.
+```
+
+</details>
 
 Contoh nyata dan angka pendukung disimpan di draft internal, bukan di halaman publik. Lihat [[project-management/tickets|Aturan Membuat Ticket]] dan [[project-management/templates|Template Tiket & Komentar]].
