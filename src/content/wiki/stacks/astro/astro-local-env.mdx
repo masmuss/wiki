@@ -2,7 +2,7 @@
 title: "Astro Local Environment Setup"
 description: "Setup environment Astro 7: Bun, Biome vs Oxlint/Prettier, hk vs Lefthook, Content Collections, bun test, Playwright, dan CI/CD."
 createdAt: 2026-07-18
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["astro", "devtools", "setup", "frontend"]
 isPinned: false
 order: 20
@@ -30,8 +30,8 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 Setup ini diambil dari dua proyek Astro 7 production:
 
-- **Contoh nyata: situs wiki** — situs konten/wiki dengan Bun, **hk**, **Oxlint + Prettier**, Pagefind, wiki link/backlink, Mermaid statis (Pele), KaTeX, RSS/llms.txt, `validate` berbudget, fallow, CodeQL, Playwright + axe + Lighthouse.
-- **referensi blog** — personal website/blog dengan Bun, **Biome**, **Lefthook**, `bun test`, Playwright dengan sharding berbasis waktu file dan visual regression, Satori OG images, command palette, Worker Cloudflare + `public/_headers`.
+- **Contoh nyata: situs wiki**: situs konten/wiki dengan Bun, **hk**, **Oxlint + Prettier**, Pagefind, wiki link/backlink, Mermaid statis (Pele), KaTeX, RSS/llms.txt, `validate` berbudget, fallow, CodeQL, Playwright + axe + Lighthouse.
+- **referensi blog**: personal website/blog dengan Bun, **Biome**, **Lefthook**, `bun test`, Playwright dengan sharding berbasis waktu file dan visual regression, Satori OG images, command palette, Worker Cloudflare + `public/_headers`.
 
 Keduanya memakai **Bun** (bukan pnpm), **Astro 7**, **Tailwind v4**, dan **TypeScript 7**.
 
@@ -50,7 +50,7 @@ Keduanya memakai **Bun** (bukan pnpm), **Astro 7**, **Tailwind v4**, dan **TypeS
 
 ## 1. Package Manager & Scripts
 
-**Pola A — referensi wiki** (`package.json`):
+**Pola A: referensi wiki** (`package.json`):
 
 ```json
 {
@@ -78,7 +78,7 @@ Keduanya memakai **Bun** (bukan pnpm), **Astro 7**, **Tailwind v4**, dan **TypeS
 }
 ```
 
-**Pola B — referensi blog**:
+**Pola B: referensi blog**:
 
 ```json
 {
@@ -214,7 +214,7 @@ Typecheck repo wiki memakai checker Bun + Astro content mapper (`bun check --run
 
 ## 9. Struktur Proyek
 
-**Pola A — feature/content-based (referensi blog)**:
+**Pola A: feature/content-based (referensi blog)**:
 
 <FileTree>
 
@@ -233,7 +233,7 @@ Typecheck repo wiki memakai checker Bun + Astro content mapper (`bun check --run
 
 </FileTree>
 
-**Pola B — referensi wiki**:
+**Pola B: referensi wiki**:
 
 <FileTree>
 

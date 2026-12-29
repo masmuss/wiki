@@ -2,7 +2,7 @@
 title: "Template Tiket & Komentar Jira"
 description: "Template siap salin untuk tiket Jira: Epic URD, Story requirement, Story feedback, Subtask BE/FE/QA, BUG, Task, serta komentar klarifikasi dan verifikasi."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["project-management", "templates", "jira"]
 isPinned: false
 order: 40
@@ -20,7 +20,7 @@ Template di bawah merangkum format tiket yang terbukti (Epic URD, Story requirem
 ## 1. Epic (URD)
 
 ```markdown
-# URD <Domain> — <versi, tanggal, penulis, status review>
+# URD <Domain>: <versi, tanggal, penulis, status review>
 
 ## Tujuan
 
@@ -97,9 +97,9 @@ Status subtask adalah sumber kebenaran; baseline adalah potret kondisi kode dan 
 
 ## Endpoint utama
 
-- `GET /<resource>` — <fungsi>
-- `POST /<resource>` — <fungsi>
-- `GET /<resource>/export.xlsx` — <fungsi> (jika ada)
+- `GET /<resource>`: <fungsi>
+- `POST /<resource>`: <fungsi>
+- `GET /<resource>/export.xlsx`: <fungsi> (jika ada)
 
 ## Acceptance Criteria
 
@@ -149,7 +149,7 @@ Status subtask adalah sumber kebenaran; baseline adalah potret kondisi kode dan 
 
 ```markdown
 **Status:** <Siap dikerjakan | Menunggu klarifikasi | ...>
-**Rujukan catatan:** <Review UI/UX <topik>, <tanggal> — "<ringkasan temuan>">
+**Rujukan catatan:** <Review UI/UX <topik>, <tanggal>: "<ringkasan temuan>">
 
 ### Deskripsi
 
@@ -183,7 +183,7 @@ Status subtask adalah sumber kebenaran; baseline adalah potret kondisi kode dan 
 
 **Keputusan / Kontrak API**
 
-- `<METHOD /path>` — <auth/role, query, body, response shape>
+- `<METHOD /path>`: <auth/role, query, body, response shape>
 - <field/tipe/enum/urutan, perilaku null vs kosong, batas ukuran/baris>
 - <perilaku lock/snapshot/audit/idempotensi bila relevan>
 - <perubahan schema/migrasi + index>

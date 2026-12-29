@@ -2,7 +2,7 @@
 title: "Testing Svelte dengan Vitest Browser"
 description: "Setup Vitest browser mode untuk SvelteKit: proyek client dan server, viewmodel dengan repository terinjeksi, coverage threshold, dan playwright."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["testing", "svelte", "vitest", "playwright"]
 isPinned: false
 order: 50
@@ -90,7 +90,7 @@ describe("backup viewmodel", () => {
 });
 ```
 
-- Test domain/viewmodel berjalan di project `server` (Node) — cepat dan tanpa DOM.
+- Test domain/viewmodel berjalan di project `server` (Node), cepat dan tanpa DOM.
 - Test komponen `.svelte.test.ts` berjalan di project `client` dengan Chromium headless.
 - Untuk komponen yang memanggil server action, mock batas server atau uji fungsi murninya langsung.
 

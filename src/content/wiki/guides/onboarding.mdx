@@ -2,7 +2,7 @@
 title: "New Project Onboarding"
 description: "Checklist setup project baru untuk stack Bun, Astro, SvelteKit, React Router, Go, dan Laravel: tooling, database, testing, CI, dokumentasi, dan quick start."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["onboarding", "setup", "checklist"]
 isPinned: true
 order: 10
@@ -35,7 +35,7 @@ growthStage: "evergreen"
 ### 2. Tooling
 
 - [ ] **Package manager**: Bun latest untuk JS/TS baru (`bun.lock` saja); npm/pnpm hanya untuk repo lama; jangan campur lockfile
-- [ ] **Git hooks**: hk (`hk.pkl`) untuk repo wiki/Astro atau Lefthook (`lefthook.yml`) untuk Go/Svelte/React/Elysia — pilih salah satu ([[getting-started/git-hooks/overview|Git Hooks]])
+- [ ] **Git hooks**: hk (`hk.pkl`) untuk repo wiki/Astro atau Lefthook (`lefthook.yml`) untuk Go/Svelte/React/Elysia. Pilih salah satu ([[getting-started/git-hooks/overview|Git Hooks]])
 - [ ] **Commitlint** (`commitlint.config.js`) + Conventional Commits ([[commit-convention|Commit Convention]])
 - [ ] **Lint/format**: Biome untuk TypeScript/React/Astro/Elysia; oxlint + ESLint 10 + `bun fmt` untuk SvelteKit; Oxlint type-aware + Prettier (`bun fmt`) untuk wiki/Astro; `gofmt`/`goimports` + golangci-lint v2 untuk Go; Pint + PHPStan untuk Laravel
 - [ ] **TypeScript strict** (`tsconfig.json` extends `$app/tsconfig` di SvelteKit 3); Go 1.27; verifikasi tool berjalan lewat script repo
@@ -44,7 +44,7 @@ growthStage: "evergreen"
 
 - [ ] Runtime sesuai peta: Bun latest, Node 26 (`.nvmrc`), Go >= 1.27 + Task, PHP >= 8.2 + Composer (Laravel), Docker + Compose
 - [ ] `cp .env.example .env`; secret minimal 32 karakter untuk JWT/Better Auth; jangan commit `.env`
-- [ ] Data lokal lewat Docker Compose dengan healthcheck (Postgres, Redis, MySQL, MinIO) — port host non-default bila perlu
+- [ ] Data lokal lewat Docker Compose dengan healthcheck (Postgres, Redis, MySQL, MinIO); port host non-default bila perlu
 - [ ] Dokumentasikan cara verifikasi environment (`bun install`, `bun run check`, `task lint`)
 
 ### 4. Database

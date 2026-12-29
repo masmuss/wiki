@@ -2,7 +2,7 @@
 title: "MCP Servers"
 description: "Panduan MCP server untuk agent: local vs remote, fungsi umum (graph kode, docs, browser, desain, Jira, vault), konfigurasi tool, keamanan, dan cara menambah."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["agents", "mcp", "tools"]
 isPinned: false
 order: 30
@@ -57,12 +57,12 @@ Contoh konfigurasi dan inventaris server yang terpasang di mesin saat ini ada di
 
 Untuk menemukan kode di proyek yang terindeks, MCP graph adalah jalur pertama:
 
-1. `search_graph` — cari fungsi, kelas, route, variabel berdasarkan pola.
-2. `trace_path` — telusuri siapa memanggil atau apa yang dipanggil.
-3. `get_code_snippet` — baca sumber simbol tertentu.
-4. `check_index_coverage` — validasi path dan rentang yang terlewat sebelum membuat klaim.
-5. `query_graph` — query Cypher untuk pola relasi kompleks.
-6. `get_architecture` — ringkasan arsitektur proyek.
+1. `search_graph`: cari fungsi, kelas, route, variabel berdasarkan pola.
+2. `trace_path`: telusuri siapa memanggil atau apa yang dipanggil.
+3. `get_code_snippet`: baca sumber simbol tertentu.
+4. `check_index_coverage`: validasi path dan rentang yang terlewat sebelum membuat klaim.
+5. `query_graph`: query Cypher untuk pola relasi kompleks.
+6. `get_architecture`: ringkasan arsitektur proyek.
 
 Fallback ke `grep`/`glob`/baca file untuk string literal, pesan error, config, Dockerfile/shell script, atau saat MCP mengembalikan hasil kurang. Sebelum subagent bekerja, induk harus meneruskan project/generation, scope terbatas, query, status pagination, dan coverage yang relevan; subagent tanpa MCP tidak boleh mengklaim hasil graph.
 

@@ -2,7 +2,7 @@
 title: "Bun & Elysia Development Standards"
 description: "Standar backend Bun + Elysia: modular monolith, Drizzle + MySQL, Better Auth OTP, event bus, rate limit Redis, React Email, Pino, dan bun test."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["bun", "elysia", "typescript", "backend"]
 isPinned: false
 order: 10
@@ -30,7 +30,7 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 ## Ringkasan
 
-Stack ini diambil dari proyek referensi e-commerce — backend e-commerce **modular monolith** dengan Bun + Elysia. Ini adalah stack backend Bun yang aktif; Hono tetap dipertahankan sebagai referensi di [[stacks/bun-hono/overview|Bun & Hono]].
+Stack ini diambil dari proyek referensi e-commerce, backend e-commerce **modular monolith** dengan Bun + Elysia. Ini adalah stack backend Bun yang aktif; Hono tetap dipertahankan sebagai referensi di [[stacks/bun-hono/overview|Bun & Hono]].
 
 | Kebutuhan        | Pilihan di referensi e-commerce                                       |
 | ---------------- | --------------------------------------------------------------------- |
@@ -49,10 +49,10 @@ Stack ini diambil dari proyek referensi e-commerce — backend e-commerce **modu
 
 ## Panduan Stack
 
-- [[stacks/bun-elysia/lint-format|Linting & Formatting Bun + Elysia]] — Biome 2 dan typecheck `tsc`.
-- [[stacks/bun-elysia/ci-cd-pipeline|CI/CD Bun + Elysia]] — MySQL/Redis service, `bun test`, E2E OTP, Docker.
-- [[guides/ci-cd/quality-gates|Quality gates tambahan]] — fallow, CodeQL, audit, rilis.
-- [[standards/project-structure/overview|Project Structure Standards]] — aturan root dan README lintas stack.
+- [[stacks/bun-elysia/lint-format|Linting & Formatting Bun + Elysia]]: Biome 2 dan typecheck `tsc`.
+- [[stacks/bun-elysia/ci-cd-pipeline|CI/CD Bun + Elysia]]: MySQL/Redis service, `bun test`, E2E OTP, Docker.
+- [[guides/ci-cd/quality-gates|Quality gates tambahan]]: fallow, CodeQL, audit, rilis.
+- [[standards/project-structure/overview|Project Structure Standards]]: aturan root dan README lintas stack.
 
 ## Struktur Proyek
 

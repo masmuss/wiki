@@ -2,7 +2,7 @@
 title: "Performance Optimization"
 description: "Optimasi performa nyata di proyek: bundle splitting dan import ikon, Bun SQL, index hot read path, render tanpa re-render, Pagefind saat build, dan budget CI."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["performance", "optimization", "frontend", "backend"]
 isPinned: false
 order: 20
@@ -48,7 +48,7 @@ const loadChart = () => import("./chart");
 
 ### Rendering dan Interaksi
 
-- Perubahan kecil pada list besar tidak perlu me-render ulang seluruh list. Di pencarian command palette (referensi blog) dan aplikasi lokal-first, item aktif dilacak lewat **index** dan hanya highlight item lama/baru yang diperbarui — bukan state array baru yang memicu re-render semua result.
+- Perubahan kecil pada list besar tidak perlu me-render ulang seluruh list. Di pencarian command palette (referensi blog) dan aplikasi lokal-first, item aktif dilacak lewat **index** dan hanya highlight item lama/baru yang diperbarui, bukan state array baru yang memicu re-render semua result.
 - Pilih struktur data yang tepat untuk pencarian/filter (map, index, Set) dan hindari `Array.find`/`.filter` berulang di dalam loop render.
 - Data lokal-first (aplikasi lokal-first): baca/tulis IndexedDB dalam batch transaksi; jangan membuka koneksi per item.
 

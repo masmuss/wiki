@@ -42,16 +42,16 @@ Use `bun run build && bun run preview` when testing search, because Pagefind rea
 
 Wiki notes in `src/content/wiki/` follow the register in [`writing-guide.md`](./writing-guide.md):
 
-- `getting-started/` — local environment, git hooks, linting/formatting, commit convention, editor config.
-- `standards/` — naming, project structure, API design.
-- `git/` — branching and workflow.
-- `architecture/` — auth/SSO, RBAC, clean architecture, DI, database, caching, file storage.
-- `stacks/` — per-stack standards plus stack-specific lint, testing, CI/CD, structure, security, and troubleshooting notes.
-- `project-management/` — Jira playbook: scoping, ticket rules, templates, roles, workflow, JQL.
-- `projects/` — dated case studies and source evidence behind the playbooks.
-- `agents/` — AI agents, skills locations and categories, MCP servers, and `AGENTS.md`/docs conventions.
-- `guides/` — onboarding, testing, CI/CD, deployment, Docker, design system, Excel, offline-first backup, filterable tables.
-- `notes/` — security, performance, troubleshooting, analytics/monitoring.
+- `getting-started/`: local environment, git hooks, linting/formatting, commit convention, editor config.
+- `standards/`: naming, project structure, API design.
+- `git/`: branching and workflow.
+- `architecture/`: auth/SSO, RBAC, clean architecture, DI, database, caching, file storage.
+- `stacks/`: per-stack standards plus stack-specific lint, testing, CI/CD, structure, security, and troubleshooting notes.
+- `project-management/`: Jira playbook: scoping, ticket rules, templates, roles, workflow, JQL.
+- `projects/`: dated case studies and source evidence behind the playbooks.
+- `agents/`: AI agents, skills locations and categories, MCP servers, and `AGENTS.md`/docs conventions.
+- `guides/`: onboarding, testing, CI/CD, deployment, Docker, design system, Excel, offline-first backup, filterable tables.
+- `notes/`: security, performance, troubleshooting, analytics/monitoring.
 
 The wiki hub is `src/content/wiki/index.mdx`; `README.md` gives the content tree and `docs/writing-guide.md` is the authoring contract.
 

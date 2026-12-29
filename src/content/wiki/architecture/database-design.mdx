@@ -2,7 +2,7 @@
 title: "Database Design"
 description: "Panduan database per stack: PostgreSQL dengan GORM+pgx dan goose, Drizzle + Bun SQL, MySQL 8.4, migrasi, index hot read path, dan SQLite untuk test."
 createdAt: 2026-07-09
-updatedAt: 2026-12-28
+updatedAt: 2026-12-29
 tags: ["architecture", "database", "postgresql", "migration"]
 isPinned: false
 order: 50
@@ -30,7 +30,7 @@ growthStage: "evergreen"
 | starter Go                          | PostgreSQL          | GORM + `pgx/v5`                    | **goose** SQL di `db/migrations`             |
 | boilerplate SaaS (SvelteKit)        | PostgreSQL 16       | Drizzle + **Bun SQL** saat runtime | Drizzle Kit (`drizzle/` SQL + meta)          |
 | referensi e-commerce (Bun + Elysia) | MySQL 8.4           | Drizzle + `mysql2`                 | Drizzle Kit (`drizzle/` SQL + meta)          |
-| aplikasi React                      | — (data lewat API)  | Snapshot OpenAPI + tipe klien      | —                                            |
+| aplikasi React                      | - (data lewat API)  | Snapshot OpenAPI + tipe klien      | -                                            |
 | aplikasi lokal-first                | IndexedDB (browser) | `idb` + repository                 | Migrasi versi IndexedDB                      |
 | Laravel (referensi)                 | MySQL/PostgreSQL    | Eloquent                           | Eloquent migrations                          |
 

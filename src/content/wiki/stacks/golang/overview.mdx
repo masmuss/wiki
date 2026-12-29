@@ -2,7 +2,7 @@
 title: "Go Development Standards"
 description: "Standar Go: modul dengan wiring manual, Chi, GORM+pgx, goose, slog, validator, apperr, OpenAPI/Scalar, testing, dan security."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["go", "golang", "backend"]
 isPinned: false
 order: 10
@@ -168,7 +168,7 @@ Aturan: env divalidasi saat boot, gagal cepat dengan pesan jelas; secret tidak p
 ## Database
 
 - **PostgreSQL** produksi lewat GORM (`pgx/v5` driver); SQLite in-memory saat test lokal yang tidak butuh fitur Postgres.
-- **Migrasi dengan goose** (`goose up/down/create` atau `task migrate`), bukan AutoMigrate di produksi. starter Go sudah memakai goose; layanan Go masih mencampur AutoMigrate untuk kompatibilitas — standar baru memakai goose.
+- **Migrasi dengan goose** (`goose up/down/create` atau `task migrate`), bukan AutoMigrate di produksi. starter Go sudah memakai goose; layanan Go masih mencampur AutoMigrate untuk kompatibilitas. Standar baru memakai goose.
 - **Schema**: tabel relasional, foreign key, index untuk kolom filter/sort; soft delete hanya jika kebutuhan produk jelas.
 - **Connection pool**: atur `MaxOpenConns`, `MaxIdleConns`, `ConnMaxLifetime` dari config.
 
@@ -194,10 +194,10 @@ Aturan: env divalidasi saat boot, gagal cepat dengan pesan jelas; secret tidak p
 
 ## Panduan Stack
 
-- [[stacks/golang/golang-local-env|Local Environment Setup]] — Taskfile, Air, golangci-lint, Lefthook, Mockery, goose, Docker Compose.
-- [[stacks/golang/lint-format|Linting & Formatting Go]] — golangci-lint v2, staticcheck, govulncheck.
-- [[stacks/golang/testing-guide|Testing Go]] — unit, table-driven, subtest, mockery, integration, race, coverage gate.
-- [[stacks/golang/ci-cd-pipeline|CI/CD Go]] — race + integration, coverage gate, govulncheck terjadwal.
-- [[stacks/golang/security-guide|Keamanan Go]] — crypto, timing, filesystem, network, gosec, govulncheck.
-- [[stacks/golang/troubleshooting-guide|Troubleshooting Go]] — common bug, pprof, Delve, GOFLAGS, goose, endpoint.
-- [[stacks/golang/structure|Layout Modul Go]] — domain, app, handler, repository, wire.go, arah dependensi.
+- [[stacks/golang/golang-local-env|Local Environment Setup]]: Taskfile, Air, golangci-lint, Lefthook, Mockery, goose, Docker Compose.
+- [[stacks/golang/lint-format|Linting & Formatting Go]]: golangci-lint v2, staticcheck, govulncheck.
+- [[stacks/golang/testing-guide|Testing Go]]: unit, table-driven, subtest, mockery, integration, race, coverage gate.
+- [[stacks/golang/ci-cd-pipeline|CI/CD Go]]: race + integration, coverage gate, govulncheck terjadwal.
+- [[stacks/golang/security-guide|Keamanan Go]]: crypto, timing, filesystem, network, gosec, govulncheck.
+- [[stacks/golang/troubleshooting-guide|Troubleshooting Go]]: common bug, pprof, Delve, GOFLAGS, goose, endpoint.
+- [[stacks/golang/structure|Layout Modul Go]]: domain, app, handler, repository, wire.go, arah dependensi.
