@@ -2,7 +2,7 @@
 title: "Deployment Guide"
 description: "Strategi deployment: environment dev-staging-prod, PM2 multi-app di VPS, Docker per environment, Cloudflare Pages/Workers, dan adapter Bun."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["deployment", "devops", "docker"]
 isPinned: false
 order: 40
@@ -44,8 +44,8 @@ Prinsip: environment **dev → staging → prod** terpisah (branch dan secret be
 | `prod`      | tag `v*` (manual approval) | domain produksi; wajib `--ref vX.Y.Z` di aplikasi React |
 
 - **aplikasi React** memakai satu build env-agnostic: browser selalu memanggil path same-origin `/api/backend/*` (Vite dev proxy / SSR proxy), sedangkan server membaca `VITE_API_BASE_URL` saat runtime. Satu build bisa melayani tiga environment PM2 di VPS yang sama.
-- **aplikasi React PM2** (`ecosystem.config.cjs`): base port per app — SMS 3100, HR 3200, Auth/SSO 3300; tiap env menempati slot +1 (prod), +2 (staging), +3 (dev). nginx me-reverse-proxy domain ke `127.0.0.1:<port>`. `scripts/deploy.sh dev|staging|prod --ref <ref>`; prod wajib tag eksplisit.
-- **Env vars OIDC aplikasi React**: `AUTH_BASE_URL` harus menunjuk auth app dari environment yang sama (jangan lintas env), `AUTH_REDIRECT_URI` exact-match (`https://<app>/auth/callback`), `AUTH_ALLOWED_ORIGINS` di auth app berisi origin app yang diizinkan redirect. Saat menjalankan PM2, runtime memakai `node --env-file-if-exists=.env ./node_modules/.bin/react-router-serve ./build/server/index.js` — **bukan `bunx`**, karena wrapper `bunx` menjalankan bin via Node tanpa memuat `.env`, sehingga `AUTH_CLIENT_SECRET` kosong dan token exchange gagal `invalid_client`.
+- **aplikasi React PM2** (`ecosystem.config.cjs`): base port per app: SMS 3100, HR 3200, Auth/SSO 3300; tiap env menempati slot +1 (prod), +2 (staging), +3 (dev). nginx me-reverse-proxy domain ke `127.0.0.1:<port>`. `scripts/deploy.sh dev|staging|prod --ref <ref>`; prod wajib tag eksplisit.
+- **Env vars OIDC aplikasi React**: `AUTH_BASE_URL` harus menunjuk auth app dari environment yang sama (jangan lintas env), `AUTH_REDIRECT_URI` exact-match (`https://<app>/auth/callback`), `AUTH_ALLOWED_ORIGINS` di auth app berisi origin app yang diizinkan redirect. Saat menjalankan PM2, runtime memakai `node --env-file-if-exists=.env ./node_modules/.bin/react-router-serve ./build/server/index.js`, bukan **`bunx`**, karena wrapper `bunx` menjalankan bin via Node tanpa memuat `.env`, sehingga `AUTH_CLIENT_SECRET` kosong dan token exchange gagal `invalid_client`.
 - **layanan Go Taskfile**: `task docker:prod:up` (port 8080, project `app-prod`), `task docker:staging:up` (8081, `app-staging`), `task docker:devserver:up` (8082, `app-dev`); compose project dipisah agar ketiganya bisa hidup bersamaan di satu VPS. MinIO production berjalan private di loopback (`127.0.0.1:9000/9001`) di belakang nginx TLS.
 - **Secrets**: tidak ada secret di repo; letakkan di `.env` server (mode 600) atau secret manager. Build-time secret di Dockerfile hanya dummy untuk build.
 
@@ -59,10 +59,10 @@ Prinsip: environment **dev → staging → prod** terpisah (branch dan secret be
 ## Adapter Bun dan Docker (boilerplate SaaS, referensi e-commerce)
 
 - **boilerplate SaaS**: `@sveltejs/adapter-bun` menghasilkan server standalone di `build/`. Dockerfile multi-stage:
-  1. `dependencies` — `bun install --frozen-lockfile --ignore-scripts`;
-  2. `build` — `bun run --bun build` dengan env dummy build (`DATABASE_URL`, `ORIGIN`, `BETTER_AUTH_SECRET`), lalu `bun build scripts/email-worker.ts --outfile build/email-worker.js`;
-  3. `production-dependencies` — install produksi saja;
-  4. `runtime` — `oven/bun:1.4.4-alpine`, `USER bun`, `HEALTHCHECK` ke `/health`, `CMD ["bun", "./build"]`.
+  1. `dependencies`: `bun install --frozen-lockfile --ignore-scripts`;
+  2. `build`: `bun run --bun build` dengan env dummy build (`DATABASE_URL`, `ORIGIN`, `BETTER_AUTH_SECRET`), lalu `bun build scripts/email-worker.ts --outfile build/email-worker.js`;
+  3. `production-dependencies`: install produksi saja;
+  4. `runtime`: `oven/bun:1.4.4-alpine`, `USER bun`, `HEALTHCHECK` ke `/health`, `CMD ["bun", "./build"]`.
 - **Email worker** dijalankan sebagai proses terpisah (`bun build/email-worker.js`) atau service container sendiri; jangan memproses email di request HTTP utama.
 - **referensi e-commerce**: Dockerfile dev memakai `oven/bun:1.4.0-alpine` dan menjalankan `bun run db:migrate && bun run --watch src/index.ts`; Compose dev menyertakan MySQL + Redis. Untuk produksi, pakai multi-stage build, user non-root, dan migrasi sebagai langkah deploy (bukan setiap restart jika tidak perlu).
 - Request production runtime ke `bun` dengan env lengkap; migrasi Drizzle (`bun run db:migrate`) sebelum start, seed hanya untuk staging/dev.

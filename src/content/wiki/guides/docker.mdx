@@ -2,7 +2,7 @@
 title: "Docker Deployment"
 description: "Pola Docker yang dipakai: multi-stage Bun dan Go, Dockerfile adapter Bun dengan email worker, Compose per environment, healthcheck, resource limit, dan backup."
 createdAt: 2026-07-10
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["docker", "devops", "deployment"]
 isPinned: false
 order: 50
@@ -248,6 +248,6 @@ volumes:
 
 - Build dan push image bertag versi (`ghcr.io/<owner>/<app>:vX.Y.Z`) dari CI; tag `latest` tidak dipakai untuk produksi.
 - Scan image sebelum deploy (`docker scout cves`, `trivy image --exit-code 1 --severity HIGH,CRITICAL`); blokir temuan Critical/High yang dapat dieksploitasi.
-- Rollback = deploy tag image sebelumnya (`docker compose up -d` dengan image lama) atau checkout ref rilis sebelumnya; database tidak di-rollback otomatis — siapkan migrasi maju.
+- Rollback = deploy tag image sebelumnya (`docker compose up -d` dengan image lama) atau checkout ref rilis sebelumnya; database tidak di-rollback otomatis. Siapkan migrasi maju.
 
 Lihat [[guides/deployment|Deployment Guide]] untuk strategi environment dan branch, [[guides/ci-cd/overview|CI/CD Pipeline]] untuk alur build, dan [[notes/security/overview|Security Standards]].

@@ -2,7 +2,7 @@
 title: "Studi Kasus: Bukti Kinerja & CI (Des 2026)"
 description: "Bukti kuantitatif di balik playbook performa dan CI: median CI 144,5s ke 39,5s, query profiling 5,3ms ke 0,16ms, bundle splitting, dan Bun SQL."
 createdAt: 2026-12-27
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["projects", "case-study", "performance", "ci-cd"]
 isPinned: false
 order: 10
@@ -28,9 +28,9 @@ Repo boilerplate SaaS, workflow `ci.yml`, audit 60 run terakhir via GitHub Actio
 
 | Bucket    | Sebelum p50 | Sebelum p95 |      Sesudah (median PR) |
 | --------- | ----------: | ----------: | -----------------------: |
-| waiting   |        2,0s |        2,0s |                        — |
-| setup     |       49,0s |       66,0s |                        — |
-| running   |       88,0s |      127,2s |                        — |
+| waiting   |        2,0s |        2,0s |                        - |
+| setup     |       49,0s |       66,0s |                        - |
+| running   |       88,0s |      127,2s |                        - |
 | **total** |  **144,5s** |  **181,1s** | **39,5s** (range 35–40s) |
 
 Full suite pada push ke `main` selesai dalam **32s** setelah perubahan. Tidak ada retry otomatis.

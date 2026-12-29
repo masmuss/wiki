@@ -2,7 +2,7 @@
 title: "Excel Import & Export"
 description: "Pola spreadsheet: import dan export dikerjakan di frontend (parse atau bikin CSV/XLSX), API hanya menerima JSON rows dan mengembalikan data JSON untuk diunduh."
 createdAt: 2026-12-26
-updatedAt: 2026-12-28
+updatedAt: 2026-12-29
 tags: ["guides", "excel", "import", "export"]
 isPinned: false
 order: 70
@@ -151,14 +151,14 @@ Aturan API:
 
 - **Hanya JSON**, bukan multipart file. Batas ukuran body dan jumlah `rows` (mis. 5000) ditegakkan server; `line` hanya dipakai untuk melaporkan error, bukan kunci data.
 - **Validasi ulang**: schema per baris (validator Go di layanan Go atau TypeBox/Zod di Bun), tipe/format/enum/UUID, field wajib; tolak field tak dikenal bila schema strict.
-- **Otorisasi dan scope**: cek role/permission (mis. `student.manage`, `hr.employee.manage`) dan organisasi target dari token/scope — jangan menerima `organization_id` dari body tanpa otorisasi (lihat [[architecture/rbac|RBAC]]).
+- **Otorisasi dan scope**: cek role/permission (mis. `student.manage`, `hr.employee.manage`) dan organisasi target dari token/scope, jangan menerima `organization_id` dari body tanpa otorisasi (lihat [[architecture/rbac|RBAC]]).
 - **Aturan bisnis**: referensi harus ada (kelas, role, orang tua), duplikat dicek, idempotensi lewat natural key (mis. NIS/NIP/NIK) dengan upsert.
 - **Dry run opsional**: body `{ "dry_run": true, "rows": [...] }` memvalidasi tanpa menulis apa pun, untuk preview yang akurat di server sebelum apply.
 - **Batch**: proses per batch (mis. 100–500 baris) dalam transaksi; jangan menahan satu transaksi untuk seluruh file.
 - **Respons**:
-  - `200` — sebagian/semua berhasil: `{ "message": "...", "data": { "created": 10, "updated": 2, "errors": [] } }`.
-  - `422` — **tidak ada baris yang dibuat** tetapi ada error: `{ "message": "tidak ada siswa yang bisa diimpor", "error": "import_failed", "data": { "created": 0, "errors": [ { "line": 4, "column": "Kelas", "message": "kelas tidak ditemukan" } ] } }`. Jangan membalas 200 tanpa data terbuat karena klien akan menganggap impor sukses.
-  - `400` — JSON tidak valid, body terlalu besar, `rows` bukan array; `401/403` auth; `409` konflik yang tidak bisa dipetakan per baris; `429` rate limit; `500` error internal disanitasi `common.internal`.
+  - `200`: sebagian/semua berhasil: `{ "message": "...", "data": { "created": 10, "updated": 2, "errors": [] } }`.
+  - `422`: **tidak ada baris yang dibuat** tetapi ada error: `{ "message": "tidak ada siswa yang bisa diimpor", "error": "import_failed", "data": { "created": 0, "errors": [ { "line": 4, "column": "Kelas", "message": "kelas tidak ditemukan" } ] } }`. Jangan membalas 200 tanpa data terbuat karena klien akan menganggap impor sukses.
+  - `400`: JSON tidak valid, body terlalu besar, `rows` bukan array; `401/403` auth; `409` konflik yang tidak bisa dipetakan per baris; `429` rate limit; `500` error internal disanitasi `common.internal`.
 - Semua error mengikuti envelope standar layanan Go: `{ message, error, meta: { request_id?, fields? } }` ([[standards/api-design|API Design Standards]]). Jangan log isi baris karena bisa memuat PII.
 
 ### Idempotensi
@@ -256,14 +256,14 @@ export async function downloadXlsx(
 
 ### Yang Tidak Boleh Dilakukan
 
-- Jangan meminta API mengembalikan file XLSX/CSV lalu langsung mengunduhnya — API hanya JSON.
+- Jangan meminta API mengembalikan file XLSX/CSV lalu langsung mengunduhnya. API hanya JSON.
 - Jangan mengekspor hanya halaman pertama tabel tanpa memberi tahu pengguna; file harus lengkap sesuai filter.
 - Jangan membuat file dari data yang belum difilter/diotorisasi dengan mengambil seluruh tabel lalu memfilter di FE untuk data sensitif; filter tetap di server.
 - Jangan menaruh HTML mentah/script ke sel atau nama file; tidak ada `dangerouslySetInnerHTML`/`{@html}` untuk isi export.
 
 ## Testing
 
-- **Frontend parser import**: test dengan workbook yang dibangun di memori — alias header campuran, baris kosong di-skip, `line` benar (header = 1), normalisasi tanggal/enum, error Zod per field, batas ukuran/baris, header asing ditolak untuk template ketat.
+- **Frontend parser import**: test dengan workbook yang dibangun di memori: alias header campuran, baris kosong di-skip, `line` benar (header = 1), normalisasi tanggal/enum, error Zod per field, batas ukuran/baris, header asing ditolak untuk template ketat.
 - **API import**: payload JSON valid → created; sebagian invalid → 200 + created + errors per baris; semua invalid → 422 `import_failed`; **payload invalid yang dikirim langsung (melewati FE) tetap ditolak**; oversize/`rows` bukan array → 400; tanpa permission → 403; dry-run tidak menulis; run kedua idempoten.
 - **Frontend export**: unit test `downloadCsv` (BOM, quote/newline/comma escaping, formula injection), `downloadXlsx` (buka kembali workbook hasil generate dengan SheetJS/ExcelJS, verifikasi sheet, header, baris, tipe angka/tanggal, multi-sheet); nama file memuat tanggal; `URL.createObjectURL`/`revokeObjectURL` dipanggil.
 - **API export**: endpoint JSON mengembalikan data terfilter sama dengan list, scope/role ditolak dengan benar, `meta.total` akurat, loop halaman FE mengumpulkan semua baris, batas maksimum ditangani.

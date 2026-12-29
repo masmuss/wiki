@@ -185,7 +185,7 @@ Use `.mdx` only when a note needs an Astro component such as `FileTree`. Ordinar
 
 ## Publication, Redaction, and Case Studies
 
-This wiki is published to the public web (`wiki.khoirul.me`) and its content lives in git history. Treat every note as public unless it is explicitly `draft: true` — and still never commit secrets, tokens, API keys, passwords, or personal data to a draft.
+This wiki is published to the public web (`wiki.khoirul.me`) and its content lives in git history. Treat every note as public unless it is explicitly `draft: true`; still never commit secrets, tokens, API keys, passwords, or personal data to a draft.
 
 ### Normative Notes vs. Case Studies
 

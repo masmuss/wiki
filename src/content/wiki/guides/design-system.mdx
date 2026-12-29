@@ -2,7 +2,7 @@
 title: "Design System"
 description: "Standar UI lintas stack: shadcn-svelte dan shadcn/ui dengan token semantik, Tailwind 4, density, state, aksesibilitas, serta dokumen DESIGN.md per proyek."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["design", "ui", "tailwind"]
 isPinned: false
 order: 60
@@ -29,7 +29,7 @@ growthStage: "evergreen"
 | SvelteKit (boilerplate SaaS)        | shadcn-svelte style `vega` + Bits UI                | Tailwind 4 + `mode-watcher`, Phosphor      | `docs/ui-ux-audit.md`          |
 | React Router (aplikasi React)       | shadcn/ui + Base UI (`packages/ui`), `lucide-react` | Tailwind 4 + `next-themes`                 | komponen fitur per app         |
 | Astro (`wiki`, referensi blog)      | komponen Astro custom (tanpa framework UI)          | Tailwind 4, token editorial, font provider | `docs/design-system.md` (wiki) |
-| Bun + Elysia (referensi e-commerce) | — (backend; email HTML React Email)                 | —                                          | —                              |
+| Bun + Elysia (referensi e-commerce) | - (backend; email HTML React Email)                 | -                                          | -                              |
 
 Aturan utama: **pakai primitif yang sudah ada**, jangan menambah library komponen kedua di repo yang sama. Komponen generik tinggal di `components/ui` / `packages/ui`; komponen khusus fitur ditempatkan di folder fitur dan tidak mengubah primitif generic.
 
@@ -86,7 +86,7 @@ Contoh token semantik (pola editorial wiki):
 
 ## Layout, Density, dan Responsif
 
-- **Aplikasi data**: density kompak dan konsisten — baris tabel rapat, form spacing ketat; desktop-first untuk aplikasi kerja (aplikasi lokal-first), tetapi tetap responsif hingga 320–390px tanpa overflow horizontal.
+- **Aplikasi data**: density kompak dan konsisten: baris tabel rapat, form spacing ketat; desktop-first untuk aplikasi kerja (aplikasi lokal-first), tetapi tetap responsif hingga 320–390px tanpa overflow horizontal.
 - **Shell**: navigasi rail kiri 80px dengan ikon + label; di bawah breakpoint `md` rail menjadi bar horizontal di atas konten. Top bar sticky dengan judul, subtitle, dan slot aksi utama; di layar sempit aksi turun ke bawah judul dengan label penuh.
 - **Ringkasan harga** (aplikasi lokal-first): panel kanan sticky ±360px; di bawah `lg` menjadi bottom bar yang membuka `Sheet`.
 - **Grid**: gunakan `gap-*` (bukan `space-y-*`) dan `size-*` bila lebar = tinggi.

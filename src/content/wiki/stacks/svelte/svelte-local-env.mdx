@@ -2,7 +2,7 @@
 title: "SvelteKit Local Environment Setup"
 description: "Setup environment SvelteKit 3 dengan Bun: Tailwind 4, shadcn-svelte, Drizzle/Better Auth atau IndexedDB lokal-first, Vitest browser, Playwright, Lefthook."
 createdAt: 2026-07-18
-updatedAt: 2026-12-27
+updatedAt: 2026-12-29
 tags: ["svelte", "sveltekit", "devtools", "setup"]
 isPinned: false
 order: 20
@@ -30,8 +30,8 @@ import FileTree from "@/components/wiki/FileTree.astro";
 
 Setup ini diambil dari dua proyek SvelteKit aktif:
 
-- **aplikasi lokal-first** — aplikasi penawaran/quote lokal-first: SvelteKit 3.2, Svelte 5.57, adapter Cloudflare, Tailwind v4, shadcn-svelte style `rhea`, formsnap + superforms + Zod, IndexedDB (`idb`), `DESIGN.md`.
-- **boilerplate SaaS** — SaaS boilerplate: SvelteKit 3.1, adapter Bun, Better Auth 1.7 + organization plugin, Drizzle ORM + PostgreSQL, Bun SQL, Redis (Bun Redis) untuk rate limit, email outbox + Resend, TanStack Table, Phosphor icons, style `vega`.
+- **aplikasi lokal-first**: aplikasi penawaran/quote lokal-first: SvelteKit 3.2, Svelte 5.57, adapter Cloudflare, Tailwind v4, shadcn-svelte style `rhea`, formsnap + superforms + Zod, IndexedDB (`idb`), `DESIGN.md`.
+- **boilerplate SaaS**: SaaS boilerplate: SvelteKit 3.1, adapter Bun, Better Auth 1.7 + organization plugin, Drizzle ORM + PostgreSQL, Bun SQL, Redis (Bun Redis) untuk rate limit, email outbox + Resend, TanStack Table, Phosphor icons, style `vega`.
 
 Keduanya memakai **Bun** (bukan pnpm), **oxlint + ESLint 10 + `bun fmt`**, **Vitest browser mode**, **Playwright**, dan **Lefthook**. Setup lama berbasis pnpm/Turborepo/Prettier sudah tidak dipakai.
 
@@ -324,7 +324,7 @@ bun run dev
 | Adapter             | `@sveltejs/adapter-cloudflare`            | `@sveltejs/adapter-bun`                        |
 | Database            | IndexedDB (`idb`) + backup JSON           | PostgreSQL + Drizzle + Bun SQL                 |
 | Auth                | tidak ada (lokal)                         | Better Auth + organization plugin + RBAC       |
-| Realtime eksternal  | —                                         | Redis (Bun Redis) untuk rate limit             |
+| Realtime eksternal  | -                                         | Redis (Bun Redis) untuk rate limit             |
 | Style shadcn-svelte | `rhea`                                    | `vega`                                         |
 | Tabel               | tabel kustom + filter URL                 | `@tanstack/svelte-table`                       |
 | Testing             | Vitest browser + Playwright multi-browser | Vitest browser + integration test + Playwright |
