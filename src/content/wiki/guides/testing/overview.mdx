@@ -2,7 +2,7 @@
 title: "Testing Standards"
 description: "Peta strategi testing lintas stack: prinsip behaviour-first, runner per stack, penamaan file, coverage gate, dan tautan ke panduan spesifik tiap stack."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["testing", "qa", "standards"]
 isPinned: false
 order: 10
@@ -27,6 +27,8 @@ aliases: ["testing"]
 
 ```mermaid
 flowchart TD
+  accTitle: Pemilihan jenis test
+  accDescr: Jenis test dipilih dari cakupan perubahan unit, integration, atau E2E
   A["Kode berubah"] --> B{"Jenis test?"}
   B -- "Logika / use case" --> C["Unit test"]
   B -- "Handler + DB / modul" --> D["Integration test"]

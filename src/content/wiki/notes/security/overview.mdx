@@ -2,7 +2,7 @@
 title: "Security Standards"
 description: "Prinsip keamanan berlapis untuk proyek web dan Go: peta topik, alur pertahanan, checklist pre-deploy, dan tautan ke panduan per area."
 createdAt: 2026-07-09
-updatedAt: 2026-12-26
+updatedAt: 2026-12-28
 tags: ["security", "standards"]
 isPinned: true
 order: 10
@@ -22,6 +22,8 @@ Keamanan diterapkan berlapis: secret dan autentikasi, validasi input, header bro
 
 ```mermaid
 flowchart TD
+  accTitle: Lapisan keamanan request
+  accDescr: Request melewati HTTPS, CORS, rate limit, autentikasi, validasi input, query, dan dependensi
   A["Browser / klien"] --> B["HTTPS + HSTS + CSP"]
   B --> C["CORS + rate limit"]
   C --> D["Autentikasi + otorisasi"]

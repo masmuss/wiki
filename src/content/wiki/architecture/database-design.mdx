@@ -2,7 +2,7 @@
 title: "Database Design"
 description: "Panduan database per stack: PostgreSQL dengan GORM+pgx dan goose, Drizzle + Bun SQL, MySQL 8.4, migrasi, index hot read path, dan SQLite untuk test."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["architecture", "database", "postgresql", "migration"]
 isPinned: false
 order: 50
@@ -120,7 +120,7 @@ CREATE INDEX idx_projects_org_status ON projects (organization_id, status) WHERE
 
 Index hanya untuk query yang benar-benar sering/berat. Ukur dengan `EXPLAIN (ANALYZE, BUFFERS)` sebelum dan sesudah; jangan menambah index berdasarkan intuisi.
 
-Pola yang diuji dengan `EXPLAIN (ANALYZE, BUFFERS)`: partial index untuk filter user/status, composite index `(organization_id, period)` untuk riwayat usage, `(user_id, organization_id)` untuk membership, dan `(organization_id, role)` untuk role per tenant. Index untuk daftar yang belum dipaginasi tidak memberi manfaat; perbaiki pagination dulu. Data pengukuran lengkap ada di [[projects/engineering-evidence-2026-12|Studi Kasus: Bukti Kinerja & CI (Des 2026)]].`
+Pola yang diuji dengan `EXPLAIN (ANALYZE, BUFFERS)`: partial index untuk filter user/status, composite index `(organization_id, period)` untuk riwayat usage, `(user_id, organization_id)` untuk membership, dan `(organization_id, role)` untuk role per tenant. Index untuk daftar yang belum dipaginasi tidak memberi manfaat; perbaiki pagination dulu. Data pengukuran lengkap ada di [[projects/engineering-evidence-2026-12|Studi Kasus: Bukti Kinerja & CI (Des 2026)]].
 
 Contoh di layanan Go (`createIndexes` di database.go):
 

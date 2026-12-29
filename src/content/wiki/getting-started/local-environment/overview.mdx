@@ -2,7 +2,7 @@
 title: "Local Environment Setup"
 description: "Prasyarat runtime, package manager per bahasa, dan global tools untuk proyek Bun, Node, Go, Astro, SvelteKit, React Router, dan Laravel."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["setup", "toolchain", "environment"]
 isPinned: true
 order: 10
@@ -25,6 +25,10 @@ redirectFrom: ["getting-started/overview"]
 Setiap bahasa punya package manager dan runtime sendiri. Jangan mencampur lockfile dalam satu repo; pilih satu package manager per proyek dan pakai script yang sama antara lokal dan CI.
 
 ```mermaid
+---
+title: Peta package manager
+---
+
 flowchart LR
   A["Proyek"] --> B{"Bahasa utama?"}
   B -- "JavaScript / TypeScript" --> C["Bun (latest)"]
@@ -39,21 +43,21 @@ flowchart LR
 
 ## Peta Runtime
 
-| Runtime / Tool | Versi         | Dipakai untuk                                                        |
-| -------------- | ------------- | -------------------------------------------------------------------- |
-| Bun            | latest        | proyek JS/TS baru: Astro, SvelteKit, React Router, Elysia            |
-| Node.js        | 26 (`.nvmrc`) | tooling yang belum Bun-native, npm/pnpm legacy                       |
-| Go             | >= 1.27       | layanan Go, starter Go                                               |
-| Task           | latest        | task runner repo Go dan repo campuran                                |
-| Docker         | latest        | PostgreSQL, Redis, MinIO, Compose                                    |
-| PHP            | >= 8.2        | proyek Laravel                                                       |
-| hk / Lefthook  | latest        | git hooks, lihat [[getting-started/git-hooks/overview \| Git Hooks]] |
+| Runtime / Tool | Versi         | Dipakai untuk                                                      |
+| -------------- | ------------- | ------------------------------------------------------------------ |
+| Bun            | latest        | proyek JS/TS baru: Astro, SvelteKit, React Router, Elysia          |
+| Node.js        | 26 (`.nvmrc`) | tooling yang belum Bun-native, npm/pnpm legacy                     |
+| Go             | >= 1.27       | layanan Go, starter Go                                             |
+| Task           | latest        | task runner repo Go dan repo campuran                              |
+| Docker         | latest        | PostgreSQL, Redis, MinIO, Compose                                  |
+| PHP            | >= 8.2        | proyek Laravel                                                     |
+| hk / Lefthook  | latest        | git hooks, lihat [[getting-started/git-hooks/overview\|Git Hooks]] |
 
 ## Detail per Bahasa
 
-- [[getting-started/local-environment/node-package-managers|Node.js package managers]] — npm, pnpm, dan Bun (latest), lockfile, workspace, serta kapan memakai masing-masing.
-- [[stacks/golang/golang-local-env|Go local environment]] — Go modules, Taskfile, Air, golangci-lint, Lefthook, Mockery, Docker Compose.
-- [[stacks/laravel/laravel-local-env|PHP & Laravel]] — PHP extensions, Composer, dan tooling Laravel.
+- [[getting-started/local-environment/node-package-managers|Node.js package managers]]: npm, pnpm, dan Bun (latest), lockfile, workspace, serta kapan memakai masing-masing.
+- [[stacks/golang/golang-local-env|Go local environment]]: Go modules, Taskfile, Air, golangci-lint, Lefthook, Mockery, Docker Compose.
+- [[stacks/laravel/laravel-local-env|PHP & Laravel]]: PHP extensions, Composer, dan tooling Laravel.
 
 ## Instalasi Dasar
 

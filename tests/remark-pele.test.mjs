@@ -72,4 +72,19 @@ describe("remarkPele", () => {
 
     assert.equal(tree.children[0].children[0].type, "html");
   });
+
+  it("uses a unique id prefix for each diagram on a page", () => {
+    const tree = {
+      type: "root",
+      children: [
+        code("mermaid", "flowchart LR\n  accTitle: Diagram satu\n  A --> B"),
+        code("mermaid", "flowchart LR\n  accTitle: Diagram dua\n  A --> C"),
+      ],
+    };
+
+    remarkPele()(tree);
+
+    assert.match(tree.children[0].value, /id="pele-diagram-0-title"/);
+    assert.match(tree.children[1].value, /id="pele-diagram-1-title"/);
+  });
 });
