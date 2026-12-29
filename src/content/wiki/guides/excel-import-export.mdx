@@ -2,7 +2,7 @@
 title: "Excel Import & Export"
 description: "Pola spreadsheet: import dan export dikerjakan di frontend (parse atau bikin CSV/XLSX), API hanya menerima JSON rows dan mengembalikan data JSON untuk diunduh."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["guides", "excel", "import", "export"]
 isPinned: false
 order: 70
@@ -28,6 +28,8 @@ growthStage: "budding"
 
 ```mermaid
 sequenceDiagram
+  accTitle: Import dan export Excel
+  accDescr: Frontend mem-parse file dan membuat CSV atau XLSX, API menerima dan mengembalikan JSON
   participant U as User
   participant FE as Frontend
   participant API as API

@@ -2,7 +2,7 @@
 title: "File Storage (MinIO/S3)"
 description: "Pola file storage: abstraksi Storage (lokal atau S3/MinIO), presigned upload dan confirm, batas ukuran/ekstensi, serta lampiran multi-item."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["architecture", "storage", "minio", "files"]
 isPinned: false
 order: 70
@@ -73,6 +73,8 @@ Untuk menghindari proxy byte lewat API, browser upload langsung ke MinIO:
 
 ```mermaid
 sequenceDiagram
+  accTitle: Presigned upload dan konfirmasi
+  accDescr: Client upload langsung ke MinIO lalu mengonfirmasi metadata ke API
   participant C as Client
   participant API as API (Attachment module)
   participant P as Pending store (Redis/DB)

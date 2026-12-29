@@ -2,7 +2,7 @@
 title: "Project Management & Jira"
 description: "Playbook manajemen proyek di Jira: hierarki Epic, Story, Subtask, scoping requirement, aturan tiket, template, role, workflow, JQL, dan kebersihan backlog."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["project-management", "jira", "workflow"]
 isPinned: false
 order: 10
@@ -22,6 +22,8 @@ Saat pekerjaan produk perlu dilacak dari kebutuhan sampai bukti selesai: require
 
 ```mermaid
 flowchart LR
+  accTitle: Alur requirement ke Story Done
+  accDescr: URD menjadi Epic, Story, Subtask BE FE QA, lalu review dan bukti sampai Story Done
   U["URD (dokumen sumber)"] --> E["Epic: URD <domain>"]
   E --> R["Story requirement [REQ-<domain>-NNN]"]
   E --> F["Story perubahan / feedback"]

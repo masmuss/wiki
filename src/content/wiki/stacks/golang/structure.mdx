@@ -2,7 +2,7 @@
 title: "Layout Modul Go"
 description: "Struktur modul Go: domain, app, handler, repository, wire.go, shared infrastructure, mock, serta arah dependensi yang diizinkan."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["standards", "structure", "go", "golang"]
 isPinned: false
 order: 30
@@ -24,17 +24,36 @@ import FileTree from "@/components/wiki/FileTree.astro";
 Layanan Go dan starter Go memakai arsitektur berlapis berbasis modul dengan **wiring manual tanpa framework DI**.
 
 ```mermaid
+---
+title: Struktur modul Go
+---
+
 flowchart TD
-  M["cmd/server/main.go (composition root)"] --> H["module/handler"]
-  H --> A["module/app (service)"]
-  A --> D["module/domain"]
-  A --> R["module/repository (implementasi)"]
-  R --> DB["internal/outbound/database"]
-  M --> W["module/wire.go"]
+  subgraph Cmd["cmd/server"]
+    M["main.go (composition root)"]
+    W["wire.go"]
+  end
+  subgraph Module["internal/modules/<domain>"]
+    H["handler"]
+    A["app (service)"]
+    D["domain"]
+    R["repository (implementasi)"]
+  end
+  subgraph Inbound["internal/inbound"]
+    IN["middleware + response"]
+  end
+  subgraph Outbound["internal/outbound"]
+    DB["database"]
+  end
+  M --> W
   W --> H
   W --> A
   W --> R
-  IN["internal/inbound (middleware, response)"] --> H
+  IN --> H
+  H --> A
+  A --> D
+  A --> R
+  R --> DB
 ```
 
 ## Struktur Direktori

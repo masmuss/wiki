@@ -2,7 +2,7 @@
 title: "Caching Strategy"
 description: "Strategi cache yang dipakai: header CDN/aset statis, Redis cache dengan fallback NullCache, cache-aside dan invalidasi, rate limit store, serta test miniredis."
 createdAt: 2026-07-09
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["caching", "redis", "performance"]
 isPinned: false
 order: 60
@@ -23,6 +23,8 @@ growthStage: "evergreen"
 
 ```mermaid
 flowchart LR
+  accTitle: Lapisan cache
+  accDescr: Request melewati CDN, aplikasi, Redis, dan database saat cache miss
   A["Browser"] --> B["CDN / Cloudflare"]
   B --> C["Aplikasi (Bun/Go)"]
   C --> D["Redis: cache, session, rate limit"]

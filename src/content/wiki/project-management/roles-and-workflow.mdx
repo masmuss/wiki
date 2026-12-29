@@ -2,7 +2,7 @@
 title: "Role, Status, dan Alur Kerja Jira"
 description: "Pola peran produk dan tim di Jira: aktor requirement, reporter/assignee/reviewer/QA, status To Do sampai Done, Definition of Ready/Done, dan bukti komentar."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["project-management", "roles", "workflow", "jira"]
 isPinned: false
 order: 50
@@ -19,8 +19,8 @@ growthStage: "budding"
 
 ## Dua Jenis "Role" yang Harus Dibedakan
 
-1. **Aktor produk** — peran pengguna di aplikasi (inputter, approver, verifier, viewer, self-service, external/guardian, admin) yang menentukan izin dan scope data.
-2. **Peran tim di Jira** — reporter/requester, penulis spec, assignee implementasi (BE/FE), reviewer, QA, stakeholder yang memberi feedback/UAT.
+1. **Aktor produk**: peran pengguna di aplikasi (inputter, approver, verifier, viewer, self-service, external/guardian, admin) yang menentukan izin dan scope data.
+2. **Peran tim di Jira**: reporter/requester, penulis spec, assignee implementasi (BE/FE), reviewer, QA, stakeholder yang memberi feedback/UAT.
 
 Tiket yang baik menyebut **aktor produk** di requirement dan **pemilik pekerjaan** (layer/assignee) di subtask.
 
@@ -74,6 +74,26 @@ Aturan delegasi:
 | **In Review**   | Implementasi/subtask selesai, menunggu review PR, verifikasi QA, atau keputusan stakeholder |
 | **In Revision** | Dikembalikan untuk revisi setelah review/QA                                                 |
 | **Done**        | AC terpenuhi, bukti lengkap, tidak ada blocker                                              |
+
+```mermaid
+---
+title: Siklus status tiket
+---
+
+stateDiagram-v2
+  state "To Do" as ToDo
+  state "In Progress" as InProgress
+  state "In Review" as InReview
+  state "In Revision" as InRevision
+  state "Done" as Done
+  [*] --> ToDo
+  ToDo --> InProgress: mulai dikerjakan
+  InProgress --> InReview: PR dan test siap
+  InReview --> Done: AC dan bukti lolos
+  InReview --> InRevision: temuan review atau QA
+  InRevision --> InProgress: revisi
+  Done --> [*]
+```
 
 Aturan perpindahan status:
 

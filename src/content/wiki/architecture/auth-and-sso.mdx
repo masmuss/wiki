@@ -2,7 +2,7 @@
 title: "Authentication & SSO"
 description: "Pola auth di proyek: OIDC Authorization Code + PKCE, JWT access dan refresh, cookie HttpOnly, Better Auth, SSO lintas host, serta cara mengujinya."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["architecture", "auth", "sso", "security"]
 isPinned: false
 order: 10
@@ -35,6 +35,8 @@ growthStage: "budding"
 
 ```mermaid
 sequenceDiagram
+  accTitle: Alur SSO terpusat
+  accDescr: Browser, Auth App, Target App, dan OIDC Provider bertukar state, code, dan token
   participant B as Browser
   participant A as Auth App
   participant T as Target App (hr/sms)

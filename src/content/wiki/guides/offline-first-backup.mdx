@@ -2,7 +2,7 @@
 title: "Offline-First & Backup Data (IndexedDB)"
 description: "Pola lokal-first: IndexedDB dengan idb dan migrasi versi, Web Locks untuk multi-tab, backup JSON tervalidasi, restore atomik, dan invariant referensi."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["guides", "indexeddb", "offline", "backup"]
 isPinned: false
 order: 80
@@ -153,6 +153,8 @@ Alur impor di UI:
 
 ```mermaid
 sequenceDiagram
+  accTitle: Validasi dan restore backup
+  accDescr: User memilih file, ViewModel memvalidasi, lalu repository menulis ulang IndexedDB dalam satu transaksi
   participant U as User
   participant VM as Backup ViewModel
   participant D as Domain Backup

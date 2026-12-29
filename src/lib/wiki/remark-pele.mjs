@@ -12,6 +12,8 @@ function escapeHtml(value) {
 
 export function remarkPele() {
   return (tree) => {
+    let diagramIndex = 0;
+
     visit(tree, "code", (node, index, parent) => {
       if (
         !parent ||
@@ -22,7 +24,11 @@ export function remarkPele() {
         return;
       }
 
+      const idPrefix = `pele-diagram-${diagramIndex}`;
+      diagramIndex += 1;
+
       const { svg } = render(node.value, {
+        idPrefix,
         links: false,
         images: false,
       });

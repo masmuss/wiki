@@ -2,7 +2,7 @@
 title: "RBAC dan Otorisasi"
 description: "Model RBAC yang dipakai: permission berbasis aksi di JWT Go, role hierarchy dan pemisahan input-approve, dynamic access control Better Auth, serta data scoping."
 createdAt: 2026-12-26
-updatedAt: 2026-12-27
+updatedAt: 2026-12-28
 tags: ["architecture", "rbac", "authorization", "security"]
 isPinned: false
 order: 20
@@ -26,6 +26,8 @@ Keduanya memisahkan **izin** (boleh melakukan apa) dari **scope data** (data sia
 
 ```mermaid
 flowchart TD
+  accTitle: Pemeriksaan akses request
+  accDescr: Verifikasi token, permission statis, keputusan data, dan query ter-scope
   A["Request + JWT"] --> B["Auth middleware: verifikasi token"]
   B --> C{"Route butuh permission statis?"}
   C -- "Ya" --> D["RequirePermission / iam macro"]
